@@ -283,3 +283,10 @@ Bundle size measured here: Bootstrap 5.3.9 `bootstrap.min.css` is 232360 bytes, 
 - The `System` theme block `:root:not([data-theme])` inside `prefers-color-scheme: dark` repeats the dark values; `check-contrast.mjs` skips it in the parse and a test compares it with the dark block.
 - The skip link and the demo strip: the strip sits inside the `header` element (not before it, as UIUX.md section 3 words it) so axe's region rule holds with one banner landmark.
 
+
+### D-40 The SEO check leaves the Part 1 build job and returns in batch 2.4
+- Cause: the step "SEO check on the demo build" in the `build` job of `ci.yml` runs `scripts/check-seo.mjs` on the Part 1 demo build. That build has no description, canonical link, h1, `sitemap.xml` or `robots.txt`, because those pages are planned in Part 2 batch 2.4 (K-2.4.1 already says that batch adds the check in CI). The planning pull request put the step in `ci.yml` too early, so `build` fails on pull request #4.
+- Options: (a) accept a red `build` until Part 2; (b) remove the step now and add it back in batch 2.4; (c) change the check to skip a missing page (rejected, a gate must not be weakened).
+- Choice: (b). The step is removed from `ci.yml` (K-1.5.1). `check-seo.mjs` and its tests are unchanged. Batch 2.4 gets explicit tasks: K-2.4.1 writes a failing `check-workflows` test that requires the step "SEO check on the demo build" in the build job, and K-2.4.2 adds the step back with the command `node scripts/check-seo.mjs frontend/dist/demo/browser --base /studio-booking/`.
+- Why, by FRAMEWORK.md section 6: correctness. A red required check hides real failures, and the check itself stays as strict as before.
+- Lost: the SEO gate is not enforced for Part 1, which has no public pages. `pages.yml` still has its own SEO step (not changed here, it runs only on a deploy).
