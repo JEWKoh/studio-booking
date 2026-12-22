@@ -26,7 +26,7 @@ def test_T_TST_001_request_example_is_paired_and_shaped(path):
     request = load(path)
     response_path = path.with_name(path.name.replace(".request.", ".response."))
     assert response_path.exists(), f"{path.name} has no response example"
-    assert request["method"] in {"GET", "POST", "PATCH"}
+    assert request["method"] in {"GET", "POST", "PATCH", "DELETE"}
     assert request["path"].startswith("/")
     response = load(response_path)
     assert isinstance(response["status"], int)
