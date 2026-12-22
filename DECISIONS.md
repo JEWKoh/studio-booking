@@ -250,3 +250,7 @@ Bundle size measured here: Bootstrap 5.3.9 `bootstrap.min.css` is 232360 bytes, 
 - Time zone display is F-TIME-01 in 3.3; the fixed-zone CI test is NF-TIME-01 in 7.4, as the brief assigns.
 - NF-A11Y and NF-DM requirements are implemented where the component is built; the cross-cutting browser suites are requirements of Part 8 (F-PROOF-xx).
 - Fonts: the brief's "self-hosted subset fonts" is satisfied by "no web fonts" (D-06).
+
+### D-35 Tags as one text field, not a Tag table
+- Decision: `ClassType.tags` is one text field of at most five lowercase words (docs/DATA-MODEL.md section 4). Options: a `Tag` table with a many-to-many link (strict third normal form, two more tables and a join in every search); a JSON list field (not portable to a plain `icontains` search). The search only reads the tags as text and staff edit them as one line.
+- Why: smaller change and less code, correctness of the search is the same. Lost: strict normal form for one field (recorded in the data model document as an exception). Priority order: smaller change over a purist schema.
