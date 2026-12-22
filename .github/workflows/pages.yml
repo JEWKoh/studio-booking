@@ -1,0 +1,66 @@
+# PLANNING STAGE: deploys the DEMO build (DemoBookingApi, data in the browser; there is no backend on Pages).
+# frontend/ does not exist yet (batches 1.1 to 2.5 create it), so this workflow has never run.
+# Assumption: `npm run build:demo` writes to frontend/dist/demo/browser. The base href comes from the
+# configure-pages output base_path (documented output "/my-repo" or ""), not from a typed value.
+# Pages must be switched on by the owner (Settings, Pages, Source: GitHub Actions); this file does not enable it.
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # pages: write follows the GitHub starter workflow for configure-pages; not tested with less.
+    permissions:
+      contents: read
+      pages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Install and build the demo
+        working-directory: frontend
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          npm ci --ignore-scripts
+          npm run build:demo -- --base-href "$BASE_PATH/"
+      - name: SEO check on the demo build
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: node scripts/check-seo.mjs frontend/dist/demo/browser --base "$BASE_PATH/"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: frontend/dist/demo/browser
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
