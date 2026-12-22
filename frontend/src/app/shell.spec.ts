@@ -1,0 +1,181 @@
+import { Component, ErrorHandler } from '@angular/core';
+import { Location, ViewportScroller } from '@angular/common';
+import { TestBed } from '@angular/core/testing';
+import { openApp, resetBrowserState } from '../testing/harness';
+import { LiveRegionService } from './core/live-region.service';
+
+const BANNER = 'Demo studio: no real bookings, no real payments';
+const PAGES = ['/', '/classes', '/about', '/no-such-page'];
+
+@Component({ selector: 'app-thrower', template: '<h1>Boom</h1>{{ explode() }}' })
+class Thrower {
+  explode(): string {
+    throw new Error('secret internal detail');
+  }
+}
+
+beforeEach(resetBrowserState);
+
+describe('F-SHELL-01 banner, landmarks and footer', () => {
+  it.each(PAGES)('T-SHELL-001: the banner is on %s', async (url: string) => {
+    const { el } = await openApp(url);
+    expect(el.querySelector('header')?.textContent).toContain(BANNER);
+  });
+
+  it.each(PAGES)('T-SHELL-002: landmarks are present and unique on %s', async (url: string) => {
+    const { el } = await openApp(url);
+    expect(el.querySelectorAll('header').length).toBe(1);
+    expect(el.querySelectorAll('main').length).toBe(1);
+    expect(el.querySelectorAll('footer').length).toBe(1);
+    const labels = Array.from(el.querySelectorAll('nav')).map((n) => n.getAttribute('aria-label'));
+    expect(labels.every((l) => !!l)).toBe(true);
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(labels).toContain('Main');
+  });
+
+  it('T-SHELL-003: help and contact are in the same place on two pages', async () => {
+    const home = await openApp('/');
+    const homeFooter = home.el.querySelector('footer')!;
+    const homeOrder = Array.from(home.el.querySelectorAll('header, main, footer')).map((e) => e.tagName);
+    expect(homeFooter.textContent).toContain('Need help? Email hello@example.com');
+    const homeHelpIndex = Array.from(homeFooter.querySelectorAll('a')).findIndex((a) => a.getAttribute('href') === 'mailto:hello@example.com');
+    expect(homeHelpIndex).toBeGreaterThanOrEqual(0);
+    TestBed.resetTestingModule();
+    const about = await openApp('/about');
+    const aboutFooter = about.el.querySelector('footer')!;
+    expect(Array.from(about.el.querySelectorAll('header, main, footer')).map((e) => e.tagName)).toEqual(homeOrder);
+    expect(Array.from(aboutFooter.querySelectorAll('a')).findIndex((a) => a.getAttribute('href') === 'mailto:hello@example.com')).toBe(homeHelpIndex);
+    expect(aboutFooter.innerHTML).toBe(homeFooter.innerHTML);
+  });
+
+  it('T-SHELL-001: the main navigation lists the five destinations and marks the current page', async () => {
+    const { el } = await openApp('/about');
+    const links = Array.from(el.querySelectorAll('nav[aria-label="Main"] a'));
+    expect(links.map((a) => a.textContent?.trim())).toEqual(['Home', 'Classes', 'Book a class', 'Manage a booking', 'About']);
+    const current = links.filter((a) => a.getAttribute('aria-current') === 'page');
+    expect(current.map((a) => a.textContent?.trim())).toEqual(['About']);
+  });
+});
+
+describe('F-SHELL-02 stepper', () => {
+  it('T-SHELL-004: the stepper marks the current step', async () => {
+    const { el } = await openApp('/book/details');
+    expect(el.querySelector('.stepper-summary')?.textContent?.trim()).toBe('Step 2 of 4: Your details');
+    const current = el.querySelectorAll('[aria-current="step"]');
+    expect(current.length).toBe(1);
+    expect(current[0].textContent).toContain('Your details');
+    expect(el.querySelector('ol.stepper')).not.toBeNull();
+  });
+
+  it('T-SHELL-005: steps use text for state', async () => {
+    const { el } = await openApp('/book/time');
+    const items = Array.from(el.querySelectorAll('ol.stepper li'));
+    expect(items.length).toBe(4);
+    for (const i of [1, 2, 3]) expect(items[i].textContent).toContain('not reached');
+    expect(items[0].textContent).toContain('current');
+    expect(items[1].querySelector('a')).toBeNull();
+  });
+
+  it('T-SHELL-005: done steps say done and link back', async () => {
+    const { el } = await openApp('/book/review');
+    const items = Array.from(el.querySelectorAll('ol.stepper li'));
+    expect(items[0].textContent).toContain('done');
+    expect(items[0].querySelector('a')?.getAttribute('href')).toBe('/book/time');
+    expect(items[3].textContent).toContain('not reached');
+  });
+});
+
+describe('F-SHELL-03 not found and error pages', () => {
+  it('T-SHELL-006: an unknown route shows the 404 page with a way back', async () => {
+    const { el } = await openApp('/no-such-page');
+    expect(el.querySelector('h1')?.textContent).toBe('We could not find that page');
+    const links = Array.from(el.querySelectorAll('main a')).map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
+    expect(links).toEqual([['Back to Home', '/'], ['Browse classes', '/classes']]);
+  });
+
+  it('T-SHELL-007: a component that throws gives a plain message and no stack trace', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { el, router, fixture } = await openApp('/');
+    router.resetConfig([{ path: 'boom', component: Thrower }, ...router.config]);
+    await router.navigateByUrl('/boom').catch(() => undefined);
+    await fixture.whenStable();
+    const text = el.textContent ?? '';
+    expect(el.querySelector('h1')?.textContent).toBe('Something went wrong');
+    expect(text).not.toContain('secret internal detail');
+    expect(text).not.toMatch(/\bat \S+ \(|\.ts:\d+|Error:/);
+    expect(el.querySelector('main a[href="/"]')?.textContent).toContain('Go to the home page');
+  });
+
+  it.each(['/no-such-page', '/error'])('T-SHELL-008: %s is noindex', async (url: string) => {
+    const { router, fixture } = await openApp(url);
+    expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
+    await router.navigateByUrl('/');
+    await fixture.whenStable();
+    expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+  });
+});
+
+describe('F-SHELL-04 route announcements, focus and scroll', () => {
+  it('T-SHELL-009: focus moves to the h1 after a route change', async () => {
+    const { router, fixture, el } = await openApp('/');
+    await router.navigateByUrl('/classes');
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(el.querySelector('h1'));
+    expect(document.activeElement?.textContent).toBe('Classes');
+  });
+
+  it('T-SHELL-010: the title is announced once and set on the document', async () => {
+    const { el } = await openApp('/about');
+    const region = el.querySelector('[aria-live="polite"]')!;
+    await vi.waitFor(() => expect(region.textContent).toBe('About'));
+    expect(document.title).toBe('About | Studio booking');
+    expect((region.textContent!.match(/About/g) ?? []).length).toBe(1);
+  });
+
+  it('T-SHELL-011: scroll restoration is on and Back restores the earlier position', async () => {
+    const { router, fixture } = await openApp('/classes');
+    const scroller = TestBed.inject(ViewportScroller);
+    const scrollTo = vi.spyOn(scroller, 'scrollToPosition').mockImplementation(() => undefined);
+    vi.spyOn(scroller, 'getScrollPosition').mockReturnValue([0, 480]);
+    await router.navigateByUrl('/about');
+    await fixture.whenStable();
+    TestBed.inject(Location).back();
+    await vi.waitFor(() => expect(router.url).toBe('/classes'));
+    await fixture.whenStable();
+    await vi.waitFor(() => expect(scrollTo).toHaveBeenCalledWith([0, 480]));
+  });
+});
+
+describe('F-SHELL-05 one polite live region', () => {
+  it.each(PAGES)('T-SHELL-012: exactly one aria-live polite element on %s', async (url: string) => {
+    const { el } = await openApp(url);
+    expect(el.querySelectorAll('[aria-live]').length).toBe(1);
+    expect(el.querySelectorAll('[aria-live="polite"]').length).toBe(1);
+  });
+
+  it('T-SHELL-013: a message is announced', async () => {
+    const { el } = await openApp('/');
+    TestBed.inject(LiveRegionService).announce('3 classes found');
+    const region = el.querySelector('[aria-live="polite"]')!;
+    await vi.waitFor(() => expect(region.textContent).toBe('3 classes found'));
+  });
+
+  it('T-SHELL-014: a repeated message is cleared and set again', async () => {
+    const { el, fixture } = await openApp('/');
+    const live = TestBed.inject(LiveRegionService);
+    const region = el.querySelector('[aria-live="polite"]')!;
+    live.announce('Saved');
+    await vi.waitFor(() => expect(region.textContent).toBe('Saved'));
+    live.announce('Saved');
+    fixture.detectChanges();
+    expect(region.textContent).toBe('');
+    await vi.waitFor(() => expect(region.textContent).toBe('Saved'));
+  });
+});
+
+describe('Global error handler hooks', () => {
+  it('T-SHELL-007: the application error handler is the project handler', async () => {
+    await openApp('/');
+    expect(TestBed.inject(ErrorHandler).constructor.name).toBe('GlobalErrorHandler');
+  });
+});
