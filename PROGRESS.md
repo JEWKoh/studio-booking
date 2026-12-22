@@ -1,5 +1,5 @@
 Last completed Part: 1 (platform: CI, scripts, backend data model and security settings, frontend shell, coverage report). Batches 1.1 to 1.4 done.
-Branch: part-1-platform. Pull request: #<PR-NUMBER-TO-FILL> (replace with the real number once the pull request is opened; the owner merges).
+Branch: part-1-platform. Pull request: #4 (Pull request 4; the owner merges).
 Next step: Part 2 (.kiro/specs/part-2-catalog/), starting with batch 2.1, the senior review of the Part 1 pull request.
 Open problems:
 - Measured line coverage (NF-TST-02, scripts/coverage-report.mjs): backend/booking 98.9 percent (174 of 176, target 90), backend/studio 87.1 percent (61 of 70, target 80, counted as api because Part 1 has no handlers yet; wsgi.py is 0), frontend/src/app 96.4 percent (133 of 138, target 70). No package is below its target, so no decision was needed.
