@@ -44,9 +44,9 @@ Depends on: 1.1
 
 Checklist:
 
-- [ ] K-1.2.1 test(backend): Review features/ scenarios and write failing tests: Data model with constraints (ClassType, Session, Booking); Migrations apply from empty and reverse; Seed command (6 classes, 14 days, fixed anchor, fake data); Django admin for staff; Secrets from environment, refuse to start without them, ALLOWED_HOSTS; Security headers and settings test with DEBUG off, no stack traces; Django CSP in report-only mode; Django admin escapes user text; No CORS headers and no cookies from the API
-- [ ] K-1.2.2 feat(backend): Implement until the tests pass: Data model with constraints (ClassType, Session, Booking); Migrations apply from empty and reverse; Seed command (6 classes, 14 days, fixed anchor, fake data); Django admin for staff; Secrets from environment, refuse to start without them, ALLOWED_HOSTS; Security headers and settings test with DEBUG off, no stack traces; Django CSP in report-only mode; Django admin escapes user text; No CORS headers and no cookies from the API
-- [ ] K-1.2.3 refactor(backend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-1.2.1 test(backend): Review features/ scenarios and write failing tests: Data model with constraints (ClassType, Session, Booking); Migrations apply from empty and reverse; Seed command (6 classes, 14 days, fixed anchor, fake data); Django admin for staff; Secrets from environment, refuse to start without them, ALLOWED_HOSTS; Security headers and settings test with DEBUG off, no stack traces; Django CSP in report-only mode; Django admin escapes user text; No CORS headers and no cookies from the API
+- [x] K-1.2.2 feat(backend): Implement until the tests pass: Data model with constraints (ClassType, Session, Booking); Migrations apply from empty and reverse; Seed command (6 classes, 14 days, fixed anchor, fake data); Django admin for staff; Secrets from environment, refuse to start without them, ALLOWED_HOSTS; Security headers and settings test with DEBUG off, no stack traces; Django CSP in report-only mode; Django admin escapes user text; No CORS headers and no cookies from the API
+- [x] K-1.2.3 refactor(backend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
 
 ## Batch 1.3: Frontend foundation      Part 1. Services touched: frontend
 
