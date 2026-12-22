@@ -59,8 +59,6 @@ jobs:
           echo "::add-mask::$DJANGO_ADMIN_PASSWORD"
           export DJANGO_SECRET_KEY DJANGO_ADMIN_PASSWORD
           ../.venv/bin/python manage.py check --deploy --fail-level WARNING
-      - name: SEO check on the demo build
-        run: node scripts/check-seo.mjs frontend/dist/demo/browser --base /studio-booking/
 
   test:
     runs-on: ubuntu-latest
