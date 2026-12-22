@@ -40,6 +40,7 @@ Eight Parts, each a vertical slice built in its own session and pull request: pl
 - [docs/DATA-MODEL.md](docs/DATA-MODEL.md): tables, constraints, how overbooking is prevented.
 - [docs/PRICING.md](docs/PRICING.md): money, rounding, discounts, display-only currency conversion.
 - [docs/SECURITY.md](docs/SECURITY.md): threats, controls and the hostile input corpus.
+- [Trust boundaries](docs/SECURITY.md#1a-trust-boundaries): one table of who may cross each boundary and what is validated.
 - [docs/SEO.md](docs/SEO.md): public and private pages, sitemap, what is not claimed.
 - [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md): WCAG 2.2 A and AA criteria and how each is met or not.
 - [docs/BUILD-PROMPT.md](docs/BUILD-PROMPT.md): the prompt the owner pastes to build the next Part.
