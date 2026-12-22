@@ -456,7 +456,7 @@ Nothing is copied between owners except by an explicit named action.
 
 ## 8. Agent rules
 
-Copied by the build prompt. They hold for every session.
+Referred to by the build prompt (`docs/BUILD-PROMPT.md`). They hold for every session.
 
 1. Documents per Part, no waiting: a build session generates or corrects `requirements.md`, `design.md` and `tasks.md` of its Part in `.kiro/specs/<part folder>/`, runs one self-review pass, records the result in the pull request description and goes on to build. It does not wait for approval.
 2. Build and pull request: TDD per task exactly as written (feature file, failing test commit, implementation commit, refactor); a task is ticked only after its tests pass; run the whole suite of what the Part touched; ONE pull request per Part, description at most 10 lines with the "Noticed, not changed:" and "Skipped:" lines.
