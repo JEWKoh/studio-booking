@@ -83,7 +83,7 @@ Depends on: 1.2, 1.3
 
 Checklist:
 
-- [ ] K-1.4.1 test(platform): Failing tests for the coverage report script (scripts/coverage-report.mjs): per package line coverage against 90, 80 and 70 percent
-- [ ] K-1.4.2 feat(platform): Implement the coverage report script and run it for this Part
-- [ ] K-1.4.3 chore(platform): Run the coverage report for the packages Part 1 touched, compare to the targets of FRAMEWORK.md section 5, record the measured numbers in PROGRESS.md; where a target is missed, list the package (NF-TST-02 rollout, no new requirement)
-- [ ] K-1.4.4 test(backend): Add the missing tests for any package below its target, or record a decision in DECISIONS.md with the reason (only if the report shows a gap)
+- [x] K-1.4.1 test(platform): Failing tests for the coverage report script (scripts/coverage-report.mjs): per package line coverage against 90, 80 and 70 percent
+- [x] K-1.4.2 feat(platform): Implement the coverage report script and run it for this Part
+- [x] K-1.4.3 chore(platform): Run the coverage report for the packages Part 1 touched, compare to the targets of FRAMEWORK.md section 5, record the measured numbers in PROGRESS.md; where a target is missed, list the package (NF-TST-02 rollout, no new requirement)
+- [x] K-1.4.4 test(backend): Add the missing tests for any package below its target, or record a decision in DECISIONS.md with the reason (only if the report shows a gap)
