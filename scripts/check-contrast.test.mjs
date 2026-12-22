@@ -38,3 +38,34 @@ test('T-DM-010: tokens.css form is parsed per theme', () => {
   const css = ':root, [data-theme="light"] { --c-bg: #ffffff; } [data-theme="dark"] { --c-bg: #000000; }';
   assert.deepEqual(parseCssTokens(css), { light: { '--c-bg': '#ffffff' }, dark: { '--c-bg': '#000000' } });
 });
+
+const tokensCss = () => readFileSync(new URL('../frontend/src/styles/tokens.css', import.meta.url), 'utf8');
+test('T-DM-010: frontend tokens.css holds the UIUX.md colours unchanged in both themes', () => {
+  const md = parseMarkdownTokens(readFileSync(new URL('../UIUX.md', import.meta.url), 'utf8'));
+  const css = parseCssTokens(tokensCss());
+  for (const theme of ['light', 'dark']) {
+    for (const [name, value] of Object.entries(md[theme])) assert.equal(css[theme][name]?.toUpperCase(), value.toUpperCase(), `${theme} ${name}`);
+  }
+});
+test('T-DM-010: every token pair of tokens.css passes in both themes', () => {
+  const r = checkContrast(parseCssTokens(tokensCss()));
+  assert.deepEqual(r.problems, []);
+  assert.equal(r.pairs, 2 * (3 * 10 + 1));
+});
+test('T-DM-010: the system-dark block repeats the dark values and does not leak into light', () => {
+  const css = tokensCss();
+  const media = /@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-theme\]\)\s*\{([^{}]*)\}/.exec(css);
+  assert.ok(media, 'a prefers-color-scheme dark block for :root:not([data-theme]) exists');
+  const dark = parseCssTokens(css).dark;
+  for (const [name, value] of Object.entries(dark)) assert.match(media[1], new RegExp(`${name}:\\s*${value};`, 'i'));
+  assert.equal(parseCssTokens(css).light['--c-bg'].toUpperCase(), '#FBF7F2');
+});
+test('T-DM-011: a tokens.css whose text on background is about 3 to 1 fails with pair, theme and ratio', () => {
+  const css = tokensCss().replace(/(\[data-theme="dark"\]\s*\{[^}]*--c-text:\s*)#[0-9A-Fa-f]{6}/, '$1#6A5A4E');
+  const { problems } = checkContrast(parseCssTokens(css));
+  assert.ok(problems.some((p) => /theme dark --c-text on --c-bg ratio \d\.\d\d below 4\.5/.test(p)));
+});
+test('T-DM-011: a :not([data-theme]) block never overwrites the light tokens', () => {
+  const css = ':root { --c-bg: #ffffff; } @media (prefers-color-scheme: dark) { :root:not([data-theme]) { --c-bg: #000000; } }';
+  assert.equal(parseCssTokens(css).light['--c-bg'], '#ffffff');
+});
