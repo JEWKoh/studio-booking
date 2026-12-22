@@ -76,7 +76,7 @@ Out of scope: anything not listed in the lines above; related behaviour has its 
 
 ### NF-CI-01: ci.yml with jobs build, test, audit, secret-scan   (Part 1)
 
-- R1. WHEN a pull request is opened or a commit is pushed THE system SHALL run the workflow ci.yml with exactly the jobs named build, test, audit and secret-scan.
+- R1. WHEN a pull request is opened or a commit is pushed to its branch THE system SHALL run the workflow ci.yml with exactly the jobs named build, test, audit and secret-scan.
 - R2. WHEN the jobs build and test run THE system SHALL cover both the frontend and the backend in each job.
 - R3. IF any job fails THEN THE system SHALL mark the workflow failed and SHALL NOT skip a job that needs the database.
 
@@ -93,7 +93,7 @@ Out of scope: anything not listed in the lines above; related behaviour has its 
 ### NF-CI-03: check-pr-body: 10 lines, Noticed and Skipped   (Part 1)
 
 - R1. WHEN check-pr-body runs THE system SHALL pass only if the pull request description has at most 10 lines, one line starting with "Noticed, not changed:" and one line starting with "Skipped:".
-- R2. IF the description comes from the push event and is missing or invalid THEN THE system SHALL fail the check and say which rule failed.
+- R2. IF the description comes from the pull_request event and is missing or invalid THEN THE system SHALL fail the check and say which rule failed.
 
 Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.
 

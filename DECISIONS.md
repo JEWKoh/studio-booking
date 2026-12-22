@@ -290,3 +290,10 @@ Bundle size measured here: Bootstrap 5.3.9 `bootstrap.min.css` is 232360 bytes, 
 - Choice: (b). The step is removed from `ci.yml` (K-1.5.1). `check-seo.mjs` and its tests are unchanged. Batch 2.4 gets explicit tasks: K-2.4.1 writes a failing `check-workflows` test that requires the step "SEO check on the demo build" in the build job, and K-2.4.2 adds the step back with the command `node scripts/check-seo.mjs frontend/dist/demo/browser --base /studio-booking/`.
 - Why, by FRAMEWORK.md section 6: correctness. A red required check hides real failures, and the check itself stays as strict as before.
 - Lost: the SEO gate is not enforced for Part 1, which has no public pages. `pages.yml` still has its own SEO step (not changed here, it runs only on a deploy).
+
+### D-41 CI runs on pull_request only
+- Cause: `ci.yml` had `on: push` and `on: pull_request`, so every commit on a branch with an open pull request ran all checks twice (8 checks instead of 4). The push run only existed to check the description through the API. The step "Pull request description from the pull_request event (check-pr-body)" already reads the description from the event.
+- Options: (a) keep both triggers; (b) remove the push trigger.
+- Choice: (b). `push:` is removed from `on:`, with the step "Pull request description for a push event (check-pr-body)" and the `pull-requests: read` permission and comment that only it used (K-1.5.4). `pull_request:` stays without `types:`, so the default types apply (opened, synchronize, reopened); editing the description alone does not rerun the check, the next push does. Wording in requirements R2, SPEC.md and docs/BUILD-PROMPT.md names the pull_request event (K-1.5.5). T-CI-008 is unchanged, it tests the script.
+- Why, by FRAMEWORK.md section 6: smaller change and no duplicate runs. Lost: nothing for the description, the pull_request event carries it. A push to a branch without a pull request is no longer checked until the pull request is opened. `e2e.yml` and `pages.yml` are unchanged.
+
