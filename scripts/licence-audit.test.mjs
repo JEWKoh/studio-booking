@@ -47,8 +47,24 @@ test('T-CI-010: pip audit maps unambiguous names and refuses "BSD License"', () 
   ];
   assert.deepEqual(auditPip(rows), ['pip c@3 licence BSD License', 'pip d@4 licence GPL-2.0-or-later']);
 });
-test('T-CI-012: the exceptions file has no pip entry and every npm entry has a ref', () => {
+test('T-CI-010: pip audit splits values joined by "; " and every part must be allowed', () => {
+  const rows = [
+    { Name: 'a', Version: '1', License: 'MIT; MIT License' },
+    { Name: 'b', Version: '2', License: 'Apache 2.0; Apache Software License' },
+    { Name: 'c', Version: '3', License: 'MIT; GPL-2.0-only' },
+    { Name: 'd', Version: '4', License: 'Apache Software License; Apache-2.0' },
+  ];
+  assert.deepEqual(auditPip(rows), ['pip c@3 licence MIT; GPL-2.0-only']);
+});
+test('T-CI-012: every recorded exception names a version, a licence and a DECISIONS.md reference', () => {
   const ex = loadExceptions();
-  assert.deepEqual(ex.pip, []);
   assert.ok(ex.npm.every((e) => e.ref && e.licence));
+  assert.ok(ex.pip.length > 0);
+  assert.ok(ex.pip.every((e) => e.name && e.version && e.licence && /^D-\d+/.test(e.ref)));
+});
+test('T-CI-012: a pip exception is exact on name and version', () => {
+  const ex = { npm: [], pip: [{ name: 'certifi', version: '1.0', licence: 'MPL-2.0', ref: 'D-37' }] };
+  assert.deepEqual(auditPip([{ Name: 'certifi', Version: '1.0', License: 'MPL-2.0' }], ex), []);
+  assert.equal(auditPip([{ Name: 'certifi', Version: '2.0', License: 'MPL-2.0' }], ex).length, 1);
+  assert.equal(auditPip([{ Name: 'other', Version: '1.0', License: 'MPL-2.0' }], ex).length, 1);
 });
