@@ -1,0 +1,9 @@
+{
+  "description": "Search for \"wheel\" returns one class",
+  "method": "GET",
+  "path": "/api/v1/classes/",
+  "query": {
+    "q": "wheel",
+    "level": "beginner"
+  }
+}

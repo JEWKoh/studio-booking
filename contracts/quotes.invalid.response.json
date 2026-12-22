@@ -1,0 +1,21 @@
+{
+  "description": "Participants outside 1 to 4",
+  "status": 400,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "/problems/validation",
+    "title": "Invalid request",
+    "status": 400,
+    "detail": "Some details need fixing.",
+    "code": "E_VALIDATION",
+    "errors": [
+      {
+        "field": "participants",
+        "code": "out_of_range",
+        "message": "Choose 1 to 4 people."
+      }
+    ]
+  }
+}

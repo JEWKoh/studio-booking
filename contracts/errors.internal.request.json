@@ -1,0 +1,5 @@
+{
+  "description": "Unexpected error, no detail",
+  "method": "GET",
+  "path": "/api/v1/classes/"
+}

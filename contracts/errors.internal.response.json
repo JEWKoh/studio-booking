@@ -1,0 +1,14 @@
+{
+  "description": "Unexpected error, no detail",
+  "status": 500,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "/problems/internal",
+    "title": "Internal error",
+    "status": 500,
+    "detail": "Something went wrong on our side. Nothing was booked.",
+    "code": "E_INTERNAL"
+  }
+}

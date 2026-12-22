@@ -1,0 +1,15 @@
+{
+  "description": "Database lock timeout",
+  "status": 503,
+  "headers": {
+    "Content-Type": "application/problem+json",
+    "Retry-After": "1"
+  },
+  "body": {
+    "type": "/problems/busy",
+    "title": "Busy",
+    "status": 503,
+    "detail": "The studio system is busy. Please try again.",
+    "code": "E_BUSY"
+  }
+}

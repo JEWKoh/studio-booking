@@ -1,0 +1,15 @@
+{
+  "description": "DELETE is never exposed",
+  "status": 405,
+  "headers": {
+    "Content-Type": "application/problem+json",
+    "Allow": "GET, PATCH"
+  },
+  "body": {
+    "type": "/problems/method-not-allowed",
+    "title": "Method not allowed",
+    "status": 405,
+    "detail": "That action is not available here.",
+    "code": "E_METHOD_NOT_ALLOWED"
+  }
+}

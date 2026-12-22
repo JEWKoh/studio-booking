@@ -1,0 +1,12 @@
+{
+  "description": "Body over the cap of SPEC.md 5.5",
+  "method": "POST",
+  "path": "/api/v1/quotes/",
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body_generate": {
+    "bytes": 16385,
+    "note": "a JSON object padded to just over the cap"
+  }
+}

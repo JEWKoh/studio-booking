@@ -155,3 +155,9 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Generated and local only (SPEC.md section 9)
+.local/
+.venv/
+__pycache__/
+*.sqlite3

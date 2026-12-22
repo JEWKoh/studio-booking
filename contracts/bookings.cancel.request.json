@@ -1,0 +1,13 @@
+{
+  "description": "Cancel is a status change; the row stays",
+  "method": "PATCH",
+  "path": "/api/v1/bookings/KC-7QX4M2PD/",
+  "headers": {
+    "Content-Type": "application/json",
+    "X-Booking-Email": "mei.tan@example.com",
+    "If-Match": "\"1\""
+  },
+  "body": {
+    "status": "cancelled"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "description": "A date that does not exist is refused",
+  "status": 400,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "/problems/validation",
+    "title": "Invalid request",
+    "status": 400,
+    "detail": "Some details need fixing.",
+    "code": "E_VALIDATION",
+    "errors": [
+      {
+        "field": "date",
+        "code": "invalid_date",
+        "message": "Use the form YYYY-MM-DD."
+      }
+    ]
+  }
+}

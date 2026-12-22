@@ -1,0 +1,9 @@
+{
+  "description": "Only JSON is accepted",
+  "method": "POST",
+  "path": "/api/v1/quotes/",
+  "headers": {
+    "Content-Type": "text/plain"
+  },
+  "body_text": "class=wheel-throwing-basics"
+}

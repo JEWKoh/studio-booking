@@ -1,0 +1,13 @@
+{
+  "description": "Change of a cancelled booking",
+  "method": "PATCH",
+  "path": "/api/v1/bookings/KC-7QX4M2PD/",
+  "headers": {
+    "Content-Type": "application/json",
+    "X-Booking-Email": "mei.tan@example.com",
+    "If-Match": "\"2\""
+  },
+  "body": {
+    "session": 104
+  }
+}

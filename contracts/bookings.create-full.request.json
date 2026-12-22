@@ -1,0 +1,16 @@
+{
+  "description": "The session is full: nearest alternatives are offered",
+  "method": "POST",
+  "path": "/api/v1/bookings/",
+  "headers": {
+    "Content-Type": "application/json",
+    "Idempotency-Key": "3f2b8c1e-5a47-4d9e-8b21-6c0d9a7e4f10"
+  },
+  "body": {
+    "session": 103,
+    "participants": 2,
+    "name": "Mei Tan",
+    "email": "mei.tan@example.com",
+    "shown_total": "170.00"
+  }
+}

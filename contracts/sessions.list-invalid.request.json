@@ -1,0 +1,8 @@
+{
+  "description": "A date that does not exist is refused",
+  "method": "GET",
+  "path": "/api/v1/sessions/",
+  "query": {
+    "date": "2027-13-45"
+  }
+}

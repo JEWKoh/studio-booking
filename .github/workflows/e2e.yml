@@ -1,0 +1,134 @@
+# PLANNING STAGE: written for the planned layout (frontend/, backend/, e2e flows of batch 8.2, scripts/run-local.sh).
+# Those do not exist yet, so this workflow has never run and nothing here is verified. Part 8 (batch 8.3) runs it and fixes it.
+# Assumptions the build sessions must meet or change here (a CI edit needs its own commit and a DECISIONS.md line):
+#   - `npm run e2e` runs the Playwright flows against BASE_URL and writes screenshots and proof-report.json into PROOF_DIR;
+#   - `npm run e2e:after-restart` checks that the booking made by `npm run e2e` is still there and appends to proof-report.json;
+#   - scripts/run-local.sh up seeds only a new database, so down then up keeps the booking.
+name: e2e
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit_proof:
+        description: Push screenshots and the report to a new branch proof-run-<run id> (only when every step passed)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PROOF_DIR: ${{ github.workspace }}/proof-out
+      BASE_URL: http://127.0.0.1:8000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Start the real server (tests scripts/run-local.sh)
+        # run-local.sh installs both sides, generates the secrets into .local/run.env, migrates, seeds,
+        # builds the Angular app and starts Django. Its output prints the staff password, so the run is
+        # masked first: the values are generated here, masked, and run-local.sh reuses the file.
+        run: |
+          mkdir -p .local
+          umask 077
+          key="$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          pw="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
+          echo "::add-mask::$key"
+          echo "::add-mask::$pw"
+          printf 'DJANGO_SECRET_KEY=%s\nDJANGO_ALLOWED_HOSTS=127.0.0.1,localhost\nDJANGO_ADMIN_PASSWORD=%s\nDJANGO_DEBUG=0\n' "$key" "$pw" > .local/run.env
+          scripts/run-local.sh up
+      - name: Install Playwright browsers
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Playwright flows and axe checks at 320, 768 and 1280 px
+        working-directory: frontend
+        run: |
+          set -a; . ../.local/run.env; set +a
+          mkdir -p "$PROOF_DIR"
+          npm run e2e
+      - name: Restart the server and check the booking survived
+        working-directory: frontend
+        run: |
+          ../scripts/run-local.sh down
+          ../scripts/run-local.sh up
+          set -a; . ../.local/run.env; set +a
+          npm run e2e:after-restart
+      - name: Stop the server
+        if: always()
+        run: scripts/run-local.sh down
+      - name: Refuse to upload if a secret value is in the artifact folder
+        # The values are never printed. .local/ is not inside proof-out and is never uploaded.
+        id: guard
+        if: always()
+        run: |
+          if [ -f .local/run.env ]; then
+            set -a; . .local/run.env; set +a
+            if grep -rqF -e "$DJANGO_SECRET_KEY" -e "$DJANGO_ADMIN_PASSWORD" "$PROOF_DIR" 2>/dev/null; then
+              echo "A generated secret was found in proof-out; not uploading (value not printed)."
+              exit 1
+            fi
+          fi
+          if [ -d "$PROOF_DIR" ] && find "$PROOF_DIR" -name '*.env' | grep -q .; then
+            echo "An env file is in proof-out; not uploading."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.guard.outcome != 'failure'
+        with:
+          name: proof-out
+          path: |
+            proof-out/screenshots/
+            proof-out/proof-report.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  commit-proof:
+    # Separate job so that the write permission exists only here. It runs only when the input is true and
+    # every step of the e2e job passed. It pushes one new branch and nothing else: never main, never forced.
+    needs: e2e
+    if: ${{ inputs.commit_proof && needs.e2e.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      RUN_ID: ${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: proof-out
+          path: proof-in
+      - name: Copy the proof into docs/proof and check what is there
+        run: |
+          mkdir -p docs/proof
+          cp -r proof-in/screenshots docs/proof/screenshots
+          cp proof-in/proof-report.json docs/proof/proof-report.json
+          if find docs/proof -type f ! -name '*.png' ! -name 'proof-report.json' | grep -q .; then
+            echo "docs/proof holds a file that is neither a screenshot nor the report."
+            exit 1
+          fi
+      - name: Push the branch proof-run-<run id>
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "proof-run-$RUN_ID"
+          git add docs/proof
+          git commit -m "docs(proof): add screenshots and report of run $RUN_ID"
+          git push origin "HEAD:refs/heads/proof-run-$RUN_ID"

@@ -1,0 +1,20 @@
+{
+  "description": "A query longer than 64 characters is cut and says so",
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "count": 0,
+    "next": null,
+    "previous": null,
+    "results": [],
+    "applied": {
+      "q": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "q_truncated": true,
+      "ordering": "title",
+      "page": 1,
+      "page_size": 12
+    }
+  }
+}

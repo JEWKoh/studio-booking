@@ -1,0 +1,13 @@
+{
+  "description": "Quote for two people, no code",
+  "method": "POST",
+  "path": "/api/v1/quotes/",
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "class": "wheel-throwing-basics",
+    "participants": 2,
+    "shown_total": "170.00"
+  }
+}

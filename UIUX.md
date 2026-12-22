@@ -1,0 +1,145 @@
+# UIUX.md: studio-booking look and behaviour
+
+Status: planning stage, nothing built. The tokens below are defined once here and copied unchanged into `frontend/src/styles/tokens.css` (batch 1.3). Requirements that refer to the look say "per UIUX.md". Decisions: D-05 (Tailwind with tokens as CSS custom properties), D-06 (system fonts), D-24 (theme script). Contrast numbers in section 1.3 were computed in the planning task with a scratch script using the WCAG relative luminance formula; the script of batch 1.3 (NF-DM-04) is the authority and CI fails below the thresholds (text 4.5:1, large text 3:1, interface parts and focus indicators 3:1, S-13 success criteria 1.4.3 and 1.4.11).
+
+## 1. Design principles
+
+- Calm, tactile and warm: the look comes from clay, glaze and paper, drawn with flat original shapes. No stock photos.
+- One task per screen. The visitor always knows where they are (stepper), what comes next (one primary button) and how to go back (Back works, nothing is lost).
+- State is never shown by colour alone: every status has a word and an icon shape (sold out, full, error, success, warning, draft restored).
+- Every error says what happened and what to do, next to the field and in one summary, and never loses what the visitor typed.
+- No timers on anything the visitor must act on (WCAG 2.2.1): an Undo stays until dismissed.
+
+## 2. Tokens
+
+### 2.1 Colour (two themes)
+
+Tokens are CSS custom properties. `:root` and `[data-theme="light"]` hold the light values, `[data-theme="dark"]` the dark values. With no `data-theme` attribute (theme choice "System"), `@media (prefers-color-scheme: dark)` selects the dark values. `theme-init.js` sets `data-theme` (only for Light and Dark) and `color-scheme` before first paint (NF-DM-02).
+
+| Token | Role | Light | Dark |
+|---|---|---|---|
+| `--c-bg` | page background | #FBF7F2 | #1A1411 |
+| `--c-surface` | cards, fields, dialogs | #FFFFFF | #241C17 |
+| `--c-surface-2` | table header, banner strip, skeleton | #F3EBE1 | #2E241E |
+| `--c-text` | body text | #2A211B | #F3EAE0 |
+| `--c-text-muted` | secondary text | #5E5147 | #C2B4A6 |
+| `--c-border` | borders of fields, buttons, cards (interface parts, 3:1) | #7D6E61 | #8F7F70 |
+| `--c-accent` | primary button fill, selected state | #A8472A | #E08A66 |
+| `--c-on-accent` | text on accent | #FFFFFF | #1A1411 |
+| `--c-link` | links | #8C3A20 | #F0A585 |
+| `--c-focus` | focus ring | #0F5C63 | #7CC4CB |
+| `--c-success` | success text and icon | #1E6B3A | #7FD39A |
+| `--c-error` | error text and icon | #B3261E | #FF9A91 |
+| `--c-warning` | warning text and icon | #7A4F00 | #E3B450 |
+| `--c-info` | info text and icon | #1F4E79 | #8DBEF0 |
+
+Rules: no component, template or SVG holds a colour value. Utilities and components read the variables (Tailwind theme maps `bg-bg`, `text-text`, `border-border`, `bg-accent` and so on to the variables). Illustrations and icons use `currentColor` and token variables. Disabled controls are exempt from contrast by WCAG, but still show a text reason where the action is unavailable. `forced-colors: active`: rely on system colours (`ButtonText`, `Canvas`, `Highlight`, `LinkText`), keep borders on buttons and fields, keep the focus ring as an `outline` (not `box-shadow`), and use `forced-color-adjust: auto` (default) everywhere except drawn pictures, which set `forced-color-adjust: none` only with `currentColor` fills.
+
+### 2.2 Other tokens
+
+| Group | Tokens |
+|---|---|
+| Type (system stack, D-06) | `--font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`; `--font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif` for headings; sizes in `rem`: `--text-xs .8125`, `--text-sm .9375`, `--text-base 1`, `--text-lg 1.1875`, `--text-xl 1.5`, `--text-2xl 2`, `--text-3xl 2.5`; line heights `--lh-tight 1.2`, `--lh-body 1.55`; weights 400, 600, 700 |
+| Spacing (4 px grid, `rem`) | `--s-1 .25`, `--s-2 .5`, `--s-3 .75`, `--s-4 1`, `--s-5 1.5`, `--s-6 2`, `--s-7 3`, `--s-8 4` |
+| Radius | `--r-sm .375rem`, `--r-md .75rem`, `--r-lg 1.25rem`, `--r-pill 999px` |
+| Elevation | `--shadow-1: 0 1px 2px rgb(0 0 0 / .12)`, `--shadow-2: 0 4px 12px rgb(0 0 0 / .18)`; in dark the shadow is paired with a 1 px border so the card edge is visible; in forced colours shadows are dropped and borders remain |
+| Motion | `--dur-fast 120ms`, `--dur-base 200ms`, `--ease: cubic-bezier(.2, 0, 0, 1)`; under `prefers-reduced-motion: reduce` every duration is `0.01ms` and no transform animation runs (NF-A11Y-04) |
+| Layout | `--content-max 72rem`, `--target-min 2.75rem` (44 px), `--focus-ring 3px`, `--focus-offset 2px`, `--sticky-header-h` used by `scroll-padding-top` and `scroll-margin-top` |
+| Breakpoints | 320 (base, no horizontal scroll), 768 and 1280 CSS px; layout is mobile first |
+
+Sizes in `rem` so text zoom to 200 percent and 400 percent reflow works (NF-A11Y-05). The 44 px target size is the project rule; the WCAG 2.2 Target Size (Minimum) criterion asks for 24 by 24 CSS px, with exceptions (S-13). Both are recorded in docs/ACCESSIBILITY.md.
+
+### 2.3 Contrast (computed in the planning task, scratch script, not the CI script)
+
+Light: text on bg 14.78, muted on bg 7.18, on-accent on accent 5.83, link on bg 7.18, error on bg 6.13, success on bg 6.12, warning on bg 6.68, info on bg 8.12; border on bg 4.61 and on surface-2 4.16; focus on bg 7.21; accent on bg 5.47.
+Dark: text on bg 15.33, muted on bg 9.00, on-accent on accent 6.94, link on bg 9.05, error on bg 8.93, success on bg 10.14, warning on bg 9.47, info on bg 9.34; border on bg 4.72, on surface 4.34, on surface-2 3.92; focus on bg 9.21; accent on bg 6.94.
+Every pair listed in the table of section 2.1 against `--c-bg`, `--c-surface` and `--c-surface-2` was at or above its threshold in both themes in this run. Pairs the CI script must check (NF-DM-04): every text token on every surface token, `on-accent` on `accent`, and every interface-part token (`border`, `focus`, `accent`) on every surface token.
+
+## 3. Page chrome (F-SHELL-01 to 05)
+
+- Order in the DOM: skip link, demo banner, header (brand, primary navigation, theme control), `<main id="main">`, footer. Banner text: "Demo studio: no real bookings, no real payments" on every page; the demo build adds a second strip: "Demo mode: your booking is kept in this browser only; the real version stores it in a Django database".
+- Header is not sticky below 768 px; where it is sticky, `scroll-padding-top` equals the header height so a focused element is never hidden (WCAG 2.2 Focus Not Obscured).
+- Navigation: Home, Classes, Book a class, Manage a booking, About. The current page has `aria-current="page"` and a visible non-colour marker (underline).
+- Theme control: a labelled radio group "Theme" with System, Light, Dark (visible text labels, not icons alone), arrow keys move inside the group.
+- Footer (help and contact, same place on every page, WCAG 2.2 Consistent Help): "Need help? Email hello@example.com" (a reserved example domain, fake), links to Accessibility and Privacy.
+- One live region (polite, `LiveRegionService`) announces: result counts, route changes, saved or restored drafts, price changes, cancel and restore results, 429 waits.
+- Each route change moves focus to the page `h1` (steps: the step heading) and sets the document title.
+- Landmarks: `header`, `nav` (labelled "Main"), `main`, `footer`; the classes search is a `search` landmark with a visible label; breadcrumb is `nav` labelled "Breadcrumb".
+
+## 4. Components
+
+Common rules: native elements first (`button`, `a`, `input`, `select`, `fieldset`, `table`); minimum target 44 by 44 px; visible focus ring `outline: var(--focus-ring) solid var(--c-focus)` with offset, in both themes; no tooltip carries essential information; no hover-only information.
+
+### 4.1 Button
+- Variants: primary (accent fill, on-accent text), secondary (surface, 2 px border), quiet (text link style, still 44 px), destructive (error text and border with an icon; fill is never red alone).
+- Label names the action: "Book this class", "Continue to your details", "Confirm booking", "Cancel this booking", "Restore booking". Never "Submit", "OK" or "Click here".
+- States: default, hover, focus-visible, active, disabled (stays in the tab order only when it explains why; otherwise `aria-disabled` with the reason in text), busy (label stays, a spinner shape is added, `aria-busy`, the button is not clickable twice).
+
+### 4.2 Field (text, e-mail, number, select, search)
+- Visible label above the field, never a placeholder only. Instruction text above the form and a hint line under the label when needed, linked with `aria-describedby`.
+- Types and tokens: name `autocomplete="name"`, e-mail `type="email"` `autocomplete="email"` `inputmode="email"`, no `maxlength` that silently truncates (limit shown as a counter and an error), paste always allowed.
+- Validation: appears after the field is left (blur) the first time, then live; on submit an error summary at the top of the form takes focus and lists each error as a link to its field. Each error message: icon, text "Enter your name" style, `id` linked from the field by `aria-describedby`, field has `aria-invalid="true"`.
+- States: default, focus, filled, error, disabled, read-only.
+
+### 4.3 Stepper (F-SHELL-02)
+- An ordered list "Step 1 of 4: Choose a time" with four items: Choose a time, Your details, Review, Confirmation. Current item `aria-current="step"`; done items carry a check shape and the word "done" for screen readers; future items are not links. Done items link back to their route.
+- At 320 px it collapses to "Step 2 of 4: Your details" plus a progress bar with text; no information is lost.
+
+### 4.4 Session card (F-SESS-02 to 04)
+- A `fieldset` of radio-style options per day (heading per day, in studio time): each option is a labelled radio button showing time (studio zone named once per day heading), seats left ("3 seats left", plural handled), and the visitor's local time when the zone differs.
+- States: available, selected (border plus check shape plus accent), low seats (text "Only 2 seats left" with a warning icon), sold out (text "Sold out", disabled radio, visible reason "All 6 seats are booked", and a link "Next available: Thursday 10:00"), too few seats for the chosen participants ("Needs 3 seats, 2 left").
+- Not a calendar widget, not drag, not a pop-up.
+
+### 4.5 Toast
+- Appears in the live region area bottom-left (top at 320 px), has text, an icon shape and a Dismiss button. A toast with an action (Undo, Restore) stays until dismissed or until the action is used. No auto-dismiss on actionable toasts; informational toasts also stay until dismissed.
+- States: info, success, error, warning; entering respects reduced motion.
+
+### 4.6 Dialog
+- Built on the CDK dialog and focus trap: opens with focus on the heading or the first safe action, traps focus, closes on Escape and returns focus to the trigger. Title via `aria-labelledby`, description via `aria-describedby`. The cancel dialog's default focus is the safe choice ("Keep my booking"). Buttons name actions ("Cancel this booking", "Keep my booking").
+
+### 4.7 Price breakdown table (F-PRICE-09)
+- A `table` with `caption` ("Price breakdown"), `th scope` for headers: Price per person, People, Subtotal, Discount, Total. Money formatted with `Intl.NumberFormat`. A line "No payment is taken. This is the amount the studio would charge." sits above. The studio currency is stated (SGD). When a display currency is chosen a second line shows the estimate with rate and as-of date and the words "Estimate, SAMPLE RATES".
+- "Have a code?" is a disclosure button (`aria-expanded`) revealing a labelled field, "Apply" and, once applied, "Remove". The result ("Code applied: 10 percent off" or "That code can't be used for this booking") is announced in the live region.
+
+### 4.8 Cards, picture and class summary
+- Class card: drawn picture (decorative `alt=""` where the title is next to it, otherwise meaningful alt), title (link), level, duration, price per person ("SGD 85.00 per person"), next session, Book button. Level is text plus a shape, not colour.
+
+### 4.9 Banners and notices
+- Demo banner (always), offline banner ("You are offline. Your details are saved on this device. Reconnect to continue."), draft restored notice ("Draft restored. Start over" with a button), price changed notice, rate limit notice ("Too many tries. You can try again in 12 seconds." with a countdown in text updated in the live region at most once per 5 seconds).
+
+## 5. Content rules
+
+- Plain language, short sentences, no jargon ("Choose a time", not "Select a session slot"). Reading level around grade 8.
+- Buttons and links name the action or the destination. No "Click here".
+- Errors: what happened, then what to do. "We could not reach the booking service. Your details are saved. Try again." Never "Error 500" or a code in the visible text (the code is for logs and tests).
+- Numbers and plurals: "1 person", "2 people", "1 seat left", "5 classes found" through one helper.
+- Time: "Tuesday 5 January, 10:00 SGT (Singapore time)", and "Your time: Mon 4 Jan, 21:00 PST" when different.
+- Money: "SGD 85.00"; display estimates "About USD 63.75 (estimate, SAMPLE RATES from 22 Dec 2026)".
+- Always say no payment is taken (review, confirmation, README) and that the studio is fictional.
+- Sentence case for headings and buttons. No exclamation marks, no emoji, no marketing superlatives.
+
+## 6. States every screen has
+
+| Screen | Loading | Empty | Error | Other |
+|---|---|---|---|---|
+| Classes | skeleton cards (`aria-busy`) | "No classes match 'xyz'", clear filters button, popular classes | message and Retry, query kept in the URL | too-long query note |
+| Class details | skeleton | n/a | Retry; unknown slug shows the 404 page | no upcoming sessions: "No sessions in the next 14 days" |
+| Step 1 | skeleton days | "No sessions with these filters", clear filters | message and Retry, class and participants kept | all sold out: next available shown |
+| Step 2 | n/a | n/a | inline errors and summary | draft restored notice |
+| Step 3 | quote loading | n/a | E_PRICE_CHANGED explained, new breakdown, must confirm again; E_SESSION_FULL alternatives | each section has an Edit link |
+| Step 4 | n/a | n/a | n/a | reference, .ics button, print, no-payment note, "Manage this booking" |
+| Manage | lookup busy | n/a | "We could not find a booking with those details" (same text for a wrong e-mail and an unknown reference); rate limit wait | cancelled state with Restore; changed-by-another-edit E_VERSION_CONFLICT asks to reload |
+| Error page, 404 | n/a | n/a | friendly text and "Go to the home page" | route change announced |
+
+## 7. Responsive behaviour
+
+- 320 px: single column, stepper collapsed, no horizontal scroll at any state (checked at 200 percent text zoom and at 400 percent zoom equivalent). 768 px: two-column class grid, filters beside results. 1280 px: three columns, content width capped by `--content-max`.
+- Orientation is never locked. Text spacing overrides (line height 1.5, paragraph spacing 2x, letter spacing .12em, word spacing .16em, S-13 text-spacing criterion) do not clip content (test in batch 8.2).
+
+## 8. Print
+
+- The confirmation page has a print stylesheet: always light (white background, black text), hides header, banner strip, navigation and buttons, shows reference, class, time (studio zone), participants, price snapshot and the line "No payment was taken. Demo studio." (NF-DM-08).
+
+## 9. Pictures
+
+- Six original SVG drawings (`wheel`, `bowl`, `glaze`, `kids`, `mug`, `vase`) made of simple shapes with `currentColor` and token variables so they read in both themes and in forced colours. No raster images except one drawn Open Graph image (static PNG made from the same shapes).

@@ -1,0 +1,30 @@
+{
+  "description": "The session is full: nearest alternatives are offered",
+  "status": 409,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "/problems/session-full",
+    "title": "Session full",
+    "status": 409,
+    "detail": "That time is full. Here are the nearest times with room.",
+    "code": "E_SESSION_FULL",
+    "alternatives": [
+      {
+        "id": 104,
+        "starts_at": "2027-01-08T02:00:00Z",
+        "class_slug": "wheel-throwing-basics",
+        "class_title": "Wheel throwing basics",
+        "seats_left": 6
+      },
+      {
+        "id": 105,
+        "starts_at": "2027-01-08T06:00:00Z",
+        "class_slug": "wheel-throwing-basics",
+        "class_title": "Wheel throwing basics",
+        "seats_left": 4
+      }
+    ]
+  }
+}

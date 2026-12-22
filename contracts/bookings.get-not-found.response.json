@@ -1,0 +1,15 @@
+{
+  "description": "A wrong e-mail and an unknown reference give this same answer",
+  "status": 404,
+  "headers": {
+    "Content-Type": "application/problem+json",
+    "Cache-Control": "no-store"
+  },
+  "body": {
+    "type": "/problems/not-found",
+    "title": "Not found",
+    "status": 404,
+    "detail": "We could not find that.",
+    "code": "E_NOT_FOUND"
+  }
+}

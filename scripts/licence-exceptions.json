@@ -1,0 +1,11 @@
+{
+  "note": "Recorded exceptions only. Each needs a DECISIONS.md reference. Test-only or build-time packages, not shipped, not modified.",
+  "npm": [
+    { "name": "axe-core", "licence": "MPL-2.0", "ref": "D-26" },
+    { "name": "@axe-core/playwright", "licence": "MPL-2.0", "ref": "D-26" },
+    { "name": "lightningcss", "licence": "MPL-2.0", "ref": "D-05, D-26" },
+    { "prefix": "lightningcss-", "licence": "MPL-2.0", "ref": "D-05, D-26" },
+    { "name": "caniuse-lite", "version": "1.0.30001835", "licence": "CC-BY-4.0", "ref": "D-26" }
+  ],
+  "pip": []
+}

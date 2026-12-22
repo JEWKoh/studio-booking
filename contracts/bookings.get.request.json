@@ -1,0 +1,8 @@
+{
+  "description": "Read a booking by reference with the e-mail as proof",
+  "method": "GET",
+  "path": "/api/v1/bookings/KC-7QX4M2PD/",
+  "headers": {
+    "X-Booking-Email": "mei.tan@example.com"
+  }
+}

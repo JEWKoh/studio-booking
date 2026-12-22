@@ -1,0 +1,12 @@
+{
+  "description": "PATCH without If-Match",
+  "method": "PATCH",
+  "path": "/api/v1/bookings/KC-7QX4M2PD/",
+  "headers": {
+    "Content-Type": "application/json",
+    "X-Booking-Email": "mei.tan@example.com"
+  },
+  "body": {
+    "session": 104
+  }
+}
