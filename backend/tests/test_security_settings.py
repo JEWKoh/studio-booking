@@ -1,16 +1,20 @@
 """NF-SEC-05, NF-SEC-06, NF-SEC-07, NF-SEC-20 (features/security.feature). DEBUG is off in every test."""
 import json
 import os
+import secrets
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from django.test import Client, override_settings
+from django.test import override_settings
+
+from conftest import https_client
 
 BACKEND = Path(__file__).resolve().parents[1]
-SECRET = "sentinel-secret-key-value-0123456789-abcdefghijklmnopqrstuvwxyz"
-PASSWORD = "sentinel-admin-password-value"
+# Random sentinel values: the tests look for them in the output, so they must be unique to this run.
+SECRET = "k" + secrets.token_urlsafe(48)
+PASSWORD = "p" + secrets.token_urlsafe(24)
 
 PROBE = (
     "import json, studio.settings as s;"
@@ -37,12 +41,6 @@ def load_settings(**env):
     return subprocess.run([sys.executable, "-c", PROBE], cwd=BACKEND, env=base, capture_output=True, text=True, timeout=60)
 
 
-def https_client():
-    client = Client(raise_request_exception=False)
-    client.defaults["wsgi.url_scheme"] = "https"
-    return client
-
-
 def test_T_SEC_016_missing_secret_stops_the_start():
     result = load_settings(DJANGO_SECRET_KEY=None)
     assert result.returncode != 0
@@ -66,28 +64,28 @@ def test_T_SEC_017_no_secret_is_printed():
 
 def test_T_SEC_018_host_not_in_allowed_hosts_is_refused(settings):
     settings.ALLOWED_HOSTS = ["127.0.0.1"]
-    assert https_client().get("/", HTTP_HOST="evil.example").status_code == 400
+    assert https_client(raise_request_exception=False).get("/", HTTP_HOST="evil.example").status_code == 400
 
 
 def test_T_SEC_019_security_headers_are_present(db):
-    response = https_client().get("/admin/login/")
+    response = https_client(raise_request_exception=False).get("/admin/login/")
     assert response["X-Content-Type-Options"] == "nosniff"
     assert response["Referrer-Policy"] == "same-origin"
     assert response["Cross-Origin-Opener-Policy"] == "same-origin"
 
 
 def test_T_SEC_019_headers_are_on_an_error_page_too(db):
-    response = https_client().get("/no-such-page/")
+    response = https_client(raise_request_exception=False).get("/no-such-page/")
     assert response.status_code == 404
     assert response["X-Content-Type-Options"] == "nosniff"
     assert response["Cross-Origin-Opener-Policy"] == "same-origin"
 
 
 def test_T_SEC_020_clickjacking_is_blocked(db):
-    response = https_client().get("/admin/login/")
+    response = https_client(raise_request_exception=False).get("/admin/login/")
     assert response["X-Frame-Options"] == "DENY"
     assert "frame-ancestors 'none'" in response["Content-Security-Policy-Report-Only"]
-    assert "frame-ancestors 'none'" in https_client().get("/no-such-page/")["Content-Security-Policy-Report-Only"]
+    assert "frame-ancestors 'none'" in https_client(raise_request_exception=False).get("/no-such-page/")["Content-Security-Policy-Report-Only"]
 
 
 def test_T_SEC_021_hsts_is_on_for_https_runs():
@@ -129,7 +127,7 @@ def test_T_SEC_021_django_deploy_check_passes_with_the_ci_values():
 @override_settings(ROOT_URLCONF="urls_boom")
 def test_T_SEC_022_no_stack_trace_in_a_500(db, settings):
     assert settings.DEBUG is False
-    response = https_client().get("/boom/")
+    response = https_client(raise_request_exception=False).get("/boom/")
     assert response.status_code == 500
     body = response.content.decode()
     for leaked in ["Traceback", "SECRET_KEY", "DJANGO_", "SELECT ", "secret-detail-marker", "boom_view"]:
@@ -137,14 +135,14 @@ def test_T_SEC_022_no_stack_trace_in_a_500(db, settings):
 
 
 def test_T_SEC_023_report_only_header_on_a_response(db):
-    response = https_client().get("/api/v1/health/")
+    response = https_client(raise_request_exception=False).get("/api/v1/health/")
     assert "Content-Security-Policy-Report-Only" in response
     assert "Content-Security-Policy" not in response
 
 
 def test_T_SEC_024_header_has_no_inline_allowance(db):
     for path in ["/api/v1/health/", "/admin/login/"]:
-        policy = https_client().get(path)["Content-Security-Policy-Report-Only"]
+        policy = https_client(raise_request_exception=False).get(path)["Content-Security-Policy-Report-Only"]
         script = [d for d in policy.split(";") if d.strip().startswith("script-src")]
         assert script, policy
         assert "unsafe-inline" not in script[0]
@@ -152,13 +150,13 @@ def test_T_SEC_024_header_has_no_inline_allowance(db):
 
 
 def test_T_SEC_053_no_cors_headers(db):
-    response = https_client().get("/api/v1/classes/", HTTP_ORIGIN="https://evil.example")
+    response = https_client(raise_request_exception=False).get("/api/v1/classes/", HTTP_ORIGIN="https://evil.example")
     assert not [h for h in response.headers if h.lower().startswith("access-control-")]
-    preflight = https_client().options("/api/v1/classes/", HTTP_ORIGIN="https://evil.example", HTTP_ACCESS_CONTROL_REQUEST_METHOD="GET")
+    preflight = https_client(raise_request_exception=False).options("/api/v1/classes/", HTTP_ORIGIN="https://evil.example", HTTP_ACCESS_CONTROL_REQUEST_METHOD="GET")
     assert not [h for h in preflight.headers if h.lower().startswith("access-control-")]
 
 
 def test_T_SEC_054_no_cookie_from_the_api(db):
-    response = https_client().get("/api/v1/classes/")
+    response = https_client(raise_request_exception=False).get("/api/v1/classes/")
     assert "Set-Cookie" not in response.headers
     assert not response.cookies

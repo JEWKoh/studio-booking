@@ -4,16 +4,11 @@ from pathlib import Path
 
 import pytest
 from django.core.management import call_command
-from django.test import Client
 from django.utils.html import escape
 
+from conftest import https_client
+
 CORPUS = json.loads((Path(__file__).resolve().parents[2] / "contracts" / "hostile-inputs.json").read_text(encoding="utf-8"))
-
-
-def https_client():
-    client = Client()
-    client.defaults["wsgi.url_scheme"] = "https"
-    return client
 
 
 @pytest.fixture
@@ -66,7 +61,7 @@ def test_T_SEC_043_hostile_names_are_escaped_in_the_admin_list(staff_client, mak
     assert len(values) > 20
     for value in values:
         make_booking(session=session, name=value, participants=1)
-    response = staff_client.get("/admin/booking/booking/?list_per_page=200")
+    response = staff_client.get("/admin/booking/booking/")
     assert response.status_code == 200
     page = response.content.decode()
     for value in values:
@@ -85,3 +80,7 @@ def test_T_SEC_025_admin_has_its_own_policy(db):
     other = https_client().get("/nothing-here/")["Content-Security-Policy-Report-Only"]
     assert "require-trusted-types-for 'script'" in other
     assert policy != other
+
+
+def test_T_DATA_016_bookings_cannot_be_added_in_the_admin(staff_client):
+    assert staff_client.get("/admin/booking/booking/add/").status_code == 403

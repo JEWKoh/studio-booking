@@ -1,12 +1,14 @@
 """Settings for the studio project (SPEC.md section 9, DECISIONS.md D-08, D-21).
 
-Skeleton from batch 1.1: secrets come from the environment only and there is no default secret.
-Security headers, CSP and the data model arrive in batch 1.2.
+Secrets come from the environment only and there is no default secret (NF-SEC-05). Security headers, the
+report-only CSP and the HTTPS settings are defined here (NF-SEC-06, NF-SEC-07, DECISIONS.md D-38).
 """
 import os
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
+
+from .csp import REAL_BUILD_POLICY
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -31,15 +33,23 @@ else:
     ALLOWED_HOSTS = [h.strip() for h in required("DJANGO_ALLOWED_HOSTS").split(",") if h.strip()]
     required("DJANGO_ADMIN_PASSWORD")
 
+# HTTPS settings are the default with DEBUG off. Only a run that is plain HTTP on this machine
+# (scripts/run-local.sh, the e2e workflow) sets DJANGO_LOCAL_HTTP=1 to turn them off (D-38).
+LOCAL_HTTP = DEBUG or os.environ.get("DJANGO_LOCAL_HTTP", "") == "1"
+
 INSTALLED_APPS = [
+    "studio.apps.StudioAdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "booking",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -47,6 +57,40 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.template.context_processors.csp",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
+
+# Security headers (docs/SECURITY.md section 6). Django 6.1 has no Permissions-Policy setting; the header is not set.
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+SECURE_CSP = {}
+SECURE_CSP_REPORT_ONLY = REAL_BUILD_POLICY
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+
+SECURE_SSL_REDIRECT = not LOCAL_HTTP
+SESSION_COOKIE_SECURE = not LOCAL_HTTP
+CSRF_COOKIE_SECURE = not LOCAL_HTTP
+SECURE_HSTS_SECONDS = 0 if LOCAL_HTTP else 31536000
+SECURE_HSTS_INCLUDE_SUBDOMAINS = not LOCAL_HTTP
+SECURE_HSTS_PRELOAD = not LOCAL_HTTP
 
 ROOT_URLCONF = "studio.urls"
 WSGI_APPLICATION = "studio.wsgi.application"

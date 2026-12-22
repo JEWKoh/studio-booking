@@ -4,9 +4,21 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
+from django.test import Client
 
 ALPHABET = "ABCDEFGHJKMNPQRSTVWXYZ23456789"  # SPEC.md 5.5 reference alphabet
 SGT = timezone(timedelta(hours=8))  # Asia/Singapore, UTC+8, no daylight saving (SPEC.md 5.7, D-21)
+
+
+class HttpsClient(Client):
+    """Test client whose requests are HTTPS, because DEBUG-off settings redirect plain HTTP (D-38)."""
+
+    def generic(self, method, path, *args, secure=True, **kwargs):
+        return super().generic(method, path, *args, secure=True, **kwargs)
+
+
+def https_client(**kwargs):
+    return HttpsClient(**kwargs)
 
 
 @pytest.fixture
@@ -40,10 +52,10 @@ def make_class(db):
 
 @pytest.fixture
 def make_session(make_class):
-    from booking.models import Session
+    from booking.models import ClassType, Session
 
     def make(class_type=None, starts_at=None, capacity=6):
-        class_type = class_type or make_class()
+        class_type = class_type or ClassType.objects.first() or make_class()
         starts_at = starts_at or datetime(2027, 1, 5, 10, 0, tzinfo=SGT)
         return Session.objects.create(class_type=class_type, starts_at=starts_at, capacity=capacity)
 

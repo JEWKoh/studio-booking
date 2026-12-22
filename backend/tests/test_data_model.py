@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from django.core.management import call_command
 from django.db import IntegrityError, connection, transaction
-from django.db.models import ProtectedError
+from django.db.models import CharField, F, Func, ProtectedError, Value
 
 BACKEND = Path(__file__).resolve().parents[1]
 
@@ -25,9 +25,10 @@ def test_T_DATA_002_participants_outside_1_to_4_are_refused_by_the_database(make
         make_booking(participants=participants)
 
 
-def test_T_DATA_002_participants_1_and_4_are_accepted(make_booking):
-    make_booking(participants=1)
-    make_booking(participants=4)
+def test_T_DATA_002_participants_1_and_4_are_accepted(make_booking, make_session):
+    session = make_session()
+    make_booking(session=session, participants=1)
+    make_booking(session=session, participants=4)
 
 
 def test_T_DATA_003_duplicate_slug_is_refused(make_class):
@@ -56,9 +57,11 @@ def test_T_DATA_005_timestamps_are_stored_in_utc(make_session):
     stored = Session.objects.get(pk=session.pk).starts_at
     assert stored == datetime(2027, 1, 5, 2, 0, tzinfo=timezone.utc)
     assert stored.utcoffset().total_seconds() == 0
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT starts_at FROM booking_session WHERE id = %s", [session.pk])
-        assert cursor.fetchone()[0].startswith("2027-01-05 02:00:00")
+    # What the database holds, read as text through SQLite's own date function: 02:00 UTC.
+    text = Session.objects.filter(pk=session.pk).annotate(
+        raw=Func(Value("%Y-%m-%d %H:%M"), F("starts_at"), function="strftime", output_field=CharField())
+    ).values_list("raw", flat=True).get()
+    assert text == "2027-01-05 02:00"
 
 
 @pytest.mark.django_db(transaction=True)
@@ -77,6 +80,7 @@ def test_T_DATA_007_migrations_reverse():
     call_command("migrate", verbosity=0)
 
 
+@pytest.mark.django_db
 def test_T_DATA_008_models_and_migrations_agree():
     call_command("makemigrations", "--check", "--dry-run", verbosity=0)
 
