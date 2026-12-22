@@ -94,6 +94,7 @@ describe('F-SHELL-03 not found and error pages', () => {
   it('T-SHELL-006: an unknown route shows the 404 page with a way back', async () => {
     const { el } = await openApp('/no-such-page');
     expect(el.querySelector('h1')?.textContent).toBe('We could not find that page');
+    expect(document.title).toContain('404');
     const links = Array.from(el.querySelectorAll('main a')).map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
     expect(links).toEqual([['Back to Home', '/'], ['Browse classes', '/classes']]);
   });

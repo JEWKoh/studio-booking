@@ -18,5 +18,5 @@ export const routes: Routes = [
   step('review', 3, 'Review'),
   step('confirmation', 4, 'Confirmation'),
   { path: 'error', component: ErrorPage, title: 'Something went wrong' },
-  { path: '**', component: NotFoundPage, title: 'Page not found' },
+  { path: '**', component: NotFoundPage, title: '404 Page not found' },
 ];
