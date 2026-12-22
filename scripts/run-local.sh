@@ -20,7 +20,7 @@ PID_FILE="$LOCAL/django.pid"
 LOG_FILE="$LOCAL/django.log"
 HOST="127.0.0.1"
 PORT="${PORT:-8000}"
-ADMIN_USER="staff"   # assumption until batch 1.2 fixes the seeded staff name
+ADMIN_USER="staff"   # the staff user created by manage.py seed
 
 die() { echo "run-local: $*" >&2; exit 1; }
 
@@ -68,6 +68,9 @@ up() {
 
   write_env
   set -a; . "$ENV_FILE"; set +a
+  # This script serves plain HTTP on 127.0.0.1, so the HTTPS-only settings (redirect, HSTS, secure cookies) are
+  # switched off here and only here (DECISIONS.md D-38). The generated run.env does not carry this switch.
+  export DJANGO_LOCAL_HTTP=1
 
   (cd "$ROOT/frontend" && npm ci --ignore-scripts --no-audit --no-fund && npm run build)
 
