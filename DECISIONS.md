@@ -212,6 +212,7 @@ Bundle size measured here: Bootstrap 5.3.9 `bootstrap.min.css` is 232360 bytes, 
 - Lighthouse: batch 8.2 runs it only if a free route exists in Actions without a new third-party Action (an `npx lighthouse` call would need a pinned package and a licence check, Apache-2.0 expected, not verified). Otherwise recorded as not run. No score is ever written without a run.
 
 ### D-26 Test-only packages with MPL-2.0
+- Allowed licence ids (from the task brief, used by the audit script): MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, 0BSD, BlueOak-1.0.0, CC0-1.0, Unlicense. Anything else needs a decision here.
 - `axe-core` 4.14.1 and `@axe-core/playwright` 4.14.1 are MPL-2.0 [S-01]. Accepted in `devDependencies` for tests only, not shipped, not modified. Listed as explicit licence exceptions with `lightningcss` (D-05) and `caniuse-lite` 1.0.30001835 (CC-BY-4.0 data, build-time only through browserslist, not shipped). Compound id `(Apache-2.0 AND BSD-3-Clause)` of `@bufbuild/protobuf` 2.17.0 (both parts allowed) is accepted by the audit script's rule "every part of an AND, any part of an OR".
 
 ### D-27 Own scripts instead of third-party scanners
