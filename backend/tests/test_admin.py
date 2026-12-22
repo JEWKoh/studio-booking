@@ -84,3 +84,20 @@ def test_T_SEC_025_admin_has_its_own_policy(db):
 
 def test_T_DATA_016_bookings_cannot_be_added_in_the_admin(staff_client):
     assert staff_client.get("/admin/booking/booking/add/").status_code == 403
+
+
+def test_T_DATA_016_bookings_cannot_be_changed_or_deleted_in_the_admin(staff_client, make_booking):
+    booking = make_booking()
+    change_url = f"/admin/booking/booking/{booking.pk}/change/"
+    delete_url = f"/admin/booking/booking/{booking.pk}/delete/"
+    assert staff_client.post(change_url, {"name": "Changed", "status": "cancelled"}).status_code == 403
+    assert staff_client.post(delete_url, {"post": "yes"}).status_code == 403
+    booking.refresh_from_db()
+    assert booking.name != "Changed"
+    assert booking.status != "cancelled"
+
+
+def test_T_DATA_016_booking_can_still_be_listed_and_read_in_the_admin(staff_client, make_booking):
+    booking = make_booking()
+    assert staff_client.get("/admin/booking/booking/").status_code == 200
+    assert staff_client.get(f"/admin/booking/booking/{booking.pk}/change/").status_code == 200
