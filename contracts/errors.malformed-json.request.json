@@ -1,0 +1,9 @@
+{
+  "description": "Broken JSON",
+  "method": "POST",
+  "path": "/api/v1/quotes/",
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body_text": "{"
+}

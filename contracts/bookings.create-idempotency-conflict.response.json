@@ -1,0 +1,14 @@
+{
+  "description": "The same key with a different body",
+  "status": 409,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "/problems/idempotency-conflict",
+    "title": "Key already used",
+    "status": 409,
+    "detail": "This request was already used for a different booking.",
+    "code": "E_IDEMPOTENCY_CONFLICT"
+  }
+}

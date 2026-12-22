@@ -1,0 +1,42 @@
+{
+  "description": "Search for \"wheel\" returns one class",
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "count": 1,
+    "next": null,
+    "previous": null,
+    "results": [
+      {
+        "slug": "wheel-throwing-basics",
+        "title": "Wheel throwing basics",
+        "summary": "Centre clay on the wheel and pull up your first cylinder and bowl.",
+        "level": "beginner",
+        "duration_minutes": 120,
+        "price_per_person": "85.00",
+        "currency": "SGD",
+        "picture": "wheel",
+        "tags": [
+          "wheel",
+          "throwing",
+          "beginner"
+        ],
+        "next_session": {
+          "id": 101,
+          "starts_at": "2027-01-05T02:00:00Z",
+          "seats_left": 6
+        }
+      }
+    ],
+    "applied": {
+      "q": "wheel",
+      "q_truncated": false,
+      "level": "beginner",
+      "ordering": "title",
+      "page": 1,
+      "page_size": 12
+    }
+  }
+}

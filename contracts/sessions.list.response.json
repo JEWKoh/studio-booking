@@ -1,0 +1,45 @@
+{
+  "description": "Upcoming sessions of one class with seats left",
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "count": 2,
+    "next": null,
+    "previous": null,
+    "results": [
+      {
+        "id": 101,
+        "starts_at": "2027-01-05T02:00:00Z",
+        "capacity": 6,
+        "seats_left": 6,
+        "sold_out": false,
+        "class": {
+          "slug": "wheel-throwing-basics",
+          "title": "Wheel throwing basics",
+          "level": "beginner"
+        }
+      },
+      {
+        "id": 102,
+        "starts_at": "2027-01-05T06:00:00Z",
+        "capacity": 6,
+        "seats_left": 3,
+        "sold_out": false,
+        "class": {
+          "slug": "wheel-throwing-basics",
+          "title": "Wheel throwing basics",
+          "level": "beginner"
+        }
+      }
+    ],
+    "applied": {
+      "class": "wheel-throwing-basics",
+      "date": "2027-01-05",
+      "ordering": "starts_at",
+      "page": 1,
+      "page_size": 20
+    }
+  }
+}

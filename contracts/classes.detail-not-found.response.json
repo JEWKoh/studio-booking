@@ -1,0 +1,14 @@
+{
+  "description": "Unknown slug",
+  "status": 404,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "/problems/not-found",
+    "title": "Not found",
+    "status": 404,
+    "detail": "We could not find that.",
+    "code": "E_NOT_FOUND"
+  }
+}

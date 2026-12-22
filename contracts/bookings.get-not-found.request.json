@@ -1,0 +1,8 @@
+{
+  "description": "A wrong e-mail and an unknown reference give this same answer",
+  "method": "GET",
+  "path": "/api/v1/bookings/KC-7QX4M2PD/",
+  "headers": {
+    "X-Booking-Email": "someone.else@example.com"
+  }
+}

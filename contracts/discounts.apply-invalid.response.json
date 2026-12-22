@@ -1,0 +1,14 @@
+{
+  "description": "Any unusable code gives this one answer",
+  "status": 400,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "/problems/discount-invalid",
+    "title": "Code can not be used",
+    "status": 400,
+    "detail": "This code can not be used.",
+    "code": "E_DISCOUNT_INVALID"
+  }
+}

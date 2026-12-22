@@ -1,0 +1,5 @@
+{
+  "description": "Unknown slug",
+  "method": "GET",
+  "path": "/api/v1/classes/nope/"
+}

@@ -1,0 +1,15 @@
+{
+  "description": "PATCH without If-Match",
+  "status": 428,
+  "headers": {
+    "Content-Type": "application/problem+json",
+    "Cache-Control": "no-store"
+  },
+  "body": {
+    "type": "/problems/precondition-required",
+    "title": "Version required",
+    "status": 428,
+    "detail": "The booking version is required.",
+    "code": "E_PRECONDITION_REQUIRED"
+  }
+}

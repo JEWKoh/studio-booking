@@ -1,0 +1,5 @@
+{
+  "description": "A throttle scope is exceeded",
+  "method": "GET",
+  "path": "/api/v1/classes/"
+}

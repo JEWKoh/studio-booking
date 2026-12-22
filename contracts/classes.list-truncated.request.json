@@ -1,0 +1,8 @@
+{
+  "description": "A query longer than 64 characters is cut and says so",
+  "method": "GET",
+  "path": "/api/v1/classes/",
+  "query": {
+    "q": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  }
+}

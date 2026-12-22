@@ -1,0 +1,52 @@
+{
+  "description": "One class with upcoming sessions and seats left",
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "slug": "wheel-throwing-basics",
+    "title": "Wheel throwing basics",
+    "summary": "Centre clay on the wheel and pull up your first cylinder and bowl.",
+    "level": "beginner",
+    "duration_minutes": 120,
+    "price_per_person": "85.00",
+    "currency": "SGD",
+    "picture": "wheel",
+    "tags": [
+      "wheel",
+      "throwing",
+      "beginner"
+    ],
+    "description": "You learn to centre, open and pull clay on the wheel. Every person makes a cylinder and a small bowl. Staff trim the pieces for you after the class.",
+    "min_age": 16,
+    "max_group_size": 4,
+    "included": "Clay, tools, an apron and firing of two pieces.",
+    "what_to_bring": "Short nails and clothes that can get clay on them.",
+    "accessibility_notes": "Ground floor room, step-free entrance, one wheel station that can be used seated.",
+    "cancellation_policy": "Cancel in the app up to the session start. Fictional studio: no payment is taken.",
+    "sessions": [
+      {
+        "id": 101,
+        "starts_at": "2027-01-05T02:00:00Z",
+        "capacity": 6,
+        "seats_left": 6,
+        "sold_out": false
+      },
+      {
+        "id": 102,
+        "starts_at": "2027-01-05T06:00:00Z",
+        "capacity": 6,
+        "seats_left": 3,
+        "sold_out": false
+      },
+      {
+        "id": 103,
+        "starts_at": "2027-01-07T10:30:00Z",
+        "capacity": 6,
+        "seats_left": 0,
+        "sold_out": true
+      }
+    ]
+  }
+}

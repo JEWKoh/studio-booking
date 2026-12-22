@@ -1,0 +1,8 @@
+{
+  "description": "No class matches the query",
+  "method": "GET",
+  "path": "/api/v1/classes/",
+  "query": {
+    "q": "zzzz"
+  }
+}

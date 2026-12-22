@@ -1,0 +1,21 @@
+{
+  "description": "An unknown level is refused",
+  "status": 400,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "/problems/validation",
+    "title": "Invalid request",
+    "status": 400,
+    "detail": "Some details need fixing.",
+    "code": "E_VALIDATION",
+    "errors": [
+      {
+        "field": "level",
+        "code": "invalid_choice",
+        "message": "Choose beginner, intermediate or advanced."
+      }
+    ]
+  }
+}

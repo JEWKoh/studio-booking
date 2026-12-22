@@ -1,0 +1,14 @@
+{
+  "description": "Only JSON is accepted",
+  "status": 415,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "/problems/unsupported-media-type",
+    "title": "Unsupported media type",
+    "status": 415,
+    "detail": "Only JSON is accepted.",
+    "code": "E_UNSUPPORTED_MEDIA_TYPE"
+  }
+}

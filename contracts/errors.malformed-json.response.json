@@ -1,0 +1,14 @@
+{
+  "description": "Broken JSON",
+  "status": 400,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "/problems/malformed-json",
+    "title": "Malformed JSON",
+    "status": 400,
+    "detail": "The request could not be read.",
+    "code": "E_MALFORMED_JSON"
+  }
+}

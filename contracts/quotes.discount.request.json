@@ -1,0 +1,14 @@
+{
+  "description": "Quote with a code and a display currency",
+  "method": "POST",
+  "path": "/api/v1/quotes/",
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "class": "wheel-throwing-basics",
+    "participants": 2,
+    "discount_code": "sample10",
+    "display_currency": "USD"
+  }
+}

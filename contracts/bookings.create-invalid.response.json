@@ -1,0 +1,26 @@
+{
+  "description": "Participants 5 and a bad e-mail",
+  "status": 400,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "/problems/validation",
+    "title": "Invalid request",
+    "status": 400,
+    "detail": "Some details need fixing.",
+    "code": "E_VALIDATION",
+    "errors": [
+      {
+        "field": "participants",
+        "code": "out_of_range",
+        "message": "Choose 1 to 4 people."
+      },
+      {
+        "field": "email",
+        "code": "invalid_email",
+        "message": "Enter an e-mail like name@example.com."
+      }
+    ]
+  }
+}

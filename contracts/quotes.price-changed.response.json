@@ -1,0 +1,27 @@
+{
+  "description": "The class price changed after the visitor saw 170.00",
+  "status": 409,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "/problems/price-changed",
+    "title": "Price changed",
+    "status": 409,
+    "detail": "The price changed. Please check the new price.",
+    "code": "E_PRICE_CHANGED",
+    "quote": {
+      "class": "wheel-throwing-basics",
+      "class_title": "Wheel throwing basics",
+      "unit_price": "90.00",
+      "currency": "SGD",
+      "participants": 2,
+      "subtotal": "180.00",
+      "discount_code": null,
+      "discount_amount": "0.00",
+      "total": "180.00",
+      "quoted_at": "2027-01-04T03:12:00Z",
+      "display": null
+    }
+  }
+}

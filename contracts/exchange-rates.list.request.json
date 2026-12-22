@@ -1,0 +1,5 @@
+{
+  "description": "Sample rates, display only",
+  "method": "GET",
+  "path": "/api/v1/exchange-rates/"
+}

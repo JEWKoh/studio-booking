@@ -1,0 +1,9 @@
+{
+  "description": "Upcoming sessions of one class with seats left",
+  "method": "GET",
+  "path": "/api/v1/sessions/",
+  "query": {
+    "class": "wheel-throwing-basics",
+    "date": "2027-01-05"
+  }
+}

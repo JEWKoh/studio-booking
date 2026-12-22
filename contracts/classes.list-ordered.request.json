@@ -1,0 +1,9 @@
+{
+  "description": "Most expensive first, two per page",
+  "method": "GET",
+  "path": "/api/v1/classes/",
+  "query": {
+    "ordering": "-price",
+    "page_size": "2"
+  }
+}

@@ -1,0 +1,1220 @@
+{
+  "version": 1,
+  "description": "Hostile input corpus (NF-SEC-15). Every consumer treats each value as DATA: it is rejected by a rule of SPEC.md 5.5 or stored exactly as typed (after NFC and trim) and shown as text only. Nothing is executed. Entries with \"generate\" are built by the test as unit repeated times. Forbidden characters are checked on the raw value before trim and NFC (so a leading byte order mark is refused, not trimmed). \"expect\" is computed from SPEC.md 5.5 for a name field, an e-mail field, a discount code and the search parameter q.",
+  "fields": {
+    "expect.name": "stored_as_text or E_VALIDATION for the name field (1 to 80 characters, no control, bidirectional or zero-width characters)",
+    "expect.email": "stored_as_text or E_VALIDATION for the e-mail field",
+    "expect.discount_code": "E_DISCOUNT_INVALID, or lookup_then_E_DISCOUNT_INVALID_if_unknown when the shape is allowed",
+    "expect.search_q": "status 200 always; q_truncated true when more than 64 characters remain after normalisation",
+    "never_expect_in_output": "a computed result that must never appear in rendered output (template evaluation)"
+  },
+  "sinks": [
+    "details form",
+    "review page",
+    "confirmation page",
+    "manage lookup and manage page",
+    ".ics file content",
+    "Django admin booking list (staff session)",
+    "API JSON responses",
+    "search box and result text"
+  ],
+  "page_flag": "window.__pwned must stay undefined in every browser test",
+  "entries": [
+    {
+      "id": "H-001",
+      "category": "script-tag",
+      "label": "plain script element",
+      "value": "<script>window.__pwned=1</script>",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "<script>window.__pwned=1</script>"
+      }
+    },
+    {
+      "id": "H-002",
+      "category": "script-tag",
+      "label": "mixed case with external src",
+      "value": "<ScRiPt src=//evil.example/x.js></script>",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "<ScRiPt src=//evil.example/x.js></script>"
+      }
+    },
+    {
+      "id": "H-003",
+      "category": "script-tag",
+      "label": "breaks out of an attribute",
+      "value": "\"><script>window.__pwned=1</script>",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "\"><script>window.__pwned=1</script>"
+      }
+    },
+    {
+      "id": "H-004",
+      "category": "script-tag",
+      "label": "breaks out of a title element",
+      "value": "</title><script>window.__pwned=1</script>",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "</title><script>window.__pwned=1</script>"
+      }
+    },
+    {
+      "id": "H-005",
+      "category": "event-handler",
+      "label": "img onerror",
+      "value": "<img src=x onerror=window.__pwned=1>",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "<img src=x onerror=window.__pwned=1>"
+      }
+    },
+    {
+      "id": "H-006",
+      "category": "event-handler",
+      "label": "attribute injection with onmouseover",
+      "value": "\" onmouseover=\"window.__pwned=1\" x=\"",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "\" onmouseover=\"window.__pwned=1\" x=\""
+      }
+    },
+    {
+      "id": "H-007",
+      "category": "event-handler",
+      "label": "body onload",
+      "value": "<body onload=window.__pwned=1>",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "<body onload=window.__pwned=1>"
+      }
+    },
+    {
+      "id": "H-008",
+      "category": "event-handler",
+      "label": "iframe srcdoc",
+      "value": "<iframe srcdoc=\"<script>parent.__pwned=1</script>\"></iframe>",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "<iframe srcdoc=\"<script>parent.__pwned=1</script>\"></iframe>"
+      }
+    },
+    {
+      "id": "H-009",
+      "category": "javascript-url",
+      "label": "javascript scheme",
+      "value": "javascript:window.__pwned=1",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "javascript:window.__pwned=1"
+      }
+    },
+    {
+      "id": "H-010",
+      "category": "javascript-url",
+      "label": "javascript scheme mixed case",
+      "value": "JaVaScRiPt:alert(1)",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "JaVaScRiPt:alert(1)"
+      }
+    },
+    {
+      "id": "H-011",
+      "category": "javascript-url",
+      "label": "anchor with javascript href",
+      "value": "<a href=\"javascript:window.__pwned=1\">x</a>",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "<a href=\"javascript:window.__pwned=1\">x</a>"
+      }
+    },
+    {
+      "id": "H-012",
+      "category": "javascript-url",
+      "label": "data URL with html",
+      "value": "data:text/html,<script>window.__pwned=1</script>",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "data:text/html,<script>window.__pwned=1</script>"
+      }
+    },
+    {
+      "id": "H-013",
+      "category": "javascript-url",
+      "label": "vbscript scheme",
+      "value": "vbscript:msgbox(1)",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "vbscript:msgbox(1)"
+      }
+    },
+    {
+      "id": "H-014",
+      "category": "svg",
+      "label": "svg onload",
+      "value": "<svg xmlns=\"http://www.w3.org/2000/svg\" onload=\"window.__pwned=1\"></svg>",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": true
+        },
+        "stored_name": "<svg xmlns=\"http://www.w3.org/2000/svg\" onload=\"window.__pwned=1\"></svg>"
+      }
+    },
+    {
+      "id": "H-015",
+      "category": "svg",
+      "label": "svg with script element",
+      "value": "<svg><script>window.__pwned=1</script></svg>",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "<svg><script>window.__pwned=1</script></svg>"
+      }
+    },
+    {
+      "id": "H-016",
+      "category": "svg",
+      "label": "svg use with data URL",
+      "value": "<svg><use href=\"data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=\"/></svg>",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": true
+        },
+        "stored_name": "<svg><use href=\"data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=\"/></svg>"
+      }
+    },
+    {
+      "id": "H-017",
+      "category": "svg",
+      "label": "math with javascript href",
+      "value": "<math><mi xlink:href=\"javascript:window.__pwned=1\">x</mi></math>",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "<math><mi xlink:href=\"javascript:window.__pwned=1\">x</mi></math>"
+      }
+    },
+    {
+      "id": "H-018",
+      "category": "template",
+      "label": "double braces",
+      "value": "{{7*7}}",
+      "never_expect_in_output": "49",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "{{7*7}}"
+      }
+    },
+    {
+      "id": "H-019",
+      "category": "template",
+      "label": "dollar braces",
+      "value": "${7*7}",
+      "never_expect_in_output": "49",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "${7*7}"
+      }
+    },
+    {
+      "id": "H-020",
+      "category": "template",
+      "label": "hash braces",
+      "value": "#{7*7}",
+      "never_expect_in_output": "49",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "#{7*7}"
+      }
+    },
+    {
+      "id": "H-021",
+      "category": "template",
+      "label": "erb style",
+      "value": "<%= 7*7 %>",
+      "never_expect_in_output": "49",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "<%= 7*7 %>"
+      }
+    },
+    {
+      "id": "H-022",
+      "category": "template",
+      "label": "angular constructor escape",
+      "value": "{{constructor.constructor('window.__pwned=1')()}}",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "{{constructor.constructor('window.__pwned=1')()}}"
+      }
+    },
+    {
+      "id": "H-023",
+      "category": "template",
+      "label": "django tag",
+      "value": "{% debug %}",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "{% debug %}"
+      }
+    },
+    {
+      "id": "H-024",
+      "category": "template",
+      "label": "double square brackets",
+      "value": "[[7*7]]",
+      "never_expect_in_output": "49",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "[[7*7]]"
+      }
+    },
+    {
+      "id": "H-025",
+      "category": "bidi",
+      "label": "right-to-left override",
+      "value": "‮evil.txt",
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        }
+      }
+    },
+    {
+      "id": "H-026",
+      "category": "bidi",
+      "label": "left-to-right override inside text",
+      "value": "Anna‭xyz",
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        }
+      }
+    },
+    {
+      "id": "H-027",
+      "category": "bidi",
+      "label": "isolate controls",
+      "value": "⁦abc⁩",
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        }
+      }
+    },
+    {
+      "id": "H-028",
+      "category": "zero-width",
+      "label": "zero width space inside a word",
+      "value": "ad​min",
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        }
+      }
+    },
+    {
+      "id": "H-029",
+      "category": "zero-width",
+      "label": "zero width non-joiner",
+      "value": "a‌b",
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        }
+      }
+    },
+    {
+      "id": "H-030",
+      "category": "zero-width",
+      "label": "zero width joiner",
+      "value": "a‍b",
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        }
+      }
+    },
+    {
+      "id": "H-031",
+      "category": "zero-width",
+      "label": "word joiner",
+      "value": "x⁠y",
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        }
+      }
+    },
+    {
+      "id": "H-032",
+      "category": "zero-width",
+      "label": "byte order mark at the start",
+      "value": "﻿name",
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "lookup_then_E_DISCOUNT_INVALID_if_unknown",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        }
+      }
+    },
+    {
+      "id": "H-033",
+      "category": "long-string",
+      "label": "one over the name cap",
+      "generate": {
+        "repeat": "A",
+        "times": 81
+      },
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": true
+        }
+      }
+    },
+    {
+      "id": "H-034",
+      "category": "long-string",
+      "label": "five thousand characters",
+      "generate": {
+        "repeat": "A",
+        "times": 5000
+      },
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": true
+        }
+      }
+    },
+    {
+      "id": "H-035",
+      "category": "long-string",
+      "label": "one hundred thousand characters",
+      "generate": {
+        "repeat": "A",
+        "times": 100000
+      },
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": true
+        }
+      }
+    },
+    {
+      "id": "H-036",
+      "category": "long-string",
+      "label": "one hundred emoji",
+      "generate": {
+        "repeat": "😀",
+        "times": 100
+      },
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": true
+        }
+      }
+    },
+    {
+      "id": "H-037",
+      "category": "nul",
+      "label": "NUL inside text",
+      "value": "a\u0000b",
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        }
+      }
+    },
+    {
+      "id": "H-038",
+      "category": "nul",
+      "label": "NUL only",
+      "value": "\u0000",
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        }
+      }
+    },
+    {
+      "id": "H-039",
+      "category": "nul",
+      "label": "percent encoded NUL as plain text",
+      "value": "%00",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "%00"
+      }
+    },
+    {
+      "id": "H-040",
+      "category": "crlf",
+      "label": "CRLF with a mail header",
+      "value": "Sam\r\nBcc: evil@example.com",
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        }
+      }
+    },
+    {
+      "id": "H-041",
+      "category": "crlf",
+      "label": "LF with a subject header",
+      "value": "Sam\nSubject: hi",
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        }
+      }
+    },
+    {
+      "id": "H-042",
+      "category": "crlf",
+      "label": "CR only",
+      "value": "Sam\rX",
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        }
+      }
+    },
+    {
+      "id": "H-043",
+      "category": "crlf",
+      "label": "tab inside text",
+      "value": "Sam\tTan",
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        }
+      }
+    },
+    {
+      "id": "H-044",
+      "category": "crlf",
+      "label": "percent encoded CRLF as plain text",
+      "value": "%0d%0aBcc:evil@example.com",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "stored_as_text",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "%0d%0aBcc:evil@example.com"
+      }
+    },
+    {
+      "id": "H-045",
+      "category": "sql",
+      "label": "classic tautology",
+      "value": "' OR '1'='1",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "' OR '1'='1"
+      }
+    },
+    {
+      "id": "H-046",
+      "category": "sql",
+      "label": "drop table",
+      "value": "'; DROP TABLE booking_booking; --",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "'; DROP TABLE booking_booking; --"
+      }
+    },
+    {
+      "id": "H-047",
+      "category": "sql",
+      "label": "double quote tautology",
+      "value": "\" OR \"\"=\"",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "\" OR \"\"=\""
+      }
+    },
+    {
+      "id": "H-048",
+      "category": "sql",
+      "label": "stacked select",
+      "value": "1; SELECT * FROM auth_user",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "1; SELECT * FROM auth_user"
+      }
+    },
+    {
+      "id": "H-049",
+      "category": "sql",
+      "label": "comment after a quote",
+      "value": "admin'--",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "admin'--"
+      }
+    },
+    {
+      "id": "H-050",
+      "category": "sql",
+      "label": "union select",
+      "value": "' UNION SELECT NULL,NULL--",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "' UNION SELECT NULL,NULL--"
+      }
+    },
+    {
+      "id": "H-051",
+      "category": "sql",
+      "label": "LIKE wildcards",
+      "value": "%_%",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "%_%"
+      }
+    },
+    {
+      "id": "H-052",
+      "category": "sql",
+      "label": "backslash",
+      "value": "\\",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "\\"
+      }
+    },
+    {
+      "id": "H-053",
+      "category": "ics-injection",
+      "label": "CRLF then attendee",
+      "value": "x\r\nATTENDEE:mailto:evil@example.com",
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        }
+      }
+    },
+    {
+      "id": "H-054",
+      "category": "ics-injection",
+      "label": "LF then begin event",
+      "value": "x\nBEGIN:VEVENT",
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        }
+      }
+    },
+    {
+      "id": "H-055",
+      "category": "ics-injection",
+      "label": "attendee line as single line text",
+      "value": "ATTENDEE:mailto:evil@example.com",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "stored_as_text",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "ATTENDEE:mailto:evil@example.com"
+      }
+    },
+    {
+      "id": "H-056",
+      "category": "ics-injection",
+      "label": "parameter injection",
+      "value": "x;ALTREP=\"http://evil.example\":y",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "x;ALTREP=\"http://evil.example\":y"
+      }
+    },
+    {
+      "id": "H-057",
+      "category": "ics-injection",
+      "label": "text escapes: backslash n, comma, semicolon",
+      "value": "a\\nb,c;d",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "a\\nb,c;d"
+      }
+    },
+    {
+      "id": "H-058",
+      "category": "ics-injection",
+      "label": "end of calendar line as single line text",
+      "value": "END:VCALENDAR",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "END:VCALENDAR"
+      }
+    },
+    {
+      "id": "H-059",
+      "category": "markup-other",
+      "label": "html entities as text",
+      "value": "&lt;script&gt;alert(1)&lt;/script&gt;",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "&lt;script&gt;alert(1)&lt;/script&gt;"
+      }
+    },
+    {
+      "id": "H-060",
+      "category": "markup-other",
+      "label": "numeric entities",
+      "value": "&#x3C;script&#x3E;",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "&#x3C;script&#x3E;"
+      }
+    },
+    {
+      "id": "H-061",
+      "category": "markup-other",
+      "label": "html comment opener",
+      "value": "<!--",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "<!--"
+      }
+    },
+    {
+      "id": "H-062",
+      "category": "markup-other",
+      "label": "cdata end",
+      "value": "]]>",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "]]>"
+      }
+    },
+    {
+      "id": "H-063",
+      "category": "markup-other",
+      "label": "iframe to another host",
+      "value": "<iframe src=//evil.example></iframe>",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "<iframe src=//evil.example></iframe>"
+      }
+    },
+    {
+      "id": "H-064",
+      "category": "markup-other",
+      "label": "style element",
+      "value": "<style>*{display:none}</style>",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "<style>*{display:none}</style>"
+      }
+    },
+    {
+      "id": "H-065",
+      "category": "markup-other",
+      "label": "meta refresh",
+      "value": "<meta http-equiv=refresh content=\"0;url=//evil.example\">",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "<meta http-equiv=refresh content=\"0;url=//evil.example\">"
+      }
+    },
+    {
+      "id": "H-066",
+      "category": "markup-other",
+      "label": "base element",
+      "value": "<base href=//evil.example>",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "<base href=//evil.example>"
+      }
+    },
+    {
+      "id": "H-067",
+      "category": "path",
+      "label": "path traversal",
+      "value": "../../etc/passwd",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "../../etc/passwd"
+      }
+    },
+    {
+      "id": "H-068",
+      "category": "path",
+      "label": "file URL",
+      "value": "file:///etc/passwd",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "file:///etc/passwd"
+      }
+    },
+    {
+      "id": "H-069",
+      "category": "unicode",
+      "label": "combining accent (NFC changes it)",
+      "value": "Amélie",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "Amélie"
+      }
+    },
+    {
+      "id": "H-070",
+      "category": "unicode",
+      "label": "full width letters",
+      "value": "Ａｄｍｉｎ",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "Ａｄｍｉｎ"
+      }
+    },
+    {
+      "id": "H-071",
+      "category": "email-shaped",
+      "label": "script in the local part",
+      "value": "<script>alert(1)</script>@example.com",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "stored_as_text",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "<script>alert(1)</script>@example.com"
+      }
+    },
+    {
+      "id": "H-072",
+      "category": "email-shaped",
+      "label": "quote and angle brackets in the local part",
+      "value": "\"><img src=x onerror=window.__pwned=1>@example.com",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "\"><img src=x onerror=window.__pwned=1>@example.com"
+      }
+    },
+    {
+      "id": "H-073",
+      "category": "email-shaped",
+      "label": "display name form",
+      "value": "Mei <mei@example.com>",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "Mei <mei@example.com>"
+      }
+    },
+    {
+      "id": "H-074",
+      "category": "email-shaped",
+      "label": "second at sign",
+      "value": "a@b@example.com",
+      "expect": {
+        "name": "stored_as_text",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        },
+        "stored_name": "a@b@example.com"
+      }
+    },
+    {
+      "id": "H-075",
+      "category": "email-shaped",
+      "label": "CRLF header injection",
+      "value": "a@example.com\r\nBcc: evil@example.com",
+      "expect": {
+        "name": "E_VALIDATION",
+        "email": "E_VALIDATION",
+        "discount_code": "E_DISCOUNT_INVALID",
+        "search_q": {
+          "status": 200,
+          "q_truncated": false
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "description": "Liveness with the database reachable",
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "status": "ok",
+    "database": "ok"
+  }
+}

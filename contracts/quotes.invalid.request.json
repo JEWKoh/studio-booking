@@ -1,0 +1,12 @@
+{
+  "description": "Participants outside 1 to 4",
+  "method": "POST",
+  "path": "/api/v1/quotes/",
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "class": "wheel-throwing-basics",
+    "participants": 5
+  }
+}

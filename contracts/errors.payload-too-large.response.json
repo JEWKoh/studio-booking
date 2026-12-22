@@ -1,0 +1,14 @@
+{
+  "description": "Body over the cap of SPEC.md 5.5",
+  "status": 413,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "/problems/payload-too-large",
+    "title": "Payload too large",
+    "status": 413,
+    "detail": "The request is too large.",
+    "code": "E_PAYLOAD_TOO_LARGE"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "description": "Any unusable code gives this one answer",
+  "method": "POST",
+  "path": "/api/v1/discounts/apply/",
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "class": "wheel-throwing-basics",
+    "participants": 2,
+    "code": "NOSUCHCODE"
+  }
+}

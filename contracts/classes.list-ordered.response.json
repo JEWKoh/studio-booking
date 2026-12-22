@@ -1,0 +1,59 @@
+{
+  "description": "Most expensive first, two per page",
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "count": 6,
+    "next": "/api/v1/classes/?ordering=-price&page_size=2&page=2",
+    "previous": null,
+    "results": [
+      {
+        "slug": "advanced-vase-throwing",
+        "title": "Advanced vase throwing",
+        "summary": "Throw and shape a tall vase.",
+        "level": "advanced",
+        "duration_minutes": 180,
+        "price_per_person": "120.00",
+        "currency": "SGD",
+        "picture": "vase",
+        "tags": [
+          "vase",
+          "advanced"
+        ],
+        "next_session": {
+          "id": 110,
+          "starts_at": "2027-01-09T02:00:00Z",
+          "seats_left": 4
+        }
+      },
+      {
+        "slug": "mug-making-evening",
+        "title": "Mug making evening",
+        "summary": "Make a mug with a handle in one evening.",
+        "level": "intermediate",
+        "duration_minutes": 150,
+        "price_per_person": "95.00",
+        "currency": "SGD",
+        "picture": "mug",
+        "tags": [
+          "mug",
+          "handle"
+        ],
+        "next_session": {
+          "id": 111,
+          "starts_at": "2027-01-06T10:30:00Z",
+          "seats_left": 6
+        }
+      }
+    ],
+    "applied": {
+      "q": "",
+      "q_truncated": false,
+      "ordering": "-price",
+      "page": 1,
+      "page_size": 2
+    }
+  }
+}

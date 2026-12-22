@@ -1,0 +1,14 @@
+{
+  "description": "The session has already started",
+  "status": 409,
+  "headers": {
+    "Content-Type": "application/problem+json"
+  },
+  "body": {
+    "type": "/problems/session-closed",
+    "title": "Session closed",
+    "status": 409,
+    "detail": "That session has already started.",
+    "code": "E_SESSION_CLOSED"
+  }
+}

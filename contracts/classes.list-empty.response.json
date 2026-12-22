@@ -1,0 +1,20 @@
+{
+  "description": "No class matches the query",
+  "status": 200,
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "count": 0,
+    "next": null,
+    "previous": null,
+    "results": [],
+    "applied": {
+      "q": "zzzz",
+      "q_truncated": false,
+      "ordering": "title",
+      "page": 1,
+      "page_size": 12
+    }
+  }
+}
