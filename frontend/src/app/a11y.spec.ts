@@ -99,9 +99,15 @@ describe('NF-A11Y-06 axe', () => {
 
   it.each(cases)('T-A11Y-010: axe finds no violation in the %s theme on %s', async (theme: string, url: string) => {
     document.documentElement.setAttribute('data-theme', theme);
+    // The test page is a blank jsdom document; the real page declares its language in index.html (checked below).
+    document.documentElement.lang = 'en';
     const { el } = await openApp(url);
     const result = await axe.run(el.ownerDocument.documentElement, options);
     expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
     TestBed.resetTestingModule();
+  });
+
+  it('T-A11Y-010: index.html declares the page language', () => {
+    expect(readSrc('index.html')).toMatch(/<html lang="en">/);
   });
 });

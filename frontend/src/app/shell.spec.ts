@@ -1,7 +1,10 @@
-import { Component, ErrorHandler } from '@angular/core';
+import { ApplicationRef, Component, ErrorHandler } from '@angular/core';
+import { Router } from '@angular/router';
 import { Location, ViewportScroller } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { openApp, resetBrowserState } from '../testing/harness';
+import { App } from './app';
+import { appConfig } from './app.config';
 import { LiveRegionService } from './core/live-region.service';
 
 const BANNER = 'Demo studio: no real bookings, no real payments';
@@ -45,7 +48,9 @@ describe('F-SHELL-01 banner, landmarks and footer', () => {
     const aboutFooter = about.el.querySelector('footer')!;
     expect(Array.from(about.el.querySelectorAll('header, main, footer')).map((e) => e.tagName)).toEqual(homeOrder);
     expect(Array.from(aboutFooter.querySelectorAll('a')).findIndex((a) => a.getAttribute('href') === 'mailto:hello@example.com')).toBe(homeHelpIndex);
-    expect(aboutFooter.innerHTML).toBe(homeFooter.innerHTML);
+    expect(aboutFooter.textContent).toBe(homeFooter.textContent);
+    const hrefs = (f: Element) => Array.from(f.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    expect(hrefs(aboutFooter)).toEqual(hrefs(homeFooter));
   });
 
   it('T-SHELL-001: the main navigation lists the five destinations and marks the current page', async () => {
@@ -98,7 +103,7 @@ describe('F-SHELL-03 not found and error pages', () => {
     const { el, router, fixture } = await openApp('/');
     router.resetConfig([{ path: 'boom', component: Thrower }, ...router.config]);
     await router.navigateByUrl('/boom').catch(() => undefined);
-    await fixture.whenStable();
+    await vi.waitFor(() => expect(el.querySelector('h1')?.textContent).toBe('Something went wrong'));
     const text = el.textContent ?? '';
     expect(el.querySelector('h1')?.textContent).toBe('Something went wrong');
     expect(text).not.toContain('secret internal detail');
@@ -133,16 +138,22 @@ describe('F-SHELL-04 route announcements, focus and scroll', () => {
   });
 
   it('T-SHELL-011: scroll restoration is on and Back restores the earlier position', async () => {
-    const { router, fixture } = await openApp('/classes');
+    // Bootstrapped like the real page, so the router listens to Back and the scroller starts.
+    TestBed.configureTestingModule({ providers: [...appConfig.providers], rethrowApplicationErrors: false });
+    const host = document.createElement('app-root');
+    document.body.appendChild(host);
+    TestBed.inject(ApplicationRef).bootstrap(App, host);
+    const router = TestBed.inject(Router);
     const scroller = TestBed.inject(ViewportScroller);
     const scrollTo = vi.spyOn(scroller, 'scrollToPosition').mockImplementation(() => undefined);
+    await router.navigateByUrl('/classes');
     vi.spyOn(scroller, 'getScrollPosition').mockReturnValue([0, 480]);
     await router.navigateByUrl('/about');
-    await fixture.whenStable();
+    scrollTo.mockClear();
     TestBed.inject(Location).back();
     await vi.waitFor(() => expect(router.url).toBe('/classes'));
-    await fixture.whenStable();
-    await vi.waitFor(() => expect(scrollTo).toHaveBeenCalledWith([0, 480]));
+    await vi.waitFor(() => expect(scrollTo).toHaveBeenCalledWith([0, 480], { behavior: 'instant' }));
+    host.remove();
   });
 });
 

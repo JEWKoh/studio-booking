@@ -157,6 +157,6 @@ describe('NF-DM-09 forced colours', () => {
     const block = mediaBlock(allCss(), /forced-colors:\s*active/);
     expect(block).toMatch(/border:\s*\d+px solid\s+ButtonText/);
     expect(block).toMatch(/outline:\s*var\(--focus-ring\)\s+solid\s+Highlight/);
-    expect(block).not.toMatch(/box-shadow:\s*[^n]/);
+    expect(block).not.toMatch(/box-shadow:\s*(?!none)\S/);
   });
 });

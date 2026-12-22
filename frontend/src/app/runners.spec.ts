@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { provideRouter } from '@angular/router';
 import { App } from './app';
 
 // NF-TST-01: the frontend runner is Vitest through the Angular test builder (DECISIONS.md D-19).
 describe('NF-TST-01 runner', () => {
   it('T-TST-001: Vitest runs a component test through the Angular builder', async () => {
-    await TestBed.configureTestingModule({ imports: [App] }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [App], providers: [provideRouter([])] }).compileComponents();
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('header')?.textContent).toContain('Studio booking');
