@@ -1,6 +1,6 @@
 // NF-DM-04: WCAG 2.2 contrast of every token pair in both themes (S-13: 1.4.3 and 1.4.11).
 // Usage: check-contrast.mjs [file]   default UIUX.md; reads the token table of UIUX.md section 2.1
-// or the custom properties of frontend/src/styles/tokens.css (once batch 1.3 has copied them).
+// or the custom properties of frontend/src/styles/tokens.css (copied from UIUX.md in batch 1.3).
 import { readFileSync } from 'node:fs';
 import { isMain, report } from './lib.mjs';
 
@@ -43,7 +43,8 @@ export function parseCssTokens(text) {
   for (const b of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const sel = b[1];
     const target = /data-theme\s*=\s*["']dark["']/.test(sel) ? themes.dark : /:root|data-theme\s*=\s*["']light["']/.test(sel) ? themes.light : null;
-    if (!target || /@media/.test(sel)) continue;
+    // The "System" block (:root:not([data-theme]) inside @media) repeats the dark values; it must not replace the light ones.
+    if (!target || /@media|:not\(/.test(sel)) continue;
     for (const d of b[2].matchAll(/(--c-[a-z0-9-]+)\s*:\s*(#[0-9A-Fa-f]{6})\s*;/g)) target[d[1]] = d[2];
   }
   return themes;
@@ -51,6 +52,7 @@ export function parseCssTokens(text) {
 
 export function checkContrast(themes) {
   const problems = [];
+  const lines = [];
   let pairs = 0;
   for (const [theme, t] of Object.entries(themes)) {
     const need = (name) => { if (!t[name]) problems.push(`theme ${theme} token ${name} is missing`); return Boolean(t[name]); };
@@ -58,6 +60,7 @@ export function checkContrast(themes) {
       if (!need(fg) || !need(bg)) return;
       pairs++;
       const r = ratio(t[fg], t[bg]);
+      lines.push(`${theme} ${fg} on ${bg} ${r.toFixed(2)} (min ${min})`);
       if (r < min) problems.push(`theme ${theme} ${fg} on ${bg} ratio ${r.toFixed(2)} below ${min}`);
     };
     for (const s of SURFACES) {
@@ -66,14 +69,17 @@ export function checkContrast(themes) {
     }
     check('--c-on-accent', '--c-accent', TEXT_MIN);
   }
-  return { problems, pairs };
+  return { problems, pairs, lines };
 }
 
 if (isMain(import.meta.url)) {
   const file = process.argv[2] ?? 'UIUX.md';
   const text = readFileSync(file, 'utf8');
   const themes = file.endsWith('.css') ? parseCssTokens(text) : parseMarkdownTokens(text);
-  const { problems, pairs } = checkContrast(themes);
-  if (problems.length === 0) console.log(`check-contrast: ${pairs} pairs checked`);
+  const { problems, pairs, lines } = checkContrast(themes);
+  if (problems.length === 0) {
+    for (const l of lines) console.log(l);
+    console.log(`check-contrast: ${pairs} pairs checked`);
+  }
   process.exitCode = report('check-contrast', problems);
 }

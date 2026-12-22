@@ -69,3 +69,8 @@ test('T-DM-011: a :not([data-theme]) block never overwrites the light tokens', (
   const css = ':root { --c-bg: #ffffff; } @media (prefers-color-scheme: dark) { :root:not([data-theme]) { --c-bg: #000000; } }';
   assert.equal(parseCssTokens(css).light['--c-bg'], '#ffffff');
 });
+test('T-DM-010: a ratio line is produced for each pair', () => {
+  const r = checkContrast({ light: theme });
+  assert.equal(r.lines.length, r.pairs);
+  assert.ok(r.lines.includes('light --c-text on --c-bg 21.00 (min 4.5)'));
+});
