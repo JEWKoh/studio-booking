@@ -288,3 +288,7 @@ test('T-PROOF-001: a pointer event names the step after which it came', () => {
   assert.match(walk, /after \$\{last\}/);
   assert.match(walk, /expect\(pointer\(\), 'pointer events sent[^']*'\)\.toEqual\(\[\]\)/);
 });
+
+test('T-PROOF-001: frontend/e2e/package.json makes the e2e sources load as ES modules', () => {
+  assert.deepEqual(JSON.parse(readFileSync(join(ROOT, 'frontend/e2e/package.json'), 'utf8')), { type: 'module' });
+});
