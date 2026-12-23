@@ -506,7 +506,7 @@ Referred to by the build prompt (`docs/BUILD-PROMPT.md`). They hold for every se
 ### 10.4 Commit rules
 - Message: `<type>(<scope>): <summary> [K-x.y.z]`. Types: `test`, `feat`, `fix`, `refactor`, `docs`, `chore`, `ci`, `build`. Order inside a batch: `test`, `feat`, `refactor`.
 - One side (backend or frontend) per commit. Provider first, then consumer: backend commit, contracts commit, then the frontend commit that uses them.
-- Push only when the latest commit has all affected tests passing. Never force push. The pull request description (at most 10 lines, with "Noticed, not changed:" and "Skipped:" lines) is saved before the last push, because CI reads it from the push event.
+- Push only when the latest commit has all affected tests passing. Never force push. The pull request description (at most 10 lines, with "Noticed, not changed:" and "Skipped:" lines) is saved when the pull request is opened, because CI reads it from the pull_request event. ci.yml does not list the `edited` type, so editing the description alone does not rerun the check; the next push to the branch does.
 
 ### 10.5 Pausing and resuming
 PROGRESS.md is replaced, never appended (25 lines or fewer, NF-CI-02). It holds the current Part and batch, the next task, blockers, the last verified state and unfixed review findings. A new session reads this file and PROGRESS.md, runs the review of the previous Part when the next task is the first of a Part from Part 2 on (once per Part; PROGRESS.md records that it is done), and continues at the first unticked task, running the affected tests first. When the previous Part is not merged into main, the session stops under hard stop 3 and writes that into PROGRESS.md.

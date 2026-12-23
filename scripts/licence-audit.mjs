@@ -87,8 +87,9 @@ export function auditPip(rows, exceptions = { npm: [], pip: [] }) {
   const problems = [];
   for (const r of rows) {
     const raw = String(r.License ?? 'UNKNOWN').trim();
-    const lic = PIP_ALIASES.get(raw) ?? raw;
-    if (licenceAllowed(lic) || excepted(exceptions.pip, r.Name, r.Version)) continue;
+    // pip-licenses --from=mixed joins the licence field and the classifiers with "; ". Every part must be allowed.
+    const ok = raw.split(/;\s+/).every((part) => licenceAllowed(PIP_ALIASES.get(part) ?? part));
+    if (ok || excepted(exceptions.pip, r.Name, r.Version)) continue;
     problems.push(`pip ${r.Name}@${r.Version ?? '?'} licence ${raw}`);
   }
   return problems;

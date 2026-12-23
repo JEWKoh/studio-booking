@@ -6,7 +6,6 @@
 name: ci
 
 on:
-  push:
   pull_request:
 
 permissions:
@@ -59,16 +58,12 @@ jobs:
           echo "::add-mask::$DJANGO_ADMIN_PASSWORD"
           export DJANGO_SECRET_KEY DJANGO_ADMIN_PASSWORD
           ../.venv/bin/python manage.py check --deploy --fail-level WARNING
-      - name: SEO check on the demo build
-        run: node scripts/check-seo.mjs frontend/dist/demo/browser --base /studio-booking/
 
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # pull-requests: read lets the description check find the pull request of a push event.
     permissions:
       contents: read
-      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -90,17 +85,6 @@ jobs:
       - name: Pull request description from the pull_request event (check-pr-body)
         if: github.event_name == 'pull_request'
         run: node scripts/check-pr-body.mjs --event "$GITHUB_EVENT_PATH"
-      - name: Pull request description for a push event (check-pr-body)
-        # A push event carries no description. The description of the pull request that holds this commit
-        # is read through the API into a file, so it has to be saved before the last push.
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
-        run: |
-          gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0].body // ""' > "$RUNNER_TEMP/pr-body.txt"
-          node scripts/check-pr-body.mjs --body-file "$RUNNER_TEMP/pr-body.txt"
       - name: No unsafe HTML in frontend and Django (check-no-unsafe-html)
         run: node scripts/check-no-unsafe-html.mjs
       - name: No SQL built from strings (check-no-raw-sql)

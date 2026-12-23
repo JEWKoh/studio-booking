@@ -1,11 +1,69 @@
 {
   "note": "Recorded exceptions only. Each needs a DECISIONS.md reference. Test-only or build-time packages, not shipped, not modified.",
   "npm": [
-    { "name": "axe-core", "licence": "MPL-2.0", "ref": "D-26" },
-    { "name": "@axe-core/playwright", "licence": "MPL-2.0", "ref": "D-26" },
-    { "name": "lightningcss", "licence": "MPL-2.0", "ref": "D-05, D-26" },
-    { "prefix": "lightningcss-", "licence": "MPL-2.0", "ref": "D-05, D-26" },
-    { "name": "caniuse-lite", "version": "1.0.30001835", "licence": "CC-BY-4.0", "ref": "D-26" }
+    {
+      "name": "axe-core",
+      "licence": "MPL-2.0",
+      "ref": "D-26"
+    },
+    {
+      "name": "@axe-core/playwright",
+      "licence": "MPL-2.0",
+      "ref": "D-26"
+    },
+    {
+      "name": "lightningcss",
+      "licence": "MPL-2.0",
+      "ref": "D-05, D-26"
+    },
+    {
+      "prefix": "lightningcss-",
+      "licence": "MPL-2.0",
+      "ref": "D-05, D-26"
+    },
+    {
+      "name": "caniuse-lite",
+      "version": "1.0.30001835",
+      "licence": "CC-BY-4.0",
+      "ref": "D-26"
+    }
   ],
-  "pip": []
+  "pip": [
+    {
+      "name": "sqlparse",
+      "version": "0.6.1",
+      "licence": "BSD-3-Clause (LICENSE text read)",
+      "ref": "D-14, D-37"
+    },
+    {
+      "name": "pytest-django",
+      "version": "4.14.0",
+      "licence": "BSD-3-Clause (licence text in the package)",
+      "ref": "D-19, D-37"
+    },
+    {
+      "name": "pip_api",
+      "version": "0.0.35",
+      "licence": "Apache-2.0 (full text in the licence field)",
+      "ref": "D-37"
+    },
+    {
+      "name": "typing_extensions",
+      "version": "4.16.0",
+      "licence": "PSF-2.0",
+      "ref": "D-37"
+    },
+    {
+      "name": "defusedxml",
+      "version": "0.7.1",
+      "licence": "PSFL",
+      "ref": "D-37"
+    },
+    {
+      "name": "certifi",
+      "version": "2026.11.20",
+      "licence": "MPL-2.0",
+      "ref": "D-37"
+    }
+  ]
 }
