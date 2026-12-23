@@ -17,3 +17,19 @@ test('T-SEO-016: "not run" with a reason passes, without a reason fails', () => 
   assert.notDeepEqual(validateLighthouse({ status: 'not run', reason: '  ' }), []);
   assert.notDeepEqual(validateLighthouse(undefined), []);
 });
+
+test('T-PROOF-018: a passed flows step says what it showed, from the measured data only', async () => {
+  const { buildReport, validateReport } = await import('./proof-report.mjs');
+  const base = { layout_shift: [{ page: '/', value: 0, measured: true }, { page: '/classes', value: 0.01, measured: true }] };
+  const data = buildReport(base, { start: 'success', flows: 'success', restart: 'success' });
+  const flows = data.steps.find((s) => s.key === 'flows');
+  assert.match(flows.observed, /2 layout-shift measurements/);
+  assert.equal(data.steps.find((s) => s.key === 'start').observed, undefined, 'nothing measured for the start step');
+  assert.ok(!validateReport(data).some((p) => /observed/.test(p)));
+  const empty = buildReport({}, { start: 'success', flows: 'success', restart: 'success' }).steps.find((s) => s.key === 'flows');
+  assert.equal(empty.observed, undefined, 'no measurement, no statement');
+  const failed = buildReport(base, { start: 'success', flows: 'failure', restart: 'skipped' }).steps.find((s) => s.key === 'flows');
+  assert.equal(failed.observed, undefined, 'a failed step states no result');
+  data.steps[1].observed = 7;
+  assert.match(validateReport(data).join(' '), /observed/);
+});

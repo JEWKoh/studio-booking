@@ -244,3 +244,47 @@ test('T-PERF-004: the budget is set from the first run: no budget yet is not a f
   assert.equal(layoutShiftBudget(0.02, 0.05).ok, true);
   assert.equal(layoutShiftBudget(0.2, 0.05).ok, false);
 });
+
+// Review 2026-01-01 (issues 1 to 5): checks of the text of the suites that cannot run here (Playwright runs in GitHub Actions only).
+const REACH = readFileSync(join(ROOT, 'frontend/e2e/sink-reach.ts'), 'utf8');
+const section = (from, to) => E2E.slice(E2E.indexOf(`'${from}:`), E2E.indexOf(`'${to}:`));
+
+test('T-PROOF-018: the reach actions of the corpus tests reserve from the same budget as the proof suite', () => {
+  assert.match(REACH, /export function setReserve/);
+  for (const scope of ['booking_create', 'booking_lookup', 'catalog_read']) assert.match(REACH, new RegExp(`reserve\\('${scope}'`), `sink-reach reserves ${scope}`);
+  assert.match(E2E, /setReserve\(\(scope, n\) => budget\.reserve\(scope, n\)\)/);
+  // book() reserves itself: callers must not reserve the same booking a second time.
+  assert.doesNotMatch(E2E.slice(E2E.indexOf('async function bookOne'), E2E.indexOf('async function lookUp')), /reserve\('booking_create'/);
+  assert.doesNotMatch(section('T-PROOF-011', 'T-PROOF-012'), /reserve\('booking_create'/);
+  // The catalog read of openSession is a request the page event does not see: it is logged by hand.
+  assert.match(E2E.slice(E2E.indexOf('async function openSession')), /apiLog\.push/);
+});
+
+test('T-PROOF-004: the axe sweep visits the empty, loading, error and full states', () => {
+  const sweep = E2E.slice(E2E.indexOf('async function sweep'), E2E.indexOf("'T-PROOF-003:"));
+  for (const state of ['empty', 'loading', 'error', 'full']) assert.match(sweep, new RegExp(`check\\('${state}`), `state ${state}`);
+  assert.match(sweep, /skeleton-card/);
+  assert.match(sweep, /sold-out|:disabled|\[disabled\]/);
+});
+
+test('T-PROOF-004: SWEEP_NAMES of the report script lists the same four states', async () => {
+  const { SWEEP_NAMES } = await import('./proof-report.mjs');
+  for (const state of ['empty', 'loading', 'error', 'full']) assert.ok(SWEEP_NAMES.some((n) => n.startsWith(state)), `state ${state}`);
+});
+
+test('T-PROOF-014: the console check judges the page of its own flow, not the messages of the corpus tests', () => {
+  const check = section('T-PROOF-014', 'T-PROOF-015');
+  assert.match(check, /consoleLog\.length/);
+  assert.match(check, /consoleLog\.slice\(/);
+  assert.doesNotMatch(check, /unexpectedConsole\(consoleLog\)/);
+});
+
+test('T-PROOF-011: the admin list test asserts that the hostile name is visible as text in the list', () => {
+  assert.match(section('T-PROOF-011', 'T-PROOF-012'), /#result_list'\)\)\.toContainText\(entry\.value\)/);
+});
+
+test('T-PROOF-001: a pointer event names the step after which it came', () => {
+  const walk = section('T-PROOF-001', 'T-PROOF-002');
+  assert.match(walk, /after \$\{name\}/);
+  assert.match(walk, /expect\(pointer\(\), 'pointer events sent'\)\.toEqual\(\[\]\)/);
+});
