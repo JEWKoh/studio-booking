@@ -174,6 +174,101 @@ export function modeOf(sink, corpus, registry) {
   return isLimited(sink, registry) ? `sampled (${n} of ${total})` : 'full';
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// K-8.9.1: is the place of a sink there when the page opens? A sink whose element sits inside an @if, @else, @case or @default block, or
+// inside a <details> that is not open, is revealed by something first (a click, the page's own load, an action of the reach). The registry
+// records that in `reveal`; checkReveals fails while a hidden place has none, and a click has the role and name of the control to press.
+
+/** The last id or class of a selector (the element the sink reads), as { attribute, token }, or null for a tag-only selector. */
+function selectorToken(selector) {
+  const tokens = [...selector.matchAll(/([#.])([\w-]+)/g)];
+  const last = tokens.at(-1);
+  return last ? { attribute: last[1] === '#' ? 'id' : 'class', token: last[2] } : null;
+}
+
+/** Where the first element with `token` starts in `template`, or -1. */
+function placeOf(template, { attribute, token }) {
+  const pattern = attribute === 'id' ? new RegExp(`\\bid="${token}"`) : new RegExp(`\\bclass="(?:[^"]*\\s)?${token}(?:\\s[^"]*)?"`);
+  return template.search(pattern);
+}
+
+/**
+ * True when the position `at` of `template` sits inside a block that may not render: an @if, @else, @case or @default block of the
+ * Angular control flow, or a <details> without `open`. (@for and @switch alone do not hide a place.) Tags are skipped as a whole, so a
+ * brace inside an attribute or {{ }} is not read as a block.
+ */
+export function isHiddenAt(template, at) {
+  const blocks = [];
+  const details = [];
+  let i = 0;
+  while (i < at) {
+    const c = template[i];
+    if (c === '<') {
+      let j = i + 1;
+      for (let quote = null; j < template.length && (quote !== null || template[j] !== '>'); j++) {
+        if (quote === null && (template[j] === '"' || template[j] === "'")) quote = template[j];
+        else if (quote !== null && template[j] === quote) quote = null;
+      }
+      const tag = template.slice(i, j + 1);
+      if (/^<details\b/.test(tag) && !/\sopen\b/.test(tag) && !tag.endsWith('/>')) details.push(true);
+      else if (/^<\/details\s*>/.test(tag)) details.pop();
+      i = j + 1;
+    } else if (template.startsWith('{{', i)) {
+      i = template.indexOf('}}', i) + 2 || template.length;
+    } else if (c === '@') {
+      const open = /^@(if|else if|else|case|default|for|switch|empty|defer|placeholder|loading)\b/.exec(template.slice(i));
+      if (open) {
+        // Skip the condition in parentheses, then the brace that opens the block.
+        let j = i + open[0].length;
+        let depth = 0;
+        for (; j < template.length; j++) {
+          if (template[j] === '(') depth++;
+          else if (template[j] === ')') depth--;
+          else if (template[j] === '{' && depth === 0) break;
+        }
+        blocks.push(['if', 'else if', 'else', 'case', 'default'].includes(open[1]));
+        i = j + 1;
+      } else i++;
+    } else if (c === '}') {
+      blocks.pop();
+      i++;
+    } else i++;
+  }
+  return blocks.some(Boolean) || details.length > 0;
+}
+
+const REVEAL_BY = ['click', 'load', 'action'];
+
+/**
+ * Problems of the `reveal` records of the registry against the templates under `app`: a template sink whose place is hidden by an @if,
+ * a @case, a @default or a closed <details> and has no `reveal`; a `reveal` with an unknown `by`, without a `step` text, or a click
+ * without the role and the exact name of a control that the template has. `reveal.by` is "click" (the reach clicks the control first,
+ * sink-reach.ts opens() ), "load" (the page shows it after its own load, the reach waits for the selector) or "action" (it shows after
+ * an action the reach makes anyway, named in `step`).
+ */
+export function checkReveals(registry, app) {
+  const problems = [];
+  for (const s of registry) {
+    const source = s.file.endsWith('.ts') ? join(app, s.file) : null;
+    const template = source ? /template:\s*`([\s\S]*?)`/.exec(readFileSync(source, 'utf8'))?.[1] : undefined;
+    if (template === undefined) continue;
+    const token = selectorToken(s.selector);
+    const at = token ? placeOf(template, token) : -1;
+    if (at >= 0 && isHiddenAt(template, at) && s.reveal === undefined) {
+      problems.push(`${s.id}: ${s.selector} sits inside an @if, @case, @default or closed <details> of ${s.file}, so the sink needs a "reveal" record (the open step of its reach action)`);
+    }
+    if (s.reveal === undefined) continue;
+    if (!REVEAL_BY.includes(s.reveal.by)) problems.push(`${s.id}: reveal.by must be one of ${REVEAL_BY.join(', ')}`);
+    if (typeof s.reveal.step !== 'string' || s.reveal.step.length < 5) problems.push(`${s.id}: reveal needs a step that says what shows the place`);
+    if (s.reveal.by === 'click') {
+      const { role, name } = s.reveal;
+      if (!['button', 'link', 'tab'].includes(role) || typeof name !== 'string' || name === '') problems.push(`${s.id}: a click reveal needs a role (button, link or tab) and the name of the control`);
+      else if (!template.includes(`>${name}</`)) problems.push(`${s.id}: no ${role} named "${name}" in the template of ${s.file}`);
+    }
+  }
+  return problems;
+}
+
 const FRAME_TAGS = ['header', 'nav', 'main', 'footer', 'h1'];
 const PAGES = ['one', 'per-value'];
 /** What sinks must have in common to share one pass: the same page, the same stored value, the same entries and the same way in. */
@@ -212,6 +307,13 @@ export function pageState(win = window) {
   if (bases.length > 1 || bases.some((href) => href !== '/')) active.add('base');
   return { pwned, violations, signature: { active: [...active].sort(), frame } };
 }
+
+/**
+ * True when one of the texts read from the page holds `typed` (already NFC and trimmed). The page text is normalised to NFC too: the
+ * review page shows the draft from localStorage as typed (decomposed "Ame" + U+0301 + "lie"), the confirmation and manage pages show
+ * the server's NFC text, and the visitor sees the same word. Other characters, a shortened text, escaped markup or a missing value still fail.
+ */
+export const shownAsTyped = (found, typed) => found.some((t) => t.normalize('NFC').includes(typed));
 
 const messageOf = (error) => (error instanceof Error ? error.message : String(error));
 const frameText = (frame) => FRAME_TAGS.map((t) => `${t} ${frame[t]}`).join(', ');
@@ -318,7 +420,7 @@ export async function runCorpusThroughSinks(page, { registry, corpus, reach, app
               try {
                 const found = await page.locator(member.selector).allInnerTexts();
                 const typed = (member.value === 'name' ? (entry.expect.stored_name ?? entry.value) : entry.value).normalize('NFC').trim();
-                if (!found.some((t) => t.includes(typed))) texts.set(member.id, 'the value is not shown as typed');
+                if (!shownAsTyped(found, typed)) texts.set(member.id, 'the value is not shown as typed');
               } catch (error) {
                 texts.set(member.id, `could not read the text: ${messageOf(error)}`);
               }

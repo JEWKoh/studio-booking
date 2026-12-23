@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import {
-  checkRegistry, corpusProblems, entriesFor, loadCorpus, loadRegistry, modeOf, pageState, runCorpusThroughSinks, samplingProblems, sampleFor, scanTemplates, serverSample, valuesFor,
+  checkRegistry, checkReveals, corpusProblems, entriesFor, loadCorpus, loadRegistry, modeOf, pageState, isHiddenAt, runCorpusThroughSinks, samplingProblems, sampleFor, scanTemplates, serverSample, shownAsTyped, valuesFor,
 } from '../frontend/e2e/sinks.mjs';
 import { LIMITED_SCOPES, formatJobTable, formatPlanTable, jobPlan, minutesOf, proofPlan, sinkPlan } from '../frontend/e2e/sink-plan.mjs';
 import { parseSpecRates } from './check-no-bypass.mjs';
@@ -703,4 +703,131 @@ test('T-SEC-051: text-sinks.e2e.ts logs through console.log and hands the modes 
   assert.match(file, /log: \(line\) => console\.log\(`T-SEC-051 \$\{line\}`\)/);
   assert.match(file, /recordCorpus\(PROOF_DIR, run\.results, run\.modes\)/);
   assert.match(file, /test\.setTimeout\(40 \* 60 \* 1000\)/, 'the test timeout stays');
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// K-8.9.1: a place that the page does not show as it opens needs an open step (text-sinks.json `reveal`); the shown-text check ignores
+// the Unicode form of the same word.
+
+const REACH_SOURCE = () => readFileSync(join(ROOT, 'frontend/e2e/sink-reach.ts'), 'utf8');
+const HIDDEN = ['price-code', 'review-name', 'review-email', 'confirmation-name', 'confirmation-email', 'manage-name', 'manage-email-shown', 'search-chip', 'search-chip-label', 'search-empty'];
+const withoutReveal = (registry, ids) => registry.map((s) => (ids.includes(s.id) ? { ...s, reveal: undefined } : s));
+
+test('T-SEC-051: the sinks of the registry whose place is not there as the page opens all have a reveal record', () => {
+  const registry = loadRegistry();
+  assert.deepEqual(checkReveals(registry, APP), []);
+  assert.deepEqual(registry.filter((s) => s.reveal !== undefined).map((s) => s.id), HIDDEN, 'exactly the sinks inside @if, @case or @default; the always-there fields have none');
+});
+
+test('T-SEC-051: a sink inside an @if or @default of its template with no reveal record is a problem, and a field that is always there needs none', () => {
+  const registry = loadRegistry();
+  const problems = checkReveals(withoutReveal(registry, HIDDEN), APP);
+  for (const id of HIDDEN) assert.ok(problems.some((p) => p.startsWith(`${id}: `)), `${id} has to be found out`);
+  assert.equal(problems.length, HIDDEN.length, 'no other sink is reported');
+  assert.match(problems.join('\n'), /price-code: #price-code sits inside an @if/);
+  for (const id of registry.map((s) => s.id).filter((id) => !HIDDEN.includes(id))) assert.ok(!problems.some((p) => p.startsWith(`${id}: `)), `${id} is there when the page opens`);
+});
+
+test('T-SEC-051: isHiddenAt reads @if, @else, @case, @default and a closed details as hidden, @for and an open details as there', () => {
+  const at = (template) => isHiddenAt(template, template.indexOf('TARGET'));
+  assert.equal(at('<input id="a"> <p>TARGET</p>'), false);
+  assert.equal(at('@if (x()) { <p>a</p> } <p>TARGET</p>'), false, 'after the block');
+  assert.equal(at('@if (x()) { <p>TARGET</p> }'), true);
+  assert.equal(at('@if (x(); as y) { <p>a</p> } @else { <p>TARGET</p> }'), true);
+  assert.equal(at('@if (x()) { } @else if (y()) { <p>TARGET</p> }'), true);
+  assert.equal(at('@switch (v()) { @case (1) { <p>a</p> } @default { <p>TARGET</p> } }'), true);
+  assert.equal(at('@for (i of list; track i) { <p>TARGET</p> }'), false);
+  assert.equal(at('<details><summary>More</summary><p>TARGET</p></details>'), true);
+  assert.equal(at('<details open><summary>More</summary><p>TARGET</p></details>'), false);
+  assert.equal(at('<details><p>a</p></details><p>TARGET</p>'), false);
+  assert.equal(at('<a [x]="{ a: 1 }">{{ y }}</a> @if (v) { <i>{{ z }}</i> } <p>TARGET</p>'), false, 'braces of tags and {{ }} are no blocks');
+});
+
+test('T-SEC-051: a reveal needs a known kind, a step, and for a click the role and the exact name of a control of the template', () => {
+  const registry = loadRegistry();
+  const change = (reveal) => checkReveals(registry.map((s) => (s.id === 'price-code' ? { ...s, reveal } : s)), APP).join('\n');
+  const good = registry.find((s) => s.id === 'price-code').reveal;
+  assert.equal(good.by, 'click');
+  assert.equal(change(good), '');
+  assert.match(change({ ...good, by: 'hover' }), /reveal\.by must be one of/);
+  assert.match(change({ ...good, step: '' }), /needs a step/);
+  assert.match(change({ ...good, role: undefined }), /needs a role/);
+  assert.match(change({ ...good, name: 'Show code' }), /no button named "Show code"/);
+  assert.match(change({ ...good, role: 'checkbox' }), /needs a role/);
+  const dir = tinyApp('@if (open()) { <input id="code" type="text"> }');
+  const own = { id: 'x', file: 'features/page.ts', selector: '#code' };
+  assert.match(checkReveals([own], dir).join(), /x: #code sits inside an @if/);
+  assert.deepEqual(checkReveals([{ ...own, reveal: { by: 'load', step: 'shown after the load' } }], dir), []);
+});
+
+test('T-SEC-051: the reach action of every click reveal opens the place with the recorded control, and price-code presses Apply for every value', () => {
+  const source = REACH_SOURCE();
+  for (const sink of loadRegistry().filter((s) => s.reveal?.by === 'click')) {
+    assert.match(source, new RegExp(`'${sink.id}': \\w+\\('${sink.id}', `), `${sink.id} is built with its own id`);
+    assert.match(source, /clickToOpen\(id\)/);
+    const template = /template:\s*`([\s\S]*?)`/.exec(readFileSync(join(APP, sink.file), 'utf8'))[1];
+    assert.ok(template.includes(`>${sink.reveal.name}</button>`), 'the control of the template');
+    assert.ok(template.indexOf(`>${sink.reveal.name}</button>`) < template.indexOf(`id="${sink.selector.slice(1)}"`), 'the control comes before the field');
+  }
+  const code = /const codeField = [\s\S]*?\n\}\);\n/.exec(source)[0];
+  assert.match(code, /open: async \(page\) => openRoute\([^\n]*clickToOpen\(id\)\)\(page\)/, 'open step: the control is clicked once, when the page is opened');
+  assert.match(code, /await reserve\('discount_apply'\);/, 'one discount_apply per press');
+  assert.match(code, /page\.fill\(selector, value\)/);
+  assert.match(code, /getByRole\('button', \{ name: 'Apply', exact: true \}\)\.click\(\)/);
+  assert.match(code, /'\/api\/v1\/discounts\/apply\/'/, 'it waits for the answer');
+  assert.match(code, /#price-code-error/, 'and for the error text');
+  assert.match(readFileSync(join(APP, 'features/booking/price-area.ts'), 'utf8'), /<button type="button" \(click\)="apply\(\)">Apply<\/button>/);
+  assert.match(source, /'price-code': codeField\('price-code', '#price-code'\)/);
+  assert.match(source, /if \(reveal\) await reveal\(page\);\n    await page\.locator\(ready\)\.waitFor\(\);/, 'the open step runs before the wait for the field');
+});
+
+test('T-SEC-051: the time of the price-code sink with the Apply step stays the 16 discount_apply calls of the table, and the totals are within 15 and 40 minutes', () => {
+  const plan = planOf();
+  const row = plan.rows.find((r) => r.id === 'price-code');
+  assert.deepEqual(row.calls, { catalog_read: 4, quote: 1, discount_apply: 16 });
+  assert.equal(row.minutes, 1.6);
+  assert.ok(plan.total <= 15, `T-SEC-051 totals ${plan.total.toFixed(2)} minutes`);
+  assert.ok(jobPlan(plan, proofOf(), 10).total <= 40);
+});
+
+// The corpus entries of the shown-text check: H-069 is "Ame" + U+0301 + "lie" (NFC changes it), H-001 is a script tag.
+const H069 = 'Ame\u0301lie';
+async function shownCheck(id, shows) {
+  const registry = loadRegistry().filter((s) => s.id === 'review-name');
+  const corpus = loadCorpus(CORPUS).filter((e) => e.id === id);
+  assert.equal(corpus.length, 1);
+  const page = fakePage({ shows });
+  const { failures, results } = await runCorpusThroughSinks(page, { registry, corpus, reach: reachAll(registry, page), app: null });
+  return { failures, result: results['review-name'][id] };
+}
+
+test('T-SEC-051: the shown-text check passes the decomposed and the composed form of the same word, and fails another word', async () => {
+  assert.equal(loadCorpus(CORPUS).find((e) => e.id === 'H-069').value, H069);
+  for (const form of [H069, H069.normalize('NFC'), `Name ${H069}`]) {
+    const { failures, result } = await shownCheck('H-069', () => [form]);
+    assert.deepEqual(failures, [], JSON.stringify(form));
+    assert.equal(result, 'shown as text');
+  }
+  for (const other of ['Amelie', 'Am\u00e9li', 'Ame\u0301', 'Am\u00e8lie', 'Ame\u0300lie', '']) {
+    const { failures, result } = await shownCheck('H-069', () => [other]);
+    assert.deepEqual(failures, ['review-name H-069: the value is not shown as typed'], JSON.stringify(other));
+    assert.match(result, /^failed: the value is not shown as typed/);
+  }
+});
+
+test('T-SEC-051: markup that is shown as text passes, escaped or changed markup and a missing value fail', async () => {
+  const script = loadCorpus(CORPUS).find((e) => e.id === 'H-001').value;
+  assert.equal((await shownCheck('H-001', () => [script])).result, 'shown as text');
+  for (const shown of [['&lt;script&gt;window.__pwned=1&lt;/script&gt;'], ['window.__pwned=1'], ['<script>window.__pwned=1</scr'], [], ['', ' ']]) {
+    const { failures } = await shownCheck('H-001', () => shown);
+    assert.deepEqual(failures, ['review-name H-001: the value is not shown as typed'], JSON.stringify(shown));
+  }
+});
+
+test('T-SEC-051: shownAsTyped normalises the page text to NFC and nothing else', () => {
+  assert.equal(shownAsTyped([H069], 'Am\u00e9lie'), true);
+  assert.equal(shownAsTyped(['x', `Hi ${H069}!`], 'Am\u00e9lie'), true);
+  assert.equal(shownAsTyped(['Amelie'], 'Am\u00e9lie'), false);
+  assert.equal(shownAsTyped(['AME\u0301LIE'], 'Am\u00e9lie'), false, 'case is not folded');
+  assert.equal(shownAsTyped([], 'a'), false);
 });
