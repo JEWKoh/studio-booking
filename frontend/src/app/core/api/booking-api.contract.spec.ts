@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { firstValueFrom } from 'rxjs';
-import { CLASS_EXAMPLES, ERROR_EXAMPLES, FIXED_NOW, readExample, shapeDifferences } from '../../../testing/contract';
+import { CLASS_EXAMPLES, ERROR_EXAMPLES, FIXED_NOW, SESSION_EXAMPLES, readExample, shapeDifferences } from '../../../testing/contract';
 import { ApiError } from './api-error';
 import { BookingApi } from './booking-api';
 import { DEMO_OPTIONS, DemoBookingApi } from './demo-booking-api';
@@ -15,6 +15,7 @@ function callFor(request: { path: string; query?: Record<string, string> }): Cal
   const detail = /^\/api\/v1\/classes\/([^/]+)\/$/.exec(request.path);
   if (request.path === '/api/v1/classes/') return (api) => firstValueFrom(api.listClasses(request.query ?? {}));
   if (detail) return (api) => firstValueFrom(api.getClass(detail[1]));
+  if (request.path === '/api/v1/sessions/') return (api) => firstValueFrom(api.listSessions(request.query ?? {}));
   if (request.path === '/api/v1/health/') return (api) => firstValueFrom(api.health());
   throw new Error(`no BookingApi method for ${request.path}`);
 }
@@ -46,7 +47,7 @@ const answers = (name: string) => {
 
 describe('F-API-02 shared contract', () => {
   beforeEach(() => localStorage.clear());
-  const names = [...CLASS_EXAMPLES, 'health.ok'];
+  const names = [...CLASS_EXAMPLES, 'health.ok', ...SESSION_EXAMPLES];
 
   describe.each(names)('%s', (name) => {
     it('T-CAT-010: HttpBookingApi answers the example', async () => {
@@ -82,7 +83,7 @@ describe('F-API-02 shared contract', () => {
   });
 
   it('T-API-009: both implementations are run over the same list of examples', () => {
-    expect(names.length).toBe(CLASS_EXAMPLES.length + 1);
+    expect(names.length).toBe(CLASS_EXAMPLES.length + 1 + SESSION_EXAMPLES.length);
     for (const name of names) expect(() => callFor(readExample(name).request)).not.toThrow();
   });
 
