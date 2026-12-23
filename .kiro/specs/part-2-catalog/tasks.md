@@ -60,9 +60,9 @@ Depends on: 2.2
 
 Checklist:
 
-- [ ] K-2.3.1 test(frontend): Review features/ scenarios and write failing tests: Search box, URL state, debounce, Enter, clear; Filters and sorting; Result cards and result count announced; Loading, empty, error and too-long-query states; Match highlighting as text spans; Illustrations and icons use theme colours; Plurals handled
-- [ ] K-2.3.2 feat(frontend): Implement until the tests pass: Search box, URL state, debounce, Enter, clear; Filters and sorting; Result cards and result count announced; Loading, empty, error and too-long-query states; Match highlighting as text spans; Illustrations and icons use theme colours; Plurals handled
-- [ ] K-2.3.3 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-2.3.1 test(frontend): Review features/ scenarios and write failing tests: Search box, URL state, debounce, Enter, clear; Filters and sorting; Result cards and result count announced; Loading, empty, error and too-long-query states; Match highlighting as text spans; Illustrations and icons use theme colours; Plurals handled
+- [x] K-2.3.2 feat(frontend): Implement until the tests pass: Search box, URL state, debounce, Enter, clear; Filters and sorting; Result cards and result count announced; Loading, empty, error and too-long-query states; Match highlighting as text spans; Illustrations and icons use theme colours; Plurals handled
+- [x] K-2.3.3 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
 
 ## Batch 2.4: Class details, static pages, SEO      Part 2. Services touched: frontend, platform (scripts)
 
@@ -81,13 +81,13 @@ Depends on: 2.3
 
 Checklist:
 
-- [ ] K-2.4.1 test(platform): Review features/ scenarios and write failing tests: sitemap.xml from public routes and robots.txt with Sitemap line; check-seo script in CI; failing check-workflows test that requires the step "SEO check on the demo build" (node scripts/check-seo.mjs frontend/dist/demo/browser --base /studio-booking/) in the build job of ci.yml (D-40)
-- [ ] K-2.4.2 feat(platform): Implement until the tests pass: sitemap.xml from public routes and robots.txt with Sitemap line; check-seo script in CI; add the step "SEO check on the demo build" back to the build job of ci.yml with the command node scripts/check-seo.mjs frontend/dist/demo/browser --base /studio-booking/ so that the check-workflows test passes (D-40)
-- [ ] K-2.4.3 test(frontend): Review features/ scenarios and write failing tests: Class details page; Unknown slug shows the 404 page; Home page; About page; Accessibility statement page; Privacy page with the localStorage list and Clear my data; URL output rules (route parameters validated, no user text in href, src, style); Unique title, description, canonical, one h1, lang per public page; Open Graph and Twitter tags with an original image; Private pages carry noindex and are not disallowed; Prerendered public routes and Pages 404 fallback; No cookies of its own, localStorage listed, only name and e-mail kept
-- [ ] K-2.4.4 feat(frontend): Implement until the tests pass: Class details page; Unknown slug shows the 404 page; Home page; About page; Accessibility statement page; Privacy page with the localStorage list and Clear my data; URL output rules (route parameters validated, no user text in href, src, style); Unique title, description, canonical, one h1, lang per public page; Open Graph and Twitter tags with an original image; Private pages carry noindex and are not disallowed; Prerendered public routes and Pages 404 fallback; No cookies of its own, localStorage listed, only name and e-mail kept
-- [ ] K-2.4.5 test(platform): Failing script tests for the document checks of NF-A11Y-07
-- [ ] K-2.4.6 docs(docs): Write the documents: docs/ACCESSIBILITY.md criteria table and the public statement
-- [ ] K-2.4.7 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-2.4.1 test(platform): Review features/ scenarios and write failing tests: sitemap.xml from public routes and robots.txt with Sitemap line; check-seo script in CI; failing check-workflows test that requires the step "SEO check on the demo build" (node scripts/check-seo.mjs frontend/dist/demo/browser --base /studio-booking/) in the build job of ci.yml (D-40)
+- [x] K-2.4.2 feat(platform): Implement until the tests pass: sitemap.xml from public routes and robots.txt with Sitemap line; check-seo script in CI; add the step "SEO check on the demo build" back to the build job of ci.yml with the command node scripts/check-seo.mjs frontend/dist/demo/browser --base /studio-booking/ so that the check-workflows test passes (D-40)
+- [x] K-2.4.3 test(frontend): Review features/ scenarios and write failing tests: Class details page; Unknown slug shows the 404 page; Home page; About page; Accessibility statement page; Privacy page with the localStorage list and Clear my data; URL output rules (route parameters validated, no user text in href, src, style); Unique title, description, canonical, one h1, lang per public page; Open Graph and Twitter tags with an original image; Private pages carry noindex and are not disallowed; Prerendered public routes and Pages 404 fallback; No cookies of its own, localStorage listed, only name and e-mail kept
+- [x] K-2.4.4 feat(frontend): Implement until the tests pass: Class details page; Unknown slug shows the 404 page; Home page; About page; Accessibility statement page; Privacy page with the localStorage list and Clear my data; URL output rules (route parameters validated, no user text in href, src, style); Unique title, description, canonical, one h1, lang per public page; Open Graph and Twitter tags with an original image; Private pages carry noindex and are not disallowed; Prerendered public routes and Pages 404 fallback; No cookies of its own, localStorage listed, only name and e-mail kept
+- [x] K-2.4.5 test(platform): Failing script tests for the document checks of NF-A11Y-07
+- [x] K-2.4.6 docs(docs): Write the documents: docs/ACCESSIBILITY.md criteria table and the public statement
+- [x] K-2.4.7 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
 
 ## Batch 2.5: Pages deployment, local run, bundle budget      Part 2. Services touched: platform, backend (serving), frontend (build configurations)
 
