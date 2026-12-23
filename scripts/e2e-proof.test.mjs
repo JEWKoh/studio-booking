@@ -261,7 +261,7 @@ test('T-PROOF-018: the reach actions of the corpus tests reserve from the same b
 });
 
 test('T-PROOF-004: the axe sweep visits the empty, loading, error and full states', () => {
-  const sweep = E2E.slice(E2E.indexOf('async function sweep'), E2E.indexOf("'T-PROOF-003:"));
+  const sweep = E2E.slice(E2E.indexOf('async function checkStates'), E2E.indexOf("'T-PROOF-003:"));
   for (const state of ['empty', 'loading', 'error', 'full']) assert.match(sweep, new RegExp(`check\\('${state}`), `state ${state}`);
   assert.match(sweep, /skeleton-card/);
   assert.match(sweep, /sold-out|:disabled|\[disabled\]/);
@@ -280,11 +280,11 @@ test('T-PROOF-014: the console check judges the page of its own flow, not the me
 });
 
 test('T-PROOF-011: the admin list test asserts that the hostile name is visible as text in the list', () => {
-  assert.match(section('T-PROOF-011', 'T-PROOF-012'), /#result_list'\)\)\.toContainText\(entry\.value\)/);
+  assert.match(section('T-PROOF-011', 'T-PROOF-012'), /locator\('#result_list'\)[^;]*\.toContainText\(entry\.value\)/);
 });
 
 test('T-PROOF-001: a pointer event names the step after which it came', () => {
   const walk = section('T-PROOF-001', 'T-PROOF-002');
-  assert.match(walk, /after \$\{name\}/);
-  assert.match(walk, /expect\(pointer\(\), 'pointer events sent'\)\.toEqual\(\[\]\)/);
+  assert.match(walk, /after \$\{last\}/);
+  assert.match(walk, /expect\(pointer\(\), 'pointer events sent[^']*'\)\.toEqual\(\[\]\)/);
 });

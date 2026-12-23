@@ -24,12 +24,20 @@ export function resultOf(outcome) {
   return 'not run';
 }
 
+/** What a passed step showed, from the data the run measured. Nothing is written when nothing was measured (F-PROOF-10 R1). */
+function observedOf(key, result, base) {
+  if (key !== 'flows' || result !== 'passed') return undefined;
+  const n = Array.isArray(base.layout_shift) ? base.layout_shift.length : 0;
+  return n > 0 ? `${n} layout-shift measurements recorded, see layout_shift in this report` : undefined;
+}
+
 /** The report with its steps. `base` keeps what the Playwright run measured; `outcomes` is { key: GitHub outcome }. */
 export function buildReport(base, outcomes) {
   const steps = STEPS.map(({ key, name, evidence }) => {
     const result = resultOf(outcomes[key] ?? '');
     if (result === 'not run') return { key, name, result, reason: `the step did not run (outcome: ${outcomes[key] || 'none'})` };
-    return { key, name, result, evidence };
+    const observed = observedOf(key, result, base);
+    return { key, name, result, evidence, ...(observed ? { observed } : {}) };
   });
   return { ...base, steps, lighthouse: base.lighthouse ?? { status: 'not run', reason: LIGHTHOUSE_REASON } };
 }
@@ -52,6 +60,7 @@ export function validateReport(data, { dir } = {}) {
       problems.push(`step ${label} is passed but ${s.evidence} does not exist`);
     }
   }
+  for (const s of steps) if (s.observed !== undefined && (typeof s.observed !== 'string' || s.observed.trim() === '')) problems.push(`step ${s.key} has an observed field that is not a text`);
   problems.push(...validateLighthouse(data.lighthouse));
   for (const section of ['layout_shift', 'layout_shift_classes']) {
     for (const entry of data[section] ?? []) if (entry.measured !== true) problems.push(`${section} has an entry that is not marked measured`);
@@ -64,6 +73,7 @@ const slug = (name) => name.replace(/[^a-z0-9]+/gi, '-');
 const SLUG = 'wheel-throwing-basics';
 export const SWEEP_NAMES = [
   ...['/', '/classes', `/classes/${SLUG}`, '/about', '/accessibility', '/privacy', '/manage', `/book/time?class=${SLUG}`, '/error', '/page-that-does-not-exist'].map(slug),
+  'empty-state-search-with-no-result', 'loading-state-skeleton', 'error-state-no-answer', 'full-state-sold-out-session',
   'details', 'review', 'confirmation', slug('manage with a booking'), slug('manage cancel dialog'),
 ];
 

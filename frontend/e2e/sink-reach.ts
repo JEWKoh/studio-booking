@@ -15,8 +15,20 @@ const DRAFT_KEY = '3f2b8c1e-5a47-4d9e-8b21-6c0d9a7e4f10';
 
 const waitForRetryAfter = (page: Page, step: () => Promise<void>) => retryAfter(page, step);
 
+// The sliding-window budget of the suite (Budget in proof-lib.mjs). proof.e2e.ts hands its budget over with setReserve, so that
+// the reach actions count against the same limits (SPEC.md 5.4). text-sinks.e2e.ts sets none and relies on Retry-After alone (D-28).
+type Reserve = (scope: string, n: number) => Promise<void>;
+let reserveFrom: Reserve = async () => {};
+export function setReserve(reserve: Reserve): void {
+  reserveFrom = reserve;
+}
+const reserve = (scope: string, n = 1) => reserveFrom(scope, n);
+/** A page load costs a few catalog reads (the same estimate as visit() in proof.e2e.ts). */
+const PAGE_READS = 6;
+
 /** A session of the class with a free seat, read from the API. */
 async function openSession(page: Page): Promise<number> {
+  await reserve('catalog_read');
   const response = await page.request.get(`/api/v1/sessions/?class=${SLUG}&page_size=100`);
   const body = (await response.json()) as { results: { id: number; seats_left: number; sold_out: boolean }[] };
   const found = body.results.find((s) => s.seats_left >= 1 && !s.sold_out);
@@ -29,6 +41,8 @@ const choice = (session: number) => `class=${SLUG}&session=${session}&participan
 /** Books one seat through the pages with these details and stays on the confirmation page. Returns the reference. */
 export async function book(page: Page, details: { name: string; email: string }): Promise<string> {
   const session = await openSession(page);
+  await reserve('booking_create');
+  await reserve('catalog_read', PAGE_READS);
   await waitForRetryAfter(page, async () => {
     await page.goto(`/book/details?${choice(session)}`);
     await page.fill('#details-name', details.name);
@@ -53,6 +67,8 @@ async function bookingFor(page: Page, entry: Entry, field: 'name' | 'email'): Pr
 }
 
 async function lookUp(page: Page, reference: string, email: string): Promise<void> {
+  await reserve('booking_lookup');
+  await reserve('catalog_read', PAGE_READS);
   await waitForRetryAfter(page, async () => {
     await page.goto('/manage');
     await page.fill('#manage-reference', reference);
@@ -64,6 +80,7 @@ async function lookUp(page: Page, reference: string, email: string): Promise<voi
 
 const fillOn = (url: (session: number) => string, selector: string, then?: (page: Page) => Promise<void>): Reach => async (page, value) => {
   const session = await openSession(page);
+  await reserve('catalog_read', PAGE_READS);
   await waitForRetryAfter(page, async () => {
     await page.goto(url(session));
     await page.fill(selector, value);
@@ -72,6 +89,7 @@ const fillOn = (url: (session: number) => string, selector: string, then?: (page
 };
 
 const search: Reach = async (page, value) => {
+  await reserve('catalog_read', PAGE_READS);
   await waitForRetryAfter(page, async () => {
     await page.goto('/classes');
     await page.fill('#class-search', value);
@@ -85,6 +103,7 @@ const review = (field: 'name' | 'email'): Reach => async (page, value) => {
   const draft = { version: 1, class: SLUG, session, participants: 1, ...PLAIN, [field]: value, key: DRAFT_KEY, quote: null };
   await page.goto('/');
   await page.evaluate((text) => localStorage.setItem('kc.draft.v1', text), JSON.stringify(draft));
+  await reserve('catalog_read', PAGE_READS);
   await waitForRetryAfter(page, async () => {
     await page.goto(`/book/review?${choice(session)}`);
     await page.locator('main .review-value').first().waitFor();
