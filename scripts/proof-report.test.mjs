@@ -39,7 +39,7 @@ test('T-PROOF-018: the report checks the request counts and the corpus results w
   const outcomes = { start: 'success', flows: 'success', restart: 'success' };
   const good = {
     requests: { measured: true, per_scope: { catalog_read: 3 }, rate_limited: 0, per_test: { 'T-SEC-051': { per_scope: { catalog_read: 3 }, rate_limited: 0, duration_ms: 10 } } },
-    corpus: { measured: true, sinks: { 'details-name': { 'H-001': 'checked' }, 'review-name': { 'H-001': 'shown as text' } } },
+    corpus: { measured: true, sinks: { 'details-name': { 'H-001': 'checked' }, 'review-name': { 'H-001': 'shown as text' } }, modes: { 'details-name': 'full', 'review-name': 'sampled (13 of 54)' } },
   };
   const problems = (base) => validateReport(buildReport(base, outcomes)).filter((p) => /requests|corpus/.test(p));
   assert.deepEqual(problems(good), []);
@@ -50,8 +50,14 @@ test('T-PROOF-018: the report checks the request counts and the corpus results w
   assert.match(problems({ ...good, requests: { ...good.requests, rate_limited: 'x' } }).join(' '), /requests.*rate_limited/);
   assert.match(problems({ ...good, requests: { ...good.requests, per_test: { 'T-X': { per_scope: {}, rate_limited: 0 } } } }).join(' '), /requests.*T-X/);
   assert.match(problems({ ...good, corpus: { ...good.corpus, measured: undefined } }).join(' '), /corpus.*measured/);
-  assert.match(problems({ ...good, corpus: { measured: true, sinks: { s: { e: 'passed' } } } }).join(' '), /corpus.*s e/);
-  const failed = problems({ ...good, corpus: { measured: true, sinks: { 'details-name': { 'H-009': 'failed: window.__pwned was set' } } } });
+  assert.match(problems({ ...good, corpus: { measured: true, sinks: { s: { e: 'passed' } }, modes: { s: 'full' } } }).join(' '), /corpus.*s e/);
+  assert.match(problems({ ...good, corpus: { ...good.corpus, modes: undefined } }).join(' '), /corpus has no modes/);
+  assert.match(problems({ ...good, corpus: { ...good.corpus, modes: { 'details-name': 'full' } } }).join(' '), /corpus review-name has no mode/);
+  for (const bad of ['sampled', 'sampled (0 of 5)', 'sampled (6 of 5)', 'partial', 7]) {
+    assert.match(problems({ ...good, corpus: { ...good.corpus, modes: { ...good.corpus.modes, 'details-name': bad } } }).join(' '), /corpus details-name has no mode/, String(bad));
+  }
+  assert.match(problems({ ...good, corpus: { ...good.corpus, modes: { ...good.corpus.modes, ghost: 'full' } } }).join(' '), /mode of ghost/);
+  const failed = problems({ ...good, corpus: { measured: true, sinks: { 'details-name': { 'H-009': 'failed: window.__pwned was set' } }, modes: { 'details-name': 'full' } } });
   assert.equal(failed.length, 1);
   assert.match(failed[0], /details-name H-009.*failed/);
 });

@@ -150,6 +150,41 @@ A settings test with DEBUG off checks every row.
 | Angular component tests | each value is rendered as text, no new element, no script run |
 | Playwright on every place user text appears (details form, review, confirmation, manage lookup, `.ics` content, Django admin list in a staff session) | `window.__pwned` stays undefined, no CSP violation, the text is visible as text; a registry of text sinks makes a new sink fail the test until it is added |
 
+### 10.1 Time of the browser run (K-8.8.3, D-79)
+
+The browser run waits for the limits of [SPEC.md section 5.4](../SPEC.md) and never raises or bypasses them (D-28). The minutes of one sink are its calls of each throttle scope divided by the limit of that scope per minute; the slowest scope sets the minutes, and the sinks add up because they share one rate window. A sink whose calls for each entry use a scope with a limit of 30 per minute or less (`discount_apply`, `booking_create`, `booking_lookup`, `booking_change`, `quote`) runs the first entry of each category of its values (16 of the 75 entries for a field, 13 of 54 for a name that is stored, 3 of 3 for an e-mail that is stored) and is recorded in `proof-report.json` as `sampled (n of total)`. The others run every value. Every category runs on every sink; T-PROOF-009 asserts it from the record. The table is computed by `frontend/e2e/sink-plan.mjs` from `frontend/e2e/text-sinks.json` (`setup` and `perEntry` calls), the limits of SPEC.md 5.4 and `PAGE_READS`, and `scripts/e2e-sinks.test.mjs` fails if this text differs from it. It is an estimate from the code, not a measurement of a run.
+
+| Sink | Entries run | Calls per scope | Minutes |
+|---|---|---|---|
+| details-name | 75 (full) | catalog_read 4 | 0.07 |
+| details-email | 75 (full) | catalog_read 4 | 0.07 |
+| price-code | 16 (sampled (16 of 75)) | catalog_read 4, quote 1, discount_apply 16 | 1.60 |
+| class-search (with search-chip, search-chip-label, search-empty) | 75 (full) | catalog_read 153 | 2.55 |
+| class-max-price | 75 (full) | catalog_read 153 | 2.55 |
+| class-max-duration | 75 (full) | catalog_read 153 | 2.55 |
+| manage-reference | 75 (full) | catalog_read 3 | 0.05 |
+| manage-email | 75 (full) | catalog_read 3 | 0.05 |
+| review-name | 13 (sampled (13 of 54)) | catalog_read 27, quote 13 | 0.45 |
+| review-email | 3 (sampled (3 of 3)) | catalog_read 7, quote 3 | 0.12 |
+| confirmation-name | 13 (sampled (13 of 54)) | catalog_read 52, booking_create 13 | 1.30 |
+| confirmation-email | 3 (sampled (3 of 3)) | catalog_read 12, booking_create 3 | 0.30 |
+| manage-name | 13 (sampled (13 of 54)) | catalog_read 91, booking_create 13, booking_lookup 13 | 1.52 |
+| manage-email-shown | 3 (sampled (3 of 3)) | catalog_read 21, booking_create 3, booking_lookup 3 | 0.35 |
+| ics-content | 13 (sampled (13 of 54)) | catalog_read 52, booking_create 13 | 1.30 |
+| admin-booking-list | 13 (sampled (13 of 54)) | none | 0.00 |
+| Total of T-SEC-051 | | | 14.82 |
+
+The proof tests (`proof.e2e.ts`) count the calls of their `reserve()` lines (axe sweeps, keyboard walks, zoom, first frame, layout shift, the sample of the calendar file and the admin list). The whole job:
+
+| Part of the e2e job | Calls per scope | Minutes |
+|---|---|---|
+| Set-up and restart (assumed) | | 10.00 |
+| T-SEC-051 (table above) | | 14.82 |
+| proof.e2e.ts | catalog_read 593, booking_create 20, booking_lookup 11, booking_change 6 | 9.88 |
+| Total of the e2e job | | 34.70 |
+
+The estimate of D-76 counted `catalog_read` alone. Caution: `price-code` fills the code field but, as far as the code shows, does not open the panel or press Apply; its `discount_apply` cost in the table is the measured behaviour reported by the owner, not something this repository checked.
+
 ## 11. Third parties and browser storage (NF-SEC-19, NF-SEC-04, NF-PRIV-01)
 
 - No third-party script, font, analytics or CDN. The end-to-end test asserts every request goes to the app's own origin (F-PROOF-06). Fonts: system stack (D-06).
