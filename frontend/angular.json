@@ -19,7 +19,8 @@
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
             "assets": [{ "glob": "**/*", "input": "public" }],
-            "styles": ["src/styles.css"]
+            "styles": ["src/styles.css"],
+            "define": { "__SITE_URL__": "'https://jewkoh.github.io/studio-booking/'" }
           },
           "configurations": {
             "production": {
@@ -30,6 +31,12 @@
             },
             "demo": {
               "outputPath": "dist/demo",
+              "assets": [
+                { "glob": "**/*", "input": "public" },
+                { "glob": "**/*", "input": "public-demo" }
+              ],
+              "server": "src/main.server.ts",
+              "outputMode": "static",
               "fileReplacements": [
                 { "replace": "src/app/core/api/api.provider.ts", "with": "src/app/core/api/api.provider.demo.ts" }
               ],

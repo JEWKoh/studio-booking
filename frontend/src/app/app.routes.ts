@@ -1,22 +1,37 @@
 import { Routes } from '@angular/router';
+import { classPageResolver } from './features/classes/class-page-resolver';
+import { restoreRedirect } from './core/redirect';
+import { PageMeta } from './core/seo';
 import { ErrorPage, NotFoundPage, StaticPage, StepPage } from './pages/pages';
 
 const later = 'This page is filled in by a later part of the build.';
-const page = (path: string, heading: string, title = heading) => ({ path, component: StaticPage, title, data: { heading, body: later } });
-const step = (slug: string, n: number, heading: string) => ({ path: `book/${slug}`, component: StepPage, title: heading, data: { heading, step: n, body: later } });
+const noindex: { meta: PageMeta } = { meta: { noindex: true } };
+const page = (path: string, heading: string, title = heading) => ({ path, component: StaticPage, title, data: { heading, body: later, ...noindex } });
+const step = (slug: string, n: number, heading: string) => ({ path: `book/${slug}`, component: StepPage, title: heading, data: { heading, step: n, body: later, ...noindex } });
+const pub = (description: string): { meta: PageMeta } => ({ meta: { description } });
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', component: StaticPage, title: 'Home', data: { heading: 'Studio booking', body: 'A fictional pottery studio. No real bookings and no real payments.' } },
-  { path: 'classes', title: 'Classes', loadComponent: () => import('./features/classes/classes-page').then((m) => m.ClassesPage) },
-  page('about', 'About'),
+  {
+    path: '', pathMatch: 'full', title: 'Home', canActivate: [restoreRedirect], loadComponent: () => import('./pages/home-page').then((m) => m.HomePage),
+    data: pub('Kiln and Clay Studio is a fictional pottery studio. Browse six classes and try the demo booking flow.'),
+  },
+  {
+    path: 'classes', title: 'Classes', loadComponent: () => import('./features/classes/classes-page').then((m) => m.ClassesPage),
+    data: pub('Search the six pottery classes of the fictional Kiln and Clay Studio by name, level, price, length and day.'),
+  },
+  {
+    path: 'classes/:slug', runGuardsAndResolvers: 'always', loadComponent: () => import('./features/classes/class-details-page').then((m) => m.ClassDetailsPage),
+    resolve: { meta: classPageResolver },
+  },
+  { path: 'about', title: 'About', loadComponent: () => import('./pages/about-page').then((m) => m.AboutPage), data: pub('About Kiln and Clay Studio: a fictional pottery studio made up for a booking demo.') },
   page('manage', 'Manage a booking'),
-  page('accessibility', 'Accessibility'),
-  page('privacy', 'Privacy'),
+  { path: 'accessibility', title: 'Accessibility', loadComponent: () => import('./pages/accessibility-page').then((m) => m.AccessibilityPage), data: pub('The accessibility statement: what is checked automatically, what is not tested, and no conformance claim.') },
+  { path: 'privacy', title: 'Privacy', loadComponent: () => import('./pages/privacy-page').then((m) => m.PrivacyPage), data: pub('What this demo site keeps in your browser, that it sets no cookies of its own, and how to clear it.') },
   { path: 'book', pathMatch: 'full', redirectTo: 'book/time' },
   step('time', 1, 'Choose a time'),
   step('details', 2, 'Your details'),
   step('review', 3, 'Review'),
   step('confirmation', 4, 'Confirmation'),
-  { path: 'error', component: ErrorPage, title: 'Something went wrong' },
-  { path: '**', component: NotFoundPage, title: '404 Page not found' },
+  { path: 'error', component: ErrorPage, title: 'Something went wrong', data: noindex },
+  { path: '**', component: NotFoundPage, title: '404 Page not found', data: noindex },
 ];

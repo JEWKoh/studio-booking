@@ -6,7 +6,7 @@
   "scripts": {
     "ng": "ng",
     "build": "ng build",
-    "build:demo": "ng build --configuration demo",
+    "build:demo": "node ../scripts/gen-seo-files.mjs public-demo && ng build --configuration demo",
     "test": "ng test --no-watch",
     "test:coverage": "ng test --no-watch --coverage"
   },

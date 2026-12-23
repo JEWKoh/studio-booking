@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { openApp, resetBrowserState } from '../testing/harness';
 import { readContract } from '../testing/contract';
 import { readSrc } from '../testing/files';
@@ -31,7 +32,7 @@ describe('NF-SEO-01 metadata of the public pages', () => {
     expect(content('meta[name="description"]')!.length).toBeGreaterThan(10);
     expect(head('link[rel="canonical"]')?.getAttribute('href')).toBe(canonical(url));
     expect(el.querySelectorAll('h1').length).toBe(1);
-    expect(document.documentElement.lang).toBe('en');
+    expect(readSrc('index.html')).toMatch(/<html lang="en">/); // the page shell every route is rendered into
     expect(head('meta[name="robots"]')).toBeNull();
   });
 
@@ -72,9 +73,11 @@ describe('NF-SEO-02 social tags', () => {
     expect(readFileSync(file).subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
   });
 
-  it('T-SEO-004: SITE_URL equals the one the sitemap script uses', () => {
+  it('T-SEO-004: SITE_URL equals the one the sitemap script uses and the one angular.json defines', () => {
     const script = readFileSync(resolve(process.cwd(), '..', 'scripts', 'seo-files.mjs'), 'utf8');
     expect(/SITE_URL = '([^']+)'/.exec(script)![1]).toBe(SITE_URL);
+    const angular = JSON.parse(readFileSync(resolve(process.cwd(), 'angular.json'), 'utf8'));
+    expect(angular.projects.studio.architect.build.options.define.__SITE_URL__).toBe(`'${SITE_URL}'`);
   });
 });
 
@@ -107,9 +110,9 @@ describe('NF-SEO-05 prerendered routes and the Pages 404 fallback', () => {
 
   const script = readSrc('../public-demo/404-redirect.js');
   const target = (pathname: string, search = '', base = '/studio-booking/'): string => {
-    const module = { exports: {} as { target: (p: string, s: string, b: string) => string } };
-    new Function('module', script)(module);
-    return module.exports.target(pathname, search, base);
+    const sandbox = { module: { exports: {} as { target: (p: string, s: string, b: string) => string } } };
+    runInNewContext(script, sandbox);
+    return sandbox.module.exports.target(pathname, search, base);
   };
 
   it('T-SEO-009: a known private path goes to the app root with the validated path', () => {
@@ -127,7 +130,7 @@ describe('NF-SEO-05 prerendered routes and the Pages 404 fallback', () => {
 
   it('T-SEO-010: the 404 page is private, loads the script from the same site and holds no inline script', () => {
     const html = readSrc('../public-demo/404.html');
-    expect(html).toMatch(/<meta name="robots" content="noindex">/);
+    expect(html).toMatch(/<meta name="robots" content="noindex"\s*\/?>/);
     expect(html).toMatch(/<script src="\/studio-booking\/404-redirect\.js"><\/script>/);
     expect(html.match(/<script\b[^>]*>/g)!.every((tag) => /\bsrc="/.test(tag))).toBe(true);
   });
