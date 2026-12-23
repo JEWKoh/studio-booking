@@ -263,7 +263,7 @@ async function checkStates(page: Page, check: (name: string, url?: string) => Pr
   // loading: the classes answer is held until axe has run on the skeleton.
   let release: () => void = () => {};
   const held = new Promise<void>((resolve) => { release = resolve; });
-  await page.route('**/api/v1/classes/**', async (route) => { await held; await route.continue(); });
+  await page.route('**/api/v1/classes/**', async (route) => { await held; await route.continue().catch(() => undefined); });
   await page.goto('/classes', { waitUntil: 'commit' });
   await page.locator('.skeleton-card').first().waitFor();
   await check('loading state, skeleton');

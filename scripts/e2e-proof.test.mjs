@@ -273,6 +273,11 @@ test('T-PROOF-004: the axe sweep visits the empty, loading, error and full state
   assert.match(sweep, /sold-out|:disabled|\[disabled\]/);
 });
 
+test('T-PROOF-004: the held loading-state route ignores a request the page already cancelled', () => {
+  const sweep = E2E.slice(E2E.indexOf('async function checkStates'), E2E.indexOf("'T-PROOF-003:"));
+  assert.match(sweep, /await held; await route\.continue\(\)\.catch\(\(\) => undefined\);/);
+});
+
 test('T-PROOF-004: SWEEP_NAMES of the report script lists the same four states', async () => {
   const { SWEEP_NAMES } = await import('./proof-report.mjs');
   for (const state of ['empty', 'loading', 'error', 'full']) assert.ok(SWEEP_NAMES.some((n) => n.startsWith(state)), `state ${state}`);
