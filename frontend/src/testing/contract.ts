@@ -10,6 +10,7 @@ export interface ContractRequest {
   path: string;
   query?: Record<string, string>;
   headers?: Record<string, string>;
+  body?: unknown;
 }
 
 export interface ContractResponse {
@@ -35,10 +36,15 @@ export const ERROR_EXAMPLES = [
   'errors.method-not-allowed', 'errors.unsupported-media-type', 'errors.malformed-json', 'errors.payload-too-large',
   'errors.internal', 'errors.busy',
 ];
+/** The examples of Part 4 (F-PRICE-02, 05, 06, 07): the test of each group carries its own T-ID. */
+export const QUOTE_EXAMPLES = ['quotes.ok', 'quotes.discount', 'quotes.invalid'];
+export const APPLY_EXAMPLES = ['discounts.apply-ok', 'discounts.apply-invalid'];
+export const RATES_EXAMPLES = ['exchange-rates.list'];
+export const PRICE_CHANGED_EXAMPLES = ['quotes.price-changed'];
 export const FIXED_NOW = new Date('2027-01-04T02:00:00Z');
 
 /** Session facts depend on the day the data was made, so they are compared by type only. */
-const VOLATILE = new Set(['id', 'starts_at', 'seats_left', 'capacity', 'sold_out']);
+const VOLATILE = new Set(['id', 'starts_at', 'seats_left', 'capacity', 'sold_out', 'quoted_at']);
 
 /** Same keys and JSON types everywhere, the same values except the volatile session facts. Returns the differences. */
 export function shapeDifferences(expected: unknown, actual: unknown, path = '$'): string[] {
