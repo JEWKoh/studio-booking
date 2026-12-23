@@ -175,6 +175,14 @@ export interface NextSession {
   seats_left: number;
 }
 
+/** Exactly one of the two fields: status cancels or restores, session moves the booking to another time of the same class. */
+export interface PatchedBookingChangeRequestRequest {
+  /** cancelled cancels; confirmed restores a cancelled booking. * `cancelled` - cancelled * `confirmed` - confirmed */
+  status?: StatusEnum;
+  /** Id of another session of the same class. */
+  session?: number;
+}
+
 /** RFC 9457 problem details with the stable project code (SPEC.md 5.3, D-12). Clients branch on code only. */
 export interface PriceChangedProblem {
   type: string;
