@@ -61,6 +61,7 @@ Seats left is computed, never stored: capacity minus the sum of `participants` o
 | session | FK to Session | on_delete PROTECT |
 | version | integer | CHECK at least 1, starts at 1, raised on every change (optimistic concurrency) |
 | idempotency_key | UUID | UNIQUE |
+| request_fingerprint | text, 64 | SHA-256 of the canonical create body; the same key with another body is E_IDEMPOTENCY_CONFLICT (empty for seeded rows) |
 | created_at, updated_at | datetime (UTC) | |
 | discount | FK to DiscountCode, null | on_delete SET_NULL (the snapshot below keeps the code text) |
 | class_title, unit_price, currency, subtotal, discount_code, discount_amount, total | snapshot | write-once, see 3 |

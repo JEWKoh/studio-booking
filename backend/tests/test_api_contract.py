@@ -9,7 +9,8 @@ ENDPOINT_EXAMPLES = [
     "classes.list", "classes.list-empty", "classes.list-ordered", "classes.list-truncated", "classes.list-invalid",
     "classes.detail", "classes.detail-not-found", "health.ok", "sessions.list", "sessions.list-invalid", "sessions.list-invalid-year",
 ]
-VOLATILE = {"id", "starts_at", "seats_left", "capacity", "sold_out", "quoted_at"}  # session facts depend on the seed anchor, quoted_at on the clock
+# Session facts depend on the seed anchor, quoted_at on the clock, a booking's reference and times on the draw and the clock.
+VOLATILE = {"id", "starts_at", "seats_left", "capacity", "sold_out", "quoted_at", "reference", "created_at", "updated_at"}
 
 
 def read(name):
@@ -96,3 +97,76 @@ def test_T_PRICE_030_the_api_answers_the_price_changed_example(seeded, api):
     ClassType.objects.filter(slug="wheel-throwing-basics").update(price_per_person="90.00")
     actual = post_example(api, "quotes.price-changed")
     assert actual.json()["quote"]["total"] == read("quotes.price-changed.response.json")["body"]["quote"]["total"]
+
+
+# Bookings (K-5.2.3): the examples of contracts/bookings.create*.json against the running view. The session ids of the examples
+# are replaced by the ids of the seeded sessions, and the volatile keys are compared by type.
+def booking_sessions(now):
+    from booking.catalog import upcoming_sessions
+
+    return list(upcoming_sessions(now).filter(class_type__slug="wheel-throwing-basics").order_by("starts_at", "id"))
+
+
+def post_booking(api, name, session_id, body_changes=None):
+    request, response = read(f"{name}.request.json"), read(f"{name}.response.json")
+    body = {**request["body"], "session": session_id, **(body_changes or {})}
+    actual = api.post(request["path"], data=json.dumps(body), content_type="application/json", headers={"Idempotency-Key": request["headers"]["Idempotency-Key"]})
+    assert actual.status_code == response["status"]
+    assert actual["Content-Type"].startswith(response["headers"]["Content-Type"])
+    for header in ("Cache-Control", "ETag", "Idempotency-Replayed"):
+        if header in response["headers"]:
+            assert actual[header] == response["headers"][header]
+    same_shape(response["body"], actual.json())
+    return actual, response
+
+
+def test_T_BOOK_008_the_api_answers_the_create_example(seeded, api, now):
+    session = next(s for s in booking_sessions(now) if s.seats_left == 6)
+    actual, response = post_booking(api, "bookings.create", session.pk)
+    assert actual["Location"] == f"/api/v1/bookings/{actual.json()['reference']}/"
+    assert actual.json()["price_snapshot"] == response["body"]["price_snapshot"]
+
+
+def test_T_BOOK_013_the_api_answers_the_replay_example(seeded, api, now):
+    session = next(s for s in booking_sessions(now) if s.seats_left == 6)
+    first, _ = post_booking(api, "bookings.create", session.pk)
+    actual, _ = post_booking(api, "bookings.create-replay", session.pk)
+    assert actual.json() == first.json()
+
+
+def test_T_BOOK_013_the_api_answers_the_idempotency_conflict_example(seeded, api, now):
+    session = next(s for s in booking_sessions(now) if s.seats_left == 6)
+    post_booking(api, "bookings.create", session.pk)
+    post_booking(api, "bookings.create-idempotency-conflict", session.pk)
+
+
+def test_T_BOOK_019_the_api_answers_the_price_changed_example(seeded, api, now):
+    from booking.models import ClassType
+
+    session = next(s for s in booking_sessions(now) if s.seats_left == 6)
+    ClassType.objects.filter(slug="wheel-throwing-basics").update(price_per_person="90.00")
+    actual, response = post_booking(api, "bookings.create-price-changed", session.pk)
+    assert actual.json()["quote"]["total"] == response["body"]["quote"]["total"]
+
+
+def test_T_BOOK_024_the_api_answers_the_full_example(seeded, api, now):
+    session = next(s for s in booking_sessions(now) if s.seats_left == 0)
+    actual, _ = post_booking(api, "bookings.create-full", session.pk)
+    assert 1 <= len(actual.json()["alternatives"]) <= 3
+
+
+def test_T_BOOK_003_the_api_answers_the_invalid_example(seeded, api, now):
+    session = next(s for s in booking_sessions(now) if s.seats_left == 6)
+    actual, response = post_booking(api, "bookings.create-invalid", session.pk)
+    assert actual.json() == response["body"]
+
+
+def test_T_BOOK_006_the_api_answers_the_closed_example(seeded, api, now):
+    from datetime import timedelta
+
+    from booking.models import Session
+
+    session = next(s for s in booking_sessions(now) if s.seats_left == 6)
+    Session.objects.filter(pk=session.pk).update(starts_at=now - timedelta(hours=1))
+    actual, response = post_booking(api, "bookings.create-closed", session.pk)
+    assert actual.json() == response["body"]
