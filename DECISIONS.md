@@ -401,3 +401,9 @@ Bundle size measured here: Bootstrap 5.3.9 `bootstrap.min.css` is 232360 bytes, 
 - Demo: DemoBookingApi computes quotes in `demo-pricing.ts` with BigInt minor units (no float, no padStart, no toFixed), reads the sample codes from `contracts/seed.json` and the rates from `contracts/rates.sample.json` (generated modules `demo-seed.ts` and `demo-rates.ts`). The demo does not count code uses (no bookings before Part 5).
 - Not built here: the throttle scopes `quote` and `discount_apply` (Part 7); the `Booking.discount` use count (Part 5).
 - Why, by FRAMEWORK.md section 6: correctness over a smaller change. Lost: two scenario sentences read differently from the spec text until Part 5.
+
+### D-57 Bundle budget after Part 4 (K-4.3.2)
+- Measured in the sandbox with `node scripts/bundle-size.mjs frontend/dist/studio/browser` after `ng build`: `theme-init.js` 543 bytes, `styles-LWUIT5QB.css` 9458 bytes, `main-VHX6PRHT.js` 290250 bytes, total 300251 bytes (Part 3: 297223). The demo build total is 298047 bytes. Part 4 added the quote methods and validators to the first bundle and the price area styles; the price area itself is in the lazy `time-page` chunk (18.18 kB raw).
+- `scripts/bundle-budget.json` is raised from 297223 to the measured 300251, no margin, as D-50 asks of each Part. Not measured in GitHub Actions (no workflow has run).
+- Found while building: using `toObservable` in the price area moved about 3 kB of Angular signal code into the first bundle (main 293381 bytes); the price area now takes its requests from an RxJS `Subject` fed by `ngOnChanges` and its own handlers, as the step 1 page does, which keeps main at 290250 bytes.
+- Why, by FRAMEWORK.md section 6: correctness over a smaller change. Lost: a budget with zero headroom again.
