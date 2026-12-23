@@ -74,9 +74,9 @@ Depends on: 5.2, 5.3
 
 Checklist:
 
-- [ ] K-5.4.1 test(frontend): Review features/ scenarios and write failing tests: Step 2 details form with inline validation and error summary; Step 3 review with edit links and no-payment notice; Step 4 confirmation, .ics download, print stylesheet; .ics output rules (escaping, folding, file name); Hostile corpus in Angular component tests; Form accessibility (labels, instructions, errors linked, summary focus); Print is always light; Input types, autocomplete tokens, inputmode, no silent truncation, paste allowed
-- [ ] K-5.4.2 feat(frontend): Implement until the tests pass: Step 2 details form with inline validation and error summary; Step 3 review with edit links and no-payment notice; Step 4 confirmation, .ics download, print stylesheet; .ics output rules (escaping, folding, file name); Hostile corpus in Angular component tests; Form accessibility (labels, instructions, errors linked, summary focus); Print is always light; Input types, autocomplete tokens, inputmode, no silent truncation, paste allowed
-- [ ] K-5.4.3 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-5.4.1 test(frontend): Review features/ scenarios and write failing tests: Step 2 details form with inline validation and error summary; Step 3 review with edit links and no-payment notice; Step 4 confirmation, .ics download, print stylesheet; .ics output rules (escaping, folding, file name); Hostile corpus in Angular component tests; Form accessibility (labels, instructions, errors linked, summary focus); Print is always light; Input types, autocomplete tokens, inputmode, no silent truncation, paste allowed
+- [x] K-5.4.2 feat(frontend): Implement until the tests pass: Step 2 details form with inline validation and error summary; Step 3 review with edit links and no-payment notice; Step 4 confirmation, .ics download, print stylesheet; .ics output rules (escaping, folding, file name); Hostile corpus in Angular component tests; Form accessibility (labels, instructions, errors linked, summary focus); Print is always light; Input types, autocomplete tokens, inputmode, no silent truncation, paste allowed
+- [x] K-5.4.3 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
 
 ## Batch 5.5: Part 5 coverage report      Part 5. Services touched: platform
 
