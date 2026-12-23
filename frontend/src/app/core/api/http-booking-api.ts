@@ -5,8 +5,8 @@ import { validateClassDetail, validateClassList, validateExchangeRateList, valid
 import { ApiError, badResponse } from './api-error';
 import { BookingApi, ClassListParams, SessionListParams } from './booking-api';
 import { isSlug } from './class-query';
-import { validateAlternatives, validateBooking } from '../validation/booking-validators';
-import { AlternativeSession, ApplyCodeRequest, Booking, BookingCreateRequest, ClassDetail, ClassList, ExchangeRateList, Health, Quote, QuoteRequest, SessionList } from './generated';
+import { REFERENCE, validateAlternatives, validateBooking } from '../validation/booking-validators';
+import { AlternativeSession, ApplyCodeRequest, Booking, BookingCreateRequest, ClassDetail, ClassList, ExchangeRateList, Health, PatchedBookingChangeRequestRequest, Quote, QuoteRequest, SessionList } from './generated';
 
 export const API_BASE = new InjectionToken<string>('API_BASE');
 
@@ -49,8 +49,40 @@ export class HttpBookingApi extends BookingApi {
     );
   }
 
+  lookupBooking(reference: string, email: string): Observable<Booking> {
+    return this.manage(reference, email, (url, headers) => this.http.get<unknown>(url, { headers }));
+  }
+
+  cancelBooking(reference: string, email: string, version: number): Observable<Booking> {
+    return this.change(reference, email, version, { status: 'cancelled' });
+  }
+
+  restoreBooking(reference: string, email: string, version: number): Observable<Booking> {
+    return this.change(reference, email, version, { status: 'confirmed' });
+  }
+
+  changeSession(reference: string, email: string, version: number, session: number): Observable<Booking> {
+    return this.change(reference, email, version, { session });
+  }
+
   health(): Observable<Health> {
     return this.get('/health/', validateHealth);
+  }
+
+  private change(reference: string, email: string, version: number, body: PatchedBookingChangeRequestRequest): Observable<Booking> {
+    return this.manage(reference, email, (url, headers) => this.http.patch<unknown>(url, body, { headers: { ...headers, 'If-Match': `"${version}"` } }));
+  }
+
+  /**
+   * A reference is checked against its pattern before it goes into a URL (NF-SEC-12). The e-mail travels in a header, not in the URL (D-13).
+   * An e-mail that a header can not carry (outside Latin-1) can not match a booking, so it is the same E_NOT_FOUND and nothing is sent.
+   */
+  private manage(reference: string, email: string, send: (url: string, headers: Record<string, string>) => Observable<unknown>): Observable<Booking> {
+    if (!REFERENCE.test(reference) || /[\u0100-\uffff]/.test(email)) return defer(() => throwError(() => new ApiError('E_NOT_FOUND', 404, 'We could not find that.')));
+    return send(`${this.base}/bookings/${reference}/`, { 'X-Booking-Email': email }).pipe(
+      map(validateBooking),
+      catchError((error: unknown) => throwError(() => toApiError(error))),
+    );
   }
 
   private get<T>(path: string, validate: (body: unknown) => T, params: ClassListParams = {}): Observable<T> {

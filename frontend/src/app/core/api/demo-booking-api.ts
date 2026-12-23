@@ -1,10 +1,10 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { Observable, defer } from 'rxjs';
 import { STORAGE_KEYS } from '../storage';
-import { DemoStore, DemoStoreBooking, validateDemoStore } from '../validation/booking-validators';
+import { DemoStore, DemoStoreBooking, REFERENCE, validateDemoStore } from '../validation/booking-validators';
 import { SeedClass, SeedCode, validateExchangeRateList, validateSeed, validateSeedCodes } from '../validation/validators';
 import { ApiError } from './api-error';
-import { BookingInput, parseBookingRequest } from './booking-request';
+import { BookingInput, parseBookingRequest, parseProofEmail } from './booking-request';
 import { BookingApi, ClassListParams, SessionListParams } from './booking-api';
 import { DEMO_RATES } from './demo-rates';
 import { STUDIO_CURRENCY, breakdown, convert, convertedText, parseUnits, sgdText } from './demo-pricing';
@@ -110,6 +110,22 @@ export class DemoBookingApi extends BookingApi {
 
   createBooking(request: BookingCreateRequest, idempotencyKey: string): Observable<Booking> {
     return defer(async () => this.makeBooking(request, idempotencyKey));
+  }
+
+  lookupBooking(reference: string, email: string): Observable<Booking> {
+    return defer(async () => this.find(reference, parseProofEmail(email)).booking);
+  }
+
+  cancelBooking(reference: string, email: string, version: number): Observable<Booking> {
+    return defer(async () => this.manage(reference, email, version, { status: 'cancelled' }));
+  }
+
+  restoreBooking(reference: string, email: string, version: number): Observable<Booking> {
+    return defer(async () => this.manage(reference, email, version, { status: 'confirmed' }));
+  }
+
+  changeSession(reference: string, email: string, version: number, session: number): Observable<Booking> {
+    return defer(async () => this.manage(reference, email, version, { session }));
   }
 
   health(): Observable<Health> {
@@ -244,6 +260,52 @@ export class DemoBookingApi extends BookingApi {
     const row: DemoStoreBooking = { session: session.id, participants: input.participants, status: 'confirmed', key: input.key, fingerprint: input.fingerprint, discount_code: quote.discount_code, booking };
     this.writeStore({ version: 1, bookings: [...store.bookings, row] });
     return booking;
+  }
+
+  /** Steps 4 and 8 of SPEC.md 5.3: a malformed or unknown reference and a wrong e-mail all fail the same way. */
+  private find(reference: string, email: string): { store: DemoStore; index: number; booking: Booking } {
+    const store = this.readStore();
+    const index = REFERENCE.test(reference) ? store.bookings.findIndex((b) => b.booking?.reference === reference) : -1;
+    const booking = index < 0 ? undefined : store.bookings[index].booking;
+    if (!booking || booking.email.toLowerCase() !== email.toLowerCase()) throw notFound();
+    return { store, index, booking };
+  }
+
+  /** Steps 7 to 14 of SPEC.md 5.3 for a change: the same order as the server; a refused change leaves kc.demo.v1 as it was. */
+  private manage(reference: string, email: string, version: number, action: { status: 'cancelled' | 'confirmed' } | { session: number }): Booking {
+    const { store, index, booking } = this.find(reference, parseProofEmail(email));
+    if (booking.version !== version) throw new ApiError('E_VERSION_CONFLICT', 412, 'This booking changed. Please load the latest and try again.');
+    const { classes, sessions } = this.world();
+    let target: DemoSession | null = null;
+    if ('session' in action) {
+      target = sessions.find((s) => s.id === action.session) ?? null;
+      if (!target) throw notFound();
+      if (classes[target.classIndex].slug !== booking.session.class_slug || target.id === booking.session.id) {
+        throw new ApiError('E_VALIDATION', 400, 'Some details need fixing.', [{ field: 'session', code: 'invalid_session', message: 'Choose another time of the same class.' }]);
+      }
+    }
+    const restore = 'status' in action && action.status === 'confirmed';
+    if (booking.status !== (restore ? 'cancelled' : 'confirmed')) throw new ApiError('E_STATE_CONFLICT', 409, 'This booking can not do that in its current state.');
+    const current = sessions.find((s) => s.id === booking.session.id);
+    if (!current || Date.parse(booking.session.starts_at) <= this.now || (target && target.startsAt <= this.now)) {
+      throw new ApiError('E_SESSION_CLOSED', 409, 'That session has already started.');
+    }
+    const seatSession = target ?? current;
+    if ((restore || target) && seatsLeft(seatSession) < booking.participants) {
+      throw new ApiError('E_SESSION_FULL', 409, 'That time is full. Here are the nearest times with room.', [], null, null, this.alternatives(seatSession, classes, sessions, booking.participants));
+    }
+    const row = store.bookings[index];
+    const seed = this.options.seed ?? DEMO_SEED;
+    const code = restore && row.discount_code ? validateSeedCodes(seed).find((c) => c.code === row.discount_code) : undefined;
+    if (code && this.usesOf(code.code) >= code.max_total_uses) throw new ApiError('E_DISCOUNT_INVALID', 400, 'This code can not be used.');
+
+    const changed: Booking = { ...booking, version: booking.version + 1, updated_at: instant(this.now) };
+    if (target) changed.session = { id: target.id, starts_at: instant(target.startsAt), class_slug: booking.session.class_slug, class_title: booking.session.class_title };
+    else changed.status = restore ? 'confirmed' : 'cancelled';
+    const bookings = store.bookings.slice();
+    bookings[index] = { ...row, status: changed.status, session: changed.session.id, booking: changed };
+    this.writeStore({ version: 1, bookings });
+    return changed;
   }
 
   private bookingOf(input: BookingInput, reference: string, session: DemoSession, c: SeedClass, quote: Quote): Booking {

@@ -2,7 +2,7 @@ import { AlternativeSession, Booking, Quote } from '../api/generated';
 import { CODE, CONVERTED, CURRENCY_CODES, INSTANT, QUOTE_MONEY, RATE, SLUG, fail, flag, list, matching, obj, oneOf, text, validateQuote, whole } from './validators';
 
 // Validators of the booking flow (F-BOOK-01, F-BOOK-07): the create answer, the alternatives, kc.demo.v1 and kc.draft.v1.
-const REFERENCE = /^KC-[ABCDEFGHJKMNPQRSTVWXYZ23456789]{8}$/;
+export const REFERENCE = /^KC-[ABCDEFGHJKMNPQRSTVWXYZ23456789]{8}$/;
 const KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 

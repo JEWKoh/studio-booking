@@ -27,5 +27,16 @@ export abstract class BookingApi {
    * E_SESSION_FULL with `error.alternatives` (F-BOOK-04).
    */
   abstract createBooking(request: BookingCreateRequest, idempotencyKey: string): Observable<Booking>;
+  /**
+   * Reads a booking by its reference and e-mail (F-MAN-01). A wrong e-mail, an unknown reference and a malformed reference fail with the same
+   * E_NOT_FOUND; the e-mail is never in the URL. `version` of the calls below is the `version` of the booking the visitor was shown.
+   */
+  abstract lookupBooking(reference: string, email: string): Observable<Booking>;
+  /** Cancels as a status change; the row stays and the discount use is given back (F-MAN-02). */
+  abstract cancelBooking(reference: string, email: string, version: number): Observable<Booking>;
+  /** Restores a cancelled booking while its session has room (F-MAN-03): E_SESSION_FULL with `error.alternatives`, E_DISCOUNT_INVALID when the code is used up. */
+  abstract restoreBooking(reference: string, email: string, version: number): Observable<Booking>;
+  /** Moves a booking to another session of the same class, keeping its frozen price (F-MAN-04). A stale version is E_VERSION_CONFLICT. */
+  abstract changeSession(reference: string, email: string, version: number, session: number): Observable<Booking>;
   abstract health(): Observable<Health>;
 }

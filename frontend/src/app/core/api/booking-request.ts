@@ -115,3 +115,15 @@ export function parseBookingRequest(value: unknown, key: string): BookingInput {
   });
   return input;
 }
+
+/**
+ * Step 3 of SPEC.md 5.3 for GET and PATCH of a booking: the X-Booking-Email header is present and follows the e-mail rule of SPEC.md 5.5,
+ * the same as backend/booking/bookings.py clean_proof_email. A failure names the header, never the value.
+ */
+export function parseProofEmail(value: unknown): string {
+  const clean = cleanText(value, 1, 254);
+  if ('code' in clean || !isEmail(clean.text)) {
+    throw invalid([{ field: 'X-Booking-Email', code: typeof value === 'string' && value !== '' ? 'invalid_email' : 'required', message: 'Enter an e-mail like name@example.com.' }]);
+  }
+  return clean.text;
+}
