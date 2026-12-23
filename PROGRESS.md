@@ -1,5 +1,5 @@
 Last completed Part: 3 (scheduling: GET /api/v1/sessions/ with seats left, filters and pages, contracts, BookingApi.listSessions HTTP and Demo, step 1 Choose a time at /book/time, Intl formats). Batches 3.1 to 3.4 done (K-3.1.1 to K-3.4.2); review round K-3.4.3 (D-53).
-Branch: part-3-scheduling. Pull request: to be opened by the orchestrator; the next session fills in the number. Title and description: pr-title.txt and pr-body.txt next to the repository.
+Branch: part-3-scheduling. Pull request 6. Title and description: pr-title.txt and pr-body.txt next to the repository.
 Next step: Part 4 (pricing: quote API, discount codes, exchange rates, currency selector), batch 4.1 senior review of Part 3.
 Open problems:
 - Senior review of Part 2 (batch 3.1): note in .kiro/specs/part-3-scheduling/review-part-2.md. Required fixed (K-3.1.3). Open Optional: Retry-After read as seconds only (http-booking-api.ts:46). Open Nit: database_is_reachable return value unused (api.py:30); previous link past the last page not in docs/API.md (api.py:74). The seats_left clamp now lives in upcoming_sessions only.
