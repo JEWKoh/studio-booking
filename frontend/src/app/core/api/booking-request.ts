@@ -28,10 +28,10 @@ export interface BookingInput {
 
 const invalid = (errors: FieldError[]) => new ApiError('E_VALIDATION', 400, 'Some details need fixing.', errors);
 
-type Cleaned = { text: string } | { code: string };
+export type Cleaned = { text: string } | { code: string };
 
 /** A general text field: a string without control, hidden direction or zero-width characters, NFC, trimmed, within the caps. */
-function cleanText(value: unknown, min: number, max: number): Cleaned {
+export function cleanText(value: unknown, min: number, max: number): Cleaned {
   if (typeof value !== 'string') return { code: 'not_a_string' };
   if (CONTROL.test(value)) return { code: 'control_character' };
   if (FORBIDDEN_FORMAT.test(value)) return { code: 'forbidden_character' };
@@ -49,7 +49,7 @@ const TEXT_MESSAGES: Record<string, string> = {
 };
 
 /** One @, a local part, a domain with a dot, no spaces (SPEC.md 5.5). */
-function isEmail(text: string): boolean {
+export function isEmail(text: string): boolean {
   const at = text.indexOf('@');
   const domain = text.slice(at + 1);
   return at > 0 && !domain.includes('@') && domain.includes('.') && domain.replace(/^\.+|\.+$/g, '') !== '' && !/\s/.test(text);

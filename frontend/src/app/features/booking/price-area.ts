@@ -4,9 +4,10 @@ import { ApiError } from '../../core/api/api-error';
 import { BookingApi } from '../../core/api/booking-api';
 import { Quote, QuoteRequest } from '../../core/api/generated';
 import { CURRENCIES, CurrencyService } from '../../core/currency.service';
-import { formatAmount, formatDateOnly, priceText } from '../../core/format';
+import { priceText } from '../../core/format';
 import { LiveRegionService } from '../../core/live-region.service';
 import { Status } from '../../ui/status';
+import { QuoteTable } from './quote-table';
 
 type View = { kind: 'loading' } | { kind: 'ready'; quote: Quote } | { kind: 'error'; message: string };
 
@@ -19,7 +20,7 @@ const CODE_MAX = 32; // the pattern of SPEC.md 5.5 allows at most 32 characters;
  */
 @Component({
   selector: 'app-price-area',
-  imports: [Status],
+  imports: [QuoteTable, Status],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<section class="price-area" aria-labelledby="price-heading" [attr.aria-busy]="view().kind === 'loading' ? 'true' : 'false'">
     <h2 id="price-heading">Price</h2>
@@ -44,35 +45,7 @@ const CODE_MAX = 32; // the pattern of SPEC.md 5.5 allows at most 32 characters;
         </div>
       }
       @default {
-        @if (quote(); as q) {
-          <table class="price-table">
-            <caption>Price breakdown</caption>
-            <thead>
-              <tr>
-                <th scope="col">Price per person (SGD)</th>
-                <th scope="col">People</th>
-                <th scope="col">Subtotal (SGD)</th>
-                <th scope="col">Discount (SGD)</th>
-                <th scope="col">Total (SGD)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>{{ amount(q.unit_price) }}</td>
-                <td>{{ q.participants }}</td>
-                <td>{{ amount(q.subtotal) }}</td>
-                <td>{{ discount(q) }}</td>
-                <td>{{ amount(q.total) }}</td>
-              </tr>
-            </tbody>
-          </table>
-          @if (q.display; as d) {
-            <p class="price-estimate">
-              Estimate: {{ money(d.converted_total, d.currency) }} at {{ d.rate }} {{ d.currency }} for 1 SGD on {{ day(d.rate_as_of) }}.
-              Estimate{{ d.is_sample ? ', SAMPLE RATES' : '' }}. The studio charges SGD.
-            </p>
-          }
-        }
+        <app-quote-table [quote]="quote()" />
       }
     }
 
@@ -200,11 +173,6 @@ export class PriceArea implements OnChanges {
     this.message.set(message);
     this.live.announce(message);
   }
-
-  protected amount = (value: string): string => formatAmount(value, 'SGD');
-  protected money = (value: string, currency: string): string => priceText(currency, value);
-  protected day = formatDateOnly;
-  protected discount = (q: Quote): string => (q.discount_amount === '0.00' ? this.amount(q.discount_amount) : `-${this.amount(q.discount_amount)}`);
 
   protected pickCurrency(value: string): void {
     this.currency.set(value);

@@ -176,7 +176,7 @@ describe('NF-SEC-17 the corpus in the details form', () => {
     const typed = name.value;
     byText<HTMLButtonElement>(el, 'button', 'Review booking').click();
     await settle();
-    expect(el.querySelector('script, img, svg, iframe')).toBeNull();
+    expect(el.querySelector('script, img, iframe, object, embed, svg:not(.status-icon)')).toBeNull();
     expect((window as unknown as Record<string, unknown>)['__pwned']).toBeUndefined();
     if (typed === entry.value && entry.expect.name === 'E_VALIDATION') {
       expect(router.url).toContain('/book/details');
@@ -195,7 +195,7 @@ describe('NF-SEC-17 the corpus in the details form', () => {
     const typed = email.value;
     byText<HTMLButtonElement>(el, 'button', 'Review booking').click();
     await settle();
-    expect(el.querySelector('script, img, svg, iframe')).toBeNull();
+    expect(el.querySelector('script, img, iframe, object, embed, svg:not(.status-icon)')).toBeNull();
     if (typed === entry.value) expect(router.url.includes('/book/review')).toBe(entry.expect.email !== 'E_VALIDATION');
   });
 });

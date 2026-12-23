@@ -1,5 +1,5 @@
 import { Injector, inject, runInInjectionContext } from '@angular/core';
-import { CanActivateFn, Routes } from '@angular/router';
+import { CanActivateFn, Route, Routes } from '@angular/router';
 import { classPageResolver } from './features/classes/class-page-resolver';
 import { restoreRedirect } from './core/redirect';
 import { PageMeta } from './core/seo';
@@ -12,7 +12,7 @@ const bookingStep = (n: 2 | 3 | 4): CanActivateFn => (route) => {
 const later = 'This page is filled in by a later part of the build.';
 const noindex: { meta: PageMeta } = { meta: { noindex: true } };
 const page = (path: string, heading: string, title = heading) => ({ path, loadComponent: () => import('./pages/pages').then((m) => m.StaticPage), title, data: { heading, body: later, ...noindex } });
-const step = (slug: string, n: 2 | 3 | 4, heading: string) => ({ path: `book/${slug}`, canActivate: [bookingStep(n)], runGuardsAndResolvers: 'always' as const, loadComponent: () => import('./pages/pages').then((m) => m.StepPage), title: heading, data: { heading, step: n, body: later, ...noindex } });
+const step = (slug: string, n: 2 | 3 | 4, title: string, loadComponent: Route['loadComponent']): Route => ({ path: `book/${slug}`, canActivate: [bookingStep(n)], runGuardsAndResolvers: 'always', loadComponent, title, data: noindex });
 const pub = (description: string): { meta: PageMeta } => ({ meta: { description } });
 
 export const routes: Routes = [
@@ -34,9 +34,9 @@ export const routes: Routes = [
   { path: 'privacy', title: 'Privacy', loadComponent: () => import('./pages/privacy-page').then((m) => m.PrivacyPage), data: pub('What this demo site keeps in your browser, that it sets no cookies of its own, and how to clear it.') },
   { path: 'book', pathMatch: 'full', redirectTo: 'book/time' },
   { path: 'book/time', loadComponent: () => import('./features/booking/time-page').then((m) => m.TimePage), title: 'Choose a time', data: noindex },
-  step('details', 2, 'Your details'),
-  step('review', 3, 'Review'),
-  step('confirmation', 4, 'Confirmation'),
+  step('details', 2, 'Your details', () => import('./features/booking/details-page').then((m) => m.DetailsPage)),
+  step('review', 3, 'Review', () => import('./features/booking/review-page').then((m) => m.ReviewPage)),
+  step('confirmation', 4, 'Confirmation', () => import('./features/booking/confirmation-page').then((m) => m.ConfirmationPage)),
   { path: 'error', loadComponent: () => import('./error-page').then((m) => m.ErrorPage), title: 'Something went wrong', data: noindex },
   { path: '**', loadComponent: () => import('./pages/pages').then((m) => m.NotFoundPage), title: '404 Page not found', data: noindex },
 ];

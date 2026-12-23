@@ -126,7 +126,7 @@ describe('NF-DM-08 print is always light', () => {
   it('T-DM-017: the print rules use the light token values whatever the theme', () => {
     const tokens = readSrc('styles', 'tokens.css').replace(/\/\*[\s\S]*?\*\//g, '');
     const lightBlock = /:root,\s*\[data-theme="light"\]\s*\{([^}]*)\}/.exec(tokens)![1];
-    const light = Array.from(lightBlock.matchAll(/(--c-[a-z-]+):\s*(#[0-9A-Fa-f]{6})/g)).map((m) => [m[1], m[2]]);
+    const light = Array.from(lightBlock.matchAll(/(--c-[a-z0-9-]+):\s*(#[0-9A-Fa-f]{6})/g)).map((m) => [m[1], m[2]]);
     expect(light.length).toBeGreaterThanOrEqual(14);
     const print = mediaBlocks(tokens, /print/);
     expect(print).not.toBe('');
@@ -146,7 +146,7 @@ describe('NF-SEC-17 the corpus in the confirmation', () => {
     const main = el.querySelector('main')!;
     const shown = Array.from(main.querySelectorAll('.review-value')).map((e) => e.textContent);
     expect(shown).toContain(value);
-    expect(main.querySelector('script, img, svg, iframe, object, embed')).toBeNull();
+    expect(main.querySelector('script, img, iframe, object, embed, svg:not(.status-icon)')).toBeNull();
     expect(main.querySelectorAll('[onerror], [onload], [onmouseover], [onclick]').length).toBe(0);
     expect((window as unknown as Record<string, unknown>)['__pwned']).toBeUndefined();
   });

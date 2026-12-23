@@ -59,6 +59,29 @@
   }
 }
 
+/* Print is always light (NF-DM-08): the light values again, whatever the theme. The selectors are as specific as the "System" block above and
+   come after it, so they win. */
+@media print {
+  :root:not([data-print]),
+  [data-theme="dark"]:not([data-print]) {
+    color-scheme: light;
+    --c-bg: #FBF7F2;
+    --c-surface: #FFFFFF;
+    --c-surface-2: #F3EBE1;
+    --c-text: #2A211B;
+    --c-text-muted: #5E5147;
+    --c-border: #7D6E61;
+    --c-accent: #A8472A;
+    --c-on-accent: #FFFFFF;
+    --c-link: #8C3A20;
+    --c-focus: #0F5C63;
+    --c-success: #1E6B3A;
+    --c-error: #B3261E;
+    --c-warning: #7A4F00;
+    --c-info: #1F4E79;
+  }
+}
+
 :root {
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;

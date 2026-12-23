@@ -130,7 +130,7 @@ describe('F-BOOK-09 step 3 review', () => {
     await settle();
     const link = byText<HTMLAnchorElement>(el, 'a', formatSession('2027-01-12T02:00:00Z') + ', 3 seats left');
     expect(link.getAttribute('href')).toContain('session=77');
-    expect(text(el.querySelector('[role="alert"]'))).toContain('full');
+    expect(text(el.querySelector('.problem-box'))).toContain('full');
   });
 
   it('T-BOOK-047: a code that can not be used is said once and the visitor can go back', async () => {
@@ -139,7 +139,7 @@ describe('F-BOOK-09 step 3 review', () => {
     vi.spyOn(api, 'createBooking').mockReturnValueOnce(throwError(() => new ApiError('E_DISCOUNT_INVALID', 400, 'This code can not be used.')));
     byText<HTMLButtonElement>(el, 'button', 'Confirm booking').click();
     await settle();
-    expect(text(el.querySelector('[role="alert"]'))).toContain('This code can not be used.');
+    expect(text(el.querySelector('.problem-box'))).toContain('This code can not be used.');
   });
 });
 
@@ -180,7 +180,7 @@ describe('NF-SEC-17 the corpus in the review', () => {
 
   const asText = (el: HTMLElement, value: string) => {
     const main = el.querySelector('main')!;
-    expect(main.querySelector('script, img, svg, iframe, object, embed')).toBeNull();
+    expect(main.querySelector('script, img, iframe, object, embed, svg:not(.status-icon)')).toBeNull();
     expect(main.querySelectorAll('[onerror], [onload], [onmouseover], [onclick]').length).toBe(0);
     expect((window as unknown as Record<string, unknown>)['__pwned']).toBeUndefined();
     return Array.from(main.querySelectorAll('.review-value')).map((e) => e.textContent).includes(value);
