@@ -1,6 +1,6 @@
 # SEO
 
-Status: planning stage. Nothing is built yet and no score has been measured. Sources: Google Search Central (S-09), the Angular guides on server-side rendering and prerendering (S-04), the GitHub Pages documentation (S-10), all read 2026-12-22 (see [DECISIONS.md](../DECISIONS.md) D-25). Routes and the public or private split are [SPEC.md](../SPEC.md) section 5.11. Requirements: NF-SEO-01 to NF-SEO-07 (Parts 2 and 8).
+Status: built in Part 2 batch 2.4 (prerendered demo build, metadata, sitemap, robots.txt, 404 fallback, `check-seo`); the Pages deployment is batch 2.5 and no score has been measured. Sources: Google Search Central (S-09), the Angular guides on server-side rendering and prerendering (S-04), the GitHub Pages documentation (S-10), all read 2026-12-22 (see [DECISIONS.md](../DECISIONS.md) D-25). Routes and the public or private split are [SPEC.md](../SPEC.md) section 5.11. Requirements: NF-SEO-01 to NF-SEO-07 (Parts 2 and 8).
 
 ## 1. Scope, honestly
 
@@ -40,13 +40,13 @@ GitHub Pages answers an unknown path with its own 404, and a custom `404.html` a
 
 ## 6. Canonical URL and base
 
-For a project site the Pages pattern is `https://<owner>.github.io/<repository>/` (S-10), so the base is `https://jewkoh.github.io/studio-booking/` (host names are case-insensitive, the owner name is lower-cased). The canonical URLs are written only after batch 2.5 confirms the deployment URL from the `deploy-pages` output. Until then no absolute URL is written into a page.
+For a project site the Pages pattern is `https://<owner>.github.io/<repository>/` (S-10), so the base is `https://jewkoh.github.io/studio-booking/` (host names are case-insensitive, the owner name is lower-cased). The canonical URLs use this base from batch 2.4 on (D-49); batch 2.5 confirms it against the `deploy-pages` output. The address is given to the app by the `define` option of `angular.json` and to `scripts/seo-files.mjs`, and a test fails if the two differ.
 
 ## 7. Per public page (NF-SEO-01, NF-SEO-02)
 
 | Item | Rule |
 |---|---|
-| Title | unique, set from route data with Angular's `Title` service, form `<Page>: <short fact> | Kiln and Clay Studio (demo)` |
+| Title | unique, set from route data with Angular's `Title` service, form `<Page> | Studio booking` (the class name on a details page) |
 | Description | one meta description per page, plain text, written for the page |
 | Canonical | absolute URL; `/classes` without query parameters |
 | Headings | exactly one `h1`; ordered outline |
@@ -78,4 +78,4 @@ Lighthouse runs in GitHub Actions only if it can run for free there without a ne
 
 ## 12. What this file does not claim
 
-No ranking, no traffic, no score. The prerendered pages have not been built. The 404 behaviour for a project site is not verified.
+No ranking, no traffic, no score. The prerendered pages are built and checked by `check-seo` in the sandbox. The 404 behaviour for a project site is not verified.
