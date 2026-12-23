@@ -49,7 +49,7 @@ describe('response validators', () => {
     ['tags that are not text', (b: ListBody) => (b.results[0]['tags'] = [1])],
     ['an instant without Z', (b: ListBody) => ((b.results[0]['next_session'] as Body)['starts_at'] = '2027-01-05T10:00:00+08:00')],
     ['a count as text', (b: ListBody) => (b['count'] = '1')],
-    ['results that are not a list', (b: ListBody) => (b['results'] = {})],
+    ['results that are not a list', (b: ListBody) => (b['results'] = {} as never)],
     ['a next link that is a number', (b: ListBody) => (b['next'] = 3)],
     ['no applied block', (b: ListBody) => delete b['applied']],
   ])('T-SEC-013: %s is E_BAD_RESPONSE', (_name, mutate) => {
@@ -62,7 +62,7 @@ describe('response validators', () => {
     ['a session without seats_left', (b: DetailBody) => delete b.sessions[0]['seats_left']],
     ['sold_out as text', (b: DetailBody) => (b.sessions[0]['sold_out'] = 'no')],
     ['min_age as text', (b: DetailBody) => (b['min_age'] = '16')],
-    ['no sessions list', (b: DetailBody) => delete b['sessions']],
+    ['no sessions list', (b: DetailBody) => delete (b as Body)['sessions']],
   ])('T-SEC-013: a class detail with %s is E_BAD_RESPONSE', (_name, mutate) => {
     const body = detailBody();
     mutate(body);

@@ -56,7 +56,7 @@ describe('F-API-02 shared contract', () => {
       const sent = http.expectOne((r) => r.url === request.path);
       expect(sent.request.method).toBe('GET');
       expect(Object.fromEntries(sent.request.params.keys().map((k) => [k, sent.request.params.get(k)]))).toEqual(request.query ?? {});
-      sent.flush(response.body, { status: response.status, statusText: 'x', headers: response.headers });
+      sent.flush(response.body as never, { status: response.status, statusText: 'x', headers: response.headers });
       if (response.status < 300) {
         expect(await result).toEqual(response.body);
       } else {
@@ -90,7 +90,7 @@ describe('F-API-02 shared contract', () => {
     const { response } = readExample(name);
     const { api, http } = httpApi();
     const result = failureOf(firstValueFrom(api.health()));
-    http.expectOne('/api/v1/health/').flush(response.body, { status: response.status, statusText: 'x', headers: response.headers });
+    http.expectOne('/api/v1/health/').flush(response.body as never, { status: response.status, statusText: 'x', headers: response.headers });
     const error = await result;
     expect(error.code).toBe((response.body as { code: string }).code);
     expect(error.status).toBe(response.status);

@@ -1,0 +1,197 @@
+import { Injectable, InjectionToken, inject } from '@angular/core';
+import { Observable, defer } from 'rxjs';
+import { STORAGE_KEYS } from '../storage';
+import { DemoStore, SeedClass, validateDemoStore, validateSeed } from '../validation/validators';
+import { ApiError } from './api-error';
+import { BookingApi, ClassListParams } from './booking-api';
+import { ClassQuery, appliedFilters, isSlug, pageLink, parseClassQuery } from './class-query';
+import { DEMO_SEED } from './demo-seed';
+import { ClassDetail, ClassList, ClassListItem, Health, NextSession, UpcomingSession } from './generated';
+
+/** Options for tests and for the demo build; every one has a default. */
+export interface DemoOptions {
+  now?: () => Date;
+  storage?: Pick<Storage, 'getItem' | 'removeItem'> | null;
+  seed?: unknown;
+}
+export const DEMO_OPTIONS = new InjectionToken<DemoOptions>('DEMO_OPTIONS');
+
+// The same weekly schedule as `manage.py seed` (SPEC.md 5.7): 14 days from today in the studio zone, closed on Mondays,
+// start times 10:00, 14:00 or 18:30 studio time. The studio zone is UTC+8 all year.
+const STUDIO_OFFSET_MS = 8 * 3_600_000;
+const DAY_MS = 86_400_000;
+const SLOTS = [[10, 0], [14, 0], [18, 30]] as const;
+const DAYS_AHEAD = 14;
+const ORDINAL_OF_UNIX_EPOCH = 719_163; // Python's date.toordinal() of 1970-01-01, so slots match the seed command
+
+interface DemoSession {
+  id: number;
+  classIndex: number;
+  startsAt: number;
+  capacity: number;
+  taken: number;
+}
+
+function generateSessions(classes: readonly SeedClass[], today: number): DemoSession[] {
+  const sessions: DemoSession[] = [];
+  for (let offset = 0; offset < DAYS_AHEAD; offset++) {
+    const day = today + offset * DAY_MS; // midnight of the studio day, as UTC milliseconds
+    if (new Date(day).getUTCDay() === 1) continue;
+    const ordinal = Math.floor(day / DAY_MS) + ORDINAL_OF_UNIX_EPOCH;
+    classes.forEach((c, classIndex) => {
+      const [hours, minutes] = SLOTS[(classIndex + ordinal) % SLOTS.length];
+      sessions.push({ id: sessions.length + 1, classIndex, startsAt: day + (hours * 60 + minutes) * 60_000 - STUDIO_OFFSET_MS, capacity: c.seats_per_session, taken: 0 });
+    });
+  }
+  // As in the seed command: the first session of the first class is sold out, the second has one seat left.
+  const first = sessions.filter((s) => s.classIndex === 0);
+  if (first.length >= 2) {
+    first[0].taken = first[0].capacity;
+    first[1].taken = first[1].capacity - 1;
+  }
+  return sessions;
+}
+
+const instant = (ms: number): string => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+const notFound = () => new ApiError('E_NOT_FOUND', 404, 'We could not find that.');
+
+/** BookingApi in the browser alone (the Pages demo build): data from contracts/seed.json, bookings in kc.demo.v1. */
+@Injectable()
+export class DemoBookingApi extends BookingApi {
+  private readonly options = inject(DEMO_OPTIONS, { optional: true }) ?? {};
+
+  listClasses(params: ClassListParams = {}): Observable<ClassList> {
+    return defer(async () => this.classList(params));
+  }
+
+  getClass(slug: string): Observable<ClassDetail> {
+    return defer(async () => this.classDetail(slug));
+  }
+
+  health(): Observable<Health> {
+    return defer(async () => ({ status: 'ok', database: 'ok' }));
+  }
+
+  private get now(): number {
+    return (this.options.now ?? (() => new Date()))().getTime();
+  }
+
+  private data(): { classes: readonly SeedClass[]; sessions: DemoSession[] } {
+    const classes = validateSeed(this.options.seed ?? DEMO_SEED);
+    const today = Math.floor((this.now + STUDIO_OFFSET_MS) / DAY_MS) * DAY_MS;
+    const sessions = generateSessions(classes, today);
+    const taken = new Map<number, number>();
+    for (const b of this.readStore().bookings) if (b.status === 'confirmed') taken.set(b.session, (taken.get(b.session) ?? 0) + b.participants);
+    for (const s of sessions) s.taken += taken.get(s.id) ?? 0;
+    return { classes, sessions: sessions.filter((s) => s.startsAt > this.now) };
+  }
+
+  /** kc.demo.v1 is validated like a response; a value of the wrong shape is discarded (NF-SEC-04). */
+  private readStore(): DemoStore {
+    const empty: DemoStore = { version: 1, bookings: [] };
+    const storage = this.options.storage === undefined ? safeLocalStorage() : this.options.storage;
+    try {
+      const raw = storage?.getItem(STORAGE_KEYS.demo);
+      return raw == null ? empty : validateDemoStore(JSON.parse(raw));
+    } catch {
+      try {
+        storage?.removeItem(STORAGE_KEYS.demo);
+      } catch {
+        /* storage is not available; nothing to remove */
+      }
+      return empty;
+    }
+  }
+
+  private classList(params: ClassListParams): ClassList {
+    const query = parseClassQuery(params);
+    const { classes, sessions } = this.data();
+    const withRoom = (index: number) => sessions.filter((s) => s.classIndex === index && s.capacity - s.taken > 0);
+    const rows = classes.map((c, index) => ({ c, index, next: withRoom(index)[0] ?? null })).filter((r) => matches(r.c, r.index, query, sessions));
+    rows.sort(compareBy(query.ordering));
+    const start = (query.page - 1) * query.pageSize;
+    const lastPage = Math.max(1, Math.ceil(rows.length / query.pageSize));
+    return {
+      count: rows.length,
+      next: query.page * query.pageSize < rows.length ? pageLink(params, query.q, query.page + 1) : null,
+      previous: query.page > 1 ? pageLink(params, query.q, Math.min(query.page - 1, lastPage)) : null,
+      results: rows.slice(start, start + query.pageSize).map((r) => listItem(r.c, r.next)),
+      applied: appliedFilters(query),
+    };
+  }
+
+  private classDetail(slug: string): ClassDetail {
+    const { classes, sessions } = this.data();
+    const index = isSlug(slug) ? classes.findIndex((c) => c.slug === slug) : -1;
+    if (index < 0) throw notFound();
+    const c = classes[index];
+    return {
+      ...facts(c),
+      description: c.description,
+      min_age: c.min_age,
+      max_group_size: c.max_group_size,
+      included: c.included,
+      what_to_bring: c.what_to_bring,
+      accessibility_notes: c.accessibility_notes,
+      cancellation_policy: c.cancellation_policy,
+      sessions: sessions.filter((s) => s.classIndex === index).map(upcoming),
+    };
+  }
+}
+
+function safeLocalStorage(): Storage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function facts(c: SeedClass) {
+  return {
+    slug: c.slug, title: c.title, summary: c.summary, level: c.level, duration_minutes: c.duration_minutes,
+    price_per_person: c.price_per_person, currency: c.currency, picture: c.picture, tags: c.tags.split(' ').filter(Boolean),
+  };
+}
+
+const seatsLeft = (s: DemoSession): number => Math.max(s.capacity - s.taken, 0);
+const nextSession = (s: DemoSession | null): NextSession | null => (s ? { id: s.id, starts_at: instant(s.startsAt), seats_left: seatsLeft(s) } : null);
+const listItem = (c: SeedClass, next: DemoSession | null): ClassListItem => ({ ...facts(c), next_session: nextSession(next) });
+const upcoming = (s: DemoSession): UpcomingSession => ({
+  id: s.id, starts_at: instant(s.startsAt), capacity: s.capacity, seats_left: seatsLeft(s), sold_out: seatsLeft(s) === 0,
+});
+
+const cents = (price: string): number => Math.round(Number(price) * 100);
+
+function matches(c: SeedClass, index: number, query: ClassQuery, sessions: DemoSession[]): boolean {
+  if (query.q) {
+    const needle = query.q.toLowerCase();
+    if (![c.title, c.summary, c.tags, c.description].some((field) => field.toLowerCase().includes(needle))) return false;
+  }
+  if (query.level && c.level !== query.level) return false;
+  if (query.maxPriceCents !== null && cents(c.price_per_person) > query.maxPriceCents) return false;
+  if (query.minDuration !== null && c.duration_minutes < query.minDuration) return false;
+  if (query.maxDuration !== null && c.duration_minutes > query.maxDuration) return false;
+  if (query.day) {
+    const wanted = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].indexOf(query.day);
+    const onDay = (s: DemoSession) => (new Date(s.startsAt + STUDIO_OFFSET_MS).getUTCDay() + 6) % 7 === wanted;
+    if (!sessions.some((s) => s.classIndex === index && onDay(s))) return false;
+  }
+  return true;
+}
+
+type Row = { c: SeedClass; index: number; next: DemoSession | null };
+
+function compareBy(ordering: string): (a: Row, b: Row) => number {
+  const sign = ordering.startsWith('-') ? -1 : 1;
+  const name = ordering.replace(/^-/, '');
+  const byTitle = (a: Row, b: Row) => (a.c.title < b.c.title ? -1 : a.c.title > b.c.title ? 1 : a.index - b.index);
+  return (a, b) => {
+    if (name === 'next_session') {
+      if (a.next === null || b.next === null) return a.next === b.next ? byTitle(a, b) : a.next === null ? 1 : -1; // no session last
+      return a.next.startsAt === b.next.startsAt ? byTitle(a, b) : sign * (a.next.startsAt - b.next.startsAt);
+    }
+    const key = name === 'price' ? cents(a.c.price_per_person) - cents(b.c.price_per_person) : a.c.title < b.c.title ? -1 : a.c.title > b.c.title ? 1 : 0;
+    return key === 0 ? byTitle(a, b) : sign * key;
+  };
+}

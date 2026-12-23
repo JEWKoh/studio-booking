@@ -6,6 +6,7 @@ import { DEMO_OPTIONS, DemoBookingApi } from './demo-booking-api';
 
 // F-CAT-01, F-CAT-02 on the demo implementation: the same rules as the Django API (SPEC.md 5.5, D-23).
 function demo(now = '2027-01-04T02:00:00Z', extra: object = {}) {
+  TestBed.resetTestingModule();
   TestBed.configureTestingModule({ providers: [{ provide: DEMO_OPTIONS, useValue: { now: () => new Date(now), ...extra } }, DemoBookingApi] });
   return TestBed.inject(DemoBookingApi);
 }
@@ -30,7 +31,7 @@ describe('DemoBookingApi class list', () => {
   });
 
   it('T-CAT-002: search matches tags and descriptions', async () => {
-    expect(slugs(await list({ q: 'pinch' }))).toEqual(['hand-building-bowls']);
+    expect(slugs(await list({ q: 'coil' }))).toEqual(['hand-building-bowls']);
     expect(slugs(await list({ q: 'tall vase from two' }))).toEqual(['advanced-vase-throwing']);
   });
 
@@ -54,7 +55,7 @@ describe('DemoBookingApi class list', () => {
     expect((await list({ q: '_' })).count).toBe(0);
   });
 
-  it.each([{ level: 'expert' }, { max_price: '1.234' }, { min_duration: '0' }, { day: 'funday' }, { page: '0' }, { page_size: '51' }, { ordering: 'slug' }, { admin: '1' }])(
+  it.each<Record<string, string>>([{ level: 'expert' }, { max_price: '1.234' }, { min_duration: '0' }, { day: 'funday' }, { page: '0' }, { page_size: '51' }, { ordering: 'slug' }, { admin: '1' }])(
     'T-CAT-006: %j is refused with E_VALIDATION naming the parameter',
     async (params) => {
       const error = await refused(list(params));

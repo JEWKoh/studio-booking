@@ -30,6 +30,9 @@
             },
             "demo": {
               "outputPath": "dist/demo",
+              "fileReplacements": [
+                { "replace": "src/app/core/api/api.provider.ts", "with": "src/app/core/api/api.provider.demo.ts" }
+              ],
               "outputHashing": "all",
               "optimization": {
                 "styles": { "minify": true, "inlineCritical": false }
