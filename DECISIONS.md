@@ -386,3 +386,7 @@ Bundle size measured here: Bootstrap 5.3.9 `bootstrap.min.css` is 232360 bytes, 
 - Gaps filled: `contracts/rates.sample.json` (SPEC.md 5.1, design.md 5) does not exist, so K-4.2.5 creates it. docs/DATA-MODEL.md 2.3 lists `Booking.discount` (FK, SET_NULL) but the Part 1 model lacks it, so migration 0003 adds it. SPEC.md 4.5 says what the price area does when the backend is unreachable; design.md now says so. The throttle scopes `quote` and `discount_apply` belong to Part 7 and are not built here.
 - Checked and unchanged: 11 requirements, 11 F rows, T-PRICE-001..047, the sixteen `contracts/quotes.*`, `discounts.*` and `exchange-rates.*` examples and docs/API.md 4.5 to 4.7 agree with SPEC.md 5.2, 5.3, 5.5 and 5.6.
 - Why, by FRAMEWORK.md section 6: correctness over a smaller change. Lost: the booking-level scenarios run one Part later than their feature file says.
+
+### D-55 New CI step: check-no-float (K-4.2.2)
+- Gate added, not loosened: `ci.yml` job `test` runs `node scripts/check-no-float.mjs` after check-no-raw-sql. It scans the Python code of `backend/booking` (migrations skipped) for `float(`, float literals and float types (NF-PRICE-01). Strings and comments are ignored. Pattern based, like the other check scripts; it cannot follow data flow.
+- Why, by FRAMEWORK.md section 6: correctness over a smaller change. Lost: the check scans all of `backend/booking`, not only the money files, so a float anywhere in that package fails CI.
