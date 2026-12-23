@@ -2,14 +2,14 @@
 
 Format: FRAMEWORK.md section 2.1. One F-ID or NF-ID per requirement, one observable behaviour per line, every line testable, an error code named for every failure path. Contracts, error codes, numbers and rules are defined once in SPEC.md and are referred to here, not repeated. Scenarios are in `features/`, tests in the design.md T table, tasks in tasks.md. This file holds 20 requirements.
 
-Status: draft written in the planning task. The build session of this Part reviews and corrects it once against SPEC.md, FRAMEWORK.md and `contracts/` before writing code; SPEC.md wins any conflict.
+Status: reviewed once in batch 5.1 (K-5.1.1) against SPEC.md, FRAMEWORK.md and `contracts/`; corrections are listed in DECISIONS.md D-58. SPEC.md wins any conflict.
 
 ### F-BOOK-01: Create a booking with capacity check and reference   (Part 5)
 
-- R1. WHEN a client sends POST /api/v1/bookings/ with session, participants, name, email and the header Idempotency-Key THE system SHALL, in one transaction, check the session, the discount, the price and the capacity in the order of SPEC.md 5.3, create the booking with status confirmed and a unique reference, and answer 201 with a Location header, an ETag and Cache-Control no-store.
+- R1. WHEN a client sends POST /api/v1/bookings/ with session, participants, name, email, the header Idempotency-Key and, optionally, discount_code, shown_total and display_currency (field rules of SPEC.md 5.5) THE system SHALL, in one transaction, check the session, the discount, the price and the capacity in the order of SPEC.md 5.3, create the booking with status confirmed and a unique reference, and answer 201 with a Location header, an ETag and Cache-Control no-store.
 - R2. IF a field breaks a rule of SPEC.md 5.5 THEN THE system SHALL answer 400 E_VALIDATION, and IF the session does not exist 404 E_NOT_FOUND, and IF it has started 409 E_SESSION_CLOSED.
 - R3. WHEN the reference is made THE system SHALL use the format of SPEC.md 5.5 from a cryptographic source and retry on a collision.
-- R4. IF the database is locked longer than its timeout THEN THE system SHALL answer 503 E_BUSY and create nothing.
+- R4. IF the database is locked longer than its timeout THEN THE system SHALL answer 503 E_BUSY with the header Retry-After 1 and create nothing.
 
 Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.
 
@@ -25,7 +25,7 @@ Out of scope: anything not listed in the lines above; related behaviour has its 
 
 - R1. WHEN a booking is created THE system SHALL calculate the price on the server and store the write-once snapshot of SPEC.md 5.6 on the booking: class title, unit price, currency, participants, subtotal, discount code, discount amount, total, and when a display currency was shown the display currency, rate, rate date and converted amount.
 - R2. WHEN the client sends shown_total and it differs from the server's total THE system SHALL answer 409 E_PRICE_CHANGED with the new breakdown and create nothing.
-- R3. WHEN a discount code is sent THE system SHALL take one use of it in the same transaction with an atomic conditional update, and IF none is left THEN answer 400 E_DISCOUNT_INVALID.
+- R3. WHEN a discount code is sent THE system SHALL check it at step 9 of SPEC.md 5.3 (E_DISCOUNT_INVALID comes before E_PRICE_CHANGED at step 10), take one use of it at step 12 in the same transaction with an atomic conditional update, and IF none is left THEN answer 400 E_DISCOUNT_INVALID and create nothing.
 - R4. WHILE a booking exists THE system SHALL NOT let the API or the admin change a snapshot field.
 
 Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.
