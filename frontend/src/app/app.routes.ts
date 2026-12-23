@@ -2,12 +2,11 @@ import { Routes } from '@angular/router';
 import { classPageResolver } from './features/classes/class-page-resolver';
 import { restoreRedirect } from './core/redirect';
 import { PageMeta } from './core/seo';
-import { ErrorPage, NotFoundPage, StaticPage, StepPage } from './pages/pages';
 
 const later = 'This page is filled in by a later part of the build.';
 const noindex: { meta: PageMeta } = { meta: { noindex: true } };
-const page = (path: string, heading: string, title = heading) => ({ path, component: StaticPage, title, data: { heading, body: later, ...noindex } });
-const step = (slug: string, n: number, heading: string) => ({ path: `book/${slug}`, component: StepPage, title: heading, data: { heading, step: n, body: later, ...noindex } });
+const page = (path: string, heading: string, title = heading) => ({ path, loadComponent: () => import('./pages/pages').then((m) => m.StaticPage), title, data: { heading, body: later, ...noindex } });
+const step = (slug: string, n: number, heading: string) => ({ path: `book/${slug}`, loadComponent: () => import('./pages/pages').then((m) => m.StepPage), title: heading, data: { heading, step: n, body: later, ...noindex } });
 const pub = (description: string): { meta: PageMeta } => ({ meta: { description } });
 
 export const routes: Routes = [
@@ -32,6 +31,6 @@ export const routes: Routes = [
   step('details', 2, 'Your details'),
   step('review', 3, 'Review'),
   step('confirmation', 4, 'Confirmation'),
-  { path: 'error', component: ErrorPage, title: 'Something went wrong', data: noindex },
-  { path: '**', component: NotFoundPage, title: '404 Page not found', data: noindex },
+  { path: 'error', loadComponent: () => import('./error-page').then((m) => m.ErrorPage), title: 'Something went wrong', data: noindex },
+  { path: '**', loadComponent: () => import('./pages/pages').then((m) => m.NotFoundPage), title: '404 Page not found', data: noindex },
 ];

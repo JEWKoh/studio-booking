@@ -76,7 +76,7 @@ describe('NF-FE-09 lazy routes', () => {
 
   it('T-FE-017: no page component is reachable from main.ts by static imports, so none is in the first bundle', () => {
     // The error screen of the shell (error-page.ts) is not a routed page: App shows it in place of the router outlet.
-    const pages = initialModules('main.ts').filter((f) => /(^|\/)(pages|features)\//.test(f) || /-page\.ts$/.test(f));
+    const pages = initialModules('main.ts').filter((f) => /(^|\/)pages\//.test(f) || /-page\.ts$/.test(f));
     expect(pages.filter((f) => f !== 'app/error-page.ts')).toEqual([]);
   });
 

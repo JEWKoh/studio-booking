@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, viewChild } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { DEMO_MODE } from './core/demo-mode';
+import { ErrorPage } from './error-page';
 import { ErrorState } from './core/error-state';
 import { LiveRegionService } from './core/live-region.service';
 import { RouteAnnouncer } from './core/route-announcer';
-import { ErrorPage } from './pages/pages';
 import { ThemeControl } from './ui/theme-control';
 
 @Component({

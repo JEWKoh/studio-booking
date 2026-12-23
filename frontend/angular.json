@@ -31,6 +31,7 @@
             },
             "demo": {
               "outputPath": "dist/demo",
+              "index": { "input": "src/index.demo.html", "output": "index.html" },
               "baseHref": "/studio-booking/",
               "define": { "__SITE_URL__": "'https://jewkoh.github.io/studio-booking/'", "__DEMO_BUILD__": "true" },
               "assets": [
