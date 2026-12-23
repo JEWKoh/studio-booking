@@ -106,24 +106,24 @@ Feature: Catalog, API base and static pages
   @F-API-01 @part2
   Scenario: Wrong content type
     Given the running server
-    When the client posts text/plain to "/api/v1/quotes/"
+    When the client posts text/plain to a body endpoint (the shared body reader, D-45)
     Then the status is 415 and the code is "E_UNSUPPORTED_MEDIA_TYPE"
 
   @F-API-01 @part2
   Scenario: Body too large
     Given a body above the cap of SPEC.md 5.5
-    When the client posts it
+    When the client posts it to a body endpoint (the shared body reader, D-45)
     Then the status is 413 and the code is "E_PAYLOAD_TOO_LARGE"
 
   @F-API-01 @part2
   Scenario: Broken JSON
     Given the body "{"
-    When the client posts it as application/json
+    When the client posts it as application/json to a body endpoint (the shared body reader, D-45)
     Then the status is 400 and the code is "E_MALFORMED_JSON"
 
   @F-API-01 @part2
   Scenario: Raw input is not echoed
-    Given a request that fails validation with a script tag as value
+    Given a classes list request with a script tag as the level
     When the error body is read
     Then it does not contain the script tag
 

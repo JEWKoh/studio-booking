@@ -11,14 +11,14 @@ Feature: Security and input handling
 
   @NF-SEC-01 @part2
   Scenario: Unknown fields are refused
-    Given a body with a field "admin": true
-    When it is posted
-    Then the status is 400 and the code is "E_VALIDATION" naming "admin"
+    Given the classes list with a query parameter "admin=1" and a body with a field "admin": true
+    When the list is requested and the body is checked by the shared body validator (D-42)
+    Then both fail with the code "E_VALIDATION" naming "admin"
 
   @NF-SEC-01 @part2
   Scenario: Participants must be an integer
     Given participants "2" as a string
-    When it is validated
+    When it is checked by the shared participants validator (D-42)
     Then the result is E_VALIDATION naming "participants"
 
   @NF-SEC-01 @part2
@@ -30,8 +30,8 @@ Feature: Security and input handling
   @NF-SEC-01 @part2
   Scenario: The reference format is exact
     Given the reference "kc-abc"
-    When it is validated
-    Then the result is E_NOT_FOUND on lookup and the value is never echoed
+    When it is checked by the shared reference validator (D-42)
+    Then it is refused with a rule code and the value is never echoed; the lookup answer E_NOT_FOUND arrives in Part 6
 
   # NF-SEC-02: Store text as typed, escape on output, no stripping (Part 2, batch 2.2)
 
