@@ -6,7 +6,7 @@ The staff password is read from DJANGO_ADMIN_PASSWORD and is never printed.
 import json
 import os
 import uuid
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -16,8 +16,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from booking.models import Booking, ClassType, Session
+from booking.studio import STUDIO_ZONE
 
-STUDIO_ZONE = timezone(timedelta(hours=8))  # Asia/Singapore is UTC+8 all year (SPEC.md 5.7, D-21)
 SLOTS = [time(10, 0), time(14, 0), time(18, 30)]
 STAFF_USERNAME = "staff"
 KEY_NAMESPACE = uuid.UUID("5d3c8a0e-6f1f-4a4e-9a52-0b8b1d6f7a10")
