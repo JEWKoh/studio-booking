@@ -41,6 +41,12 @@ test('T-PROOF-002: the focus check names the header overlap rule and the indicat
   assert.match(focus, /header/);
 });
 
+test('T-PROOF-002: an element inside the header is not reported as covered by the header', () => {
+  const problem = E2E.slice(E2E.indexOf('function focusProblem'), E2E.indexOf("'T-PROOF-002:"));
+  assert.match(problem, /!header\.contains\(el\)/);
+  assert.match(problem, /covered by the header/);
+});
+
 test('T-PROOF-003: axe runs at 320, 768 and 1280 px over every page and state', () => {
   const axe = E2E.slice(E2E.indexOf("'T-PROOF-003:"), E2E.indexOf("'T-PROOF-004:"));
   for (const width of ['320', '768', '1280']) assert.match(E2E, new RegExp(`\\b${width}\\b`));

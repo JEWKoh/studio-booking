@@ -140,7 +140,7 @@ async function focusProblem(page: Page): Promise<string | null> {
     const shadow = style.boxShadow !== 'none';
     if (!outline && !shadow) return 'no focus indicator (no outline, no box-shadow)';
     const header = document.querySelector('header');
-    if (header && ['sticky', 'fixed'].includes(getComputedStyle(header).position)) {
+    if (header && !header.contains(el) && ['sticky', 'fixed'].includes(getComputedStyle(header).position)) {
       const a = el.getBoundingClientRect();
       const h = header.getBoundingClientRect();
       if (a.top < h.bottom && a.bottom > h.top) return 'covered by the header';
