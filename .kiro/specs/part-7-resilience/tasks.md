@@ -17,9 +17,9 @@ Depends on: Part 6 merged
 
 Checklist:
 
-- [ ] K-7.1.1 docs(docs): Review and correct Part 7's requirements.md, design.md and tasks.md once against SPEC.md, FRAMEWORK.md and contracts/ (agent rule 1) (no test)
-- [ ] K-7.1.2 docs(docs): Run the senior review of Part 6 with /code-review-and-quality (or the same labels if the command is missing) and check the note with scripts/check-review-note.mjs (NF-PRC-01 rollout, no new requirement)
-- [ ] K-7.1.3 fix(repo): Fix the Critical and Required findings in one round (one side per commit, each with its tests); record Optional and Nit in PROGRESS.md (no new requirement)
+- [x] K-7.1.1 docs(docs): Review and correct Part 7's requirements.md, design.md and tasks.md once against SPEC.md, FRAMEWORK.md and contracts/ (agent rule 1) (no test)
+- [x] K-7.1.2 docs(docs): Run the senior review of Part 6 with /code-review-and-quality (or the same labels if the command is missing) and check the note with scripts/check-review-note.mjs (NF-PRC-01 rollout, no new requirement)
+- [x] K-7.1.3 fix(repo): Fix the Critical and Required findings in one round (one side per commit, each with its tests); record Optional and Nit in PROGRESS.md (no new requirement)
 
 ## Batch 7.2: Scoped throttles      Part 7. Services touched: backend, frontend, platform (one per commit)
 
