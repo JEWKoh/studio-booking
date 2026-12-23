@@ -60,8 +60,8 @@ function fakePage({ state = () => ({}), shows = (value) => [value] } = {}) {
 
 /** Reach actions for every sink. `onEnter(sink, entry, page)` lets a test do something while a value is entered. */
 function reachAll(registry, page, { onEnter } = {}) {
-  return Object.fromEntries(
-    registry.map((s) => {
+  const own = Object.fromEntries(
+    registry.filter((s) => s.sharesPassWith === undefined).map((s) => {
       const reach = {
         async enter(_p, value, entry) {
           page.calls.push(['reach', s.id, value]);
@@ -79,6 +79,8 @@ function reachAll(registry, page, { onEnter } = {}) {
       return [s.id, reach];
     }),
   );
+  // A sink that shares a pass is given the reach object of its lead, like sink-reach.ts does.
+  return Object.fromEntries(registry.map((s) => [s.id, own[s.sharesPassWith ?? s.id]]));
 }
 
 test('T-SEC-050: every text sink in the templates is in the registry', () => {
@@ -139,15 +141,17 @@ test('T-SEC-051: the corpus runs through every sink, pages "one" are opened once
   const page = fakePage();
   const result = await runCorpusThroughSinks(page, { registry, corpus, reach: reachAll(registry, page), app: APP });
   assert.deepEqual(result.failures, []);
+  const leads = registry.filter((s) => s.sharesPassWith === undefined);
+  const members = registry.filter((s) => s.sharesPassWith !== undefined);
   const reached = new Set(page.calls.filter((c) => c[0] === 'reach').map((c) => c[1]));
-  assert.deepEqual([...reached].sort(), registry.map((s) => s.id).sort());
+  assert.deepEqual([...reached].sort(), leads.map((s) => s.id).sort(), 'a sink that shares a pass is entered by the pass of its lead');
   assert.ok(page.calls[0][0] === 'init' && page.calls[0][1].includes('securitypolicyviolation'));
   assert.equal(page.calls.filter((c) => c[0] === 'reach' && c[1] === 'details-name').length, corpus.length);
   assert.equal(page.calls.filter((c) => c[0] === 'open' && c[1] === 'details-name').length, 1);
-  const one = registry.filter((s) => s.pages === 'one');
+  const one = leads.filter((s) => s.pages === 'one');
   assert.equal(result.opens, one.length);
   assert.equal(page.calls.filter((c) => c[0] === 'open').length, one.length);
-  assert.equal(page.calls.filter((c) => c[0] === 'reach').length, result.runs);
+  assert.equal(page.calls.filter((c) => c[0] === 'reach').length, result.runs - members.reduce((n, s) => n + entriesFor(s, corpus).length, 0));
   assert.equal(result.runs, registry.reduce((n, s) => n + entriesFor(s, corpus).length, 0));
   for (const s of registry) {
     for (const e of entriesFor(s, corpus)) assert.match(result.results[s.id]?.[e.id] ?? 'missing', /^(shown as text|checked)$/, `${s.id} ${e.id}`);
@@ -157,6 +161,103 @@ test('T-SEC-051: the corpus runs through every sink, pages "one" are opened once
   const review = registry.find((s) => s.id === 'review-name');
   assert.equal(result.results['review-name'][entriesFor(review, corpus)[0].id], 'shown as text');
   assert.equal(result.results['search-chip'][corpus[0].id], 'checked', 'a shown sink that is not exact is checked, its text is not asserted');
+});
+
+const SHARING = ['class-search', 'search-chip', 'search-chip-label', 'search-empty'];
+
+test('T-SEC-051: the four sinks of the search box share one pass in the registry, each with its own entry in the registry', () => {
+  const registry = loadRegistry();
+  const members = registry.filter((s) => s.sharesPassWith !== undefined).map((s) => s.id);
+  assert.deepEqual(members, ['search-chip', 'search-chip-label', 'search-empty']);
+  for (const id of SHARING) assert.ok(registry.some((s) => s.id === id), id);
+  for (const id of members) assert.equal(registry.find((s) => s.id === id).sharesPassWith, 'class-search');
+  assert.equal(registry.length, 19);
+  assert.deepEqual(checkRegistry(registry, scanTemplates(APP)).problems, []);
+});
+
+test('T-SEC-051: a shared pass opens once, enters each entry once and records a result for every member and entry', async () => {
+  const registry = loadRegistry().filter((s) => SHARING.includes(s.id));
+  const corpus = loadCorpus(CORPUS);
+  const page = fakePage();
+  const { failures, results, runs, opens } = await runCorpusThroughSinks(page, { registry, corpus, reach: reachAll(registry, page), app: null });
+  assert.deepEqual(failures, []);
+  assert.equal(opens, 1);
+  assert.deepEqual(page.calls.filter((c) => c[0] === 'open'), [['open', 'class-search']]);
+  assert.equal(page.calls.filter((c) => c[0] === 'reach').length, corpus.length);
+  assert.equal(page.calls.filter((c) => c[0] === 'evaluate' && c[2] !== null).length, corpus.length, 'the page state is read once per entry');
+  assert.equal(runs, SHARING.length * corpus.length);
+  for (const id of SHARING) {
+    assert.deepEqual(Object.keys(results[id]).sort(), corpus.map((e) => e.id).sort(), id);
+    for (const e of corpus) assert.equal(results[id][e.id], 'checked', `${id} ${e.id}`);
+  }
+  assert.deepEqual(corpusProblems(results, { registry, corpus }), []);
+});
+
+test('T-SEC-051: a failure in a shared pass names every member, and the next entry is judged alone', async () => {
+  const registry = loadRegistry().filter((s) => SHARING.includes(s.id));
+  const corpus = loadCorpus(CORPUS).slice(0, 3);
+  const page = fakePage({ state: ({ entry }) => (entry === corpus[0].id ? { violations: ['script-src https://evil'] } : {}) });
+  const { failures, results } = await runCorpusThroughSinks(page, { registry, corpus, reach: reachAll(registry, page), app: null });
+  assert.deepEqual(failures.sort(), SHARING.map((id) => `${id} ${corpus[0].id}: CSP violation script-src https://evil`).sort());
+  for (const id of SHARING) {
+    assert.match(results[id][corpus[0].id], /^failed: CSP violation/);
+    assert.equal(results[id][corpus[1].id], 'checked');
+  }
+  assert.ok(corpusProblems(results, { registry, corpus }).some((p) => p.startsWith('search-empty ')));
+});
+
+test('T-SEC-051: a shared pass that cannot open fails every member for every entry', async () => {
+  const registry = loadRegistry().filter((s) => SHARING.includes(s.id));
+  const corpus = loadCorpus(CORPUS).slice(0, 2);
+  const page = fakePage();
+  const reach = reachAll(registry, page);
+  reach['class-search'].open = async () => {
+    throw new Error('page did not load');
+  };
+  const { failures, results, runs, opens } = await runCorpusThroughSinks(page, { registry, corpus, reach, app: null });
+  assert.equal(failures.length, SHARING.length * corpus.length);
+  for (const id of SHARING) for (const e of corpus) assert.match(results[id][e.id], /^failed: could not open the page: page did not load/);
+  assert.equal(runs, SHARING.length * corpus.length);
+  assert.equal(opens, 1);
+});
+
+test('T-SEC-051: a member that shows text reads it back on its own selector, and only that member fails', async () => {
+  const registry = loadRegistry()
+    .filter((s) => SHARING.includes(s.id))
+    .map((s) => (s.id === 'search-chip' ? { ...s, exact: undefined } : s));
+  const corpus = loadCorpus(CORPUS).slice(0, 2);
+  const page = fakePage({ shows: () => ['something else'] });
+  const { failures, results } = await runCorpusThroughSinks(page, { registry, corpus, reach: reachAll(registry, page), app: null });
+  assert.deepEqual(failures.sort(), corpus.map((e) => `search-chip ${e.id}: the value is not shown as typed`).sort());
+  for (const e of corpus) {
+    assert.match(results['search-chip'][e.id], /^failed: the value is not shown as typed/);
+    assert.equal(results['class-search'][e.id], 'checked');
+    assert.equal(results['search-empty'][e.id], 'checked');
+  }
+  assert.equal(page.calls.filter((c) => c[0] === 'read').length, corpus.length);
+});
+
+test('T-SEC-051: a sink cannot share a pass with a different value, page, route or stored flag, or with a lead that is not there', () => {
+  const registry = loadRegistry();
+  const check = (patch) => checkRegistry(registry.map((s) => (s.id === 'search-chip' ? { ...s, ...patch } : s)), scanTemplates(APP)).problems;
+  assert.deepEqual(check({}), []);
+  for (const patch of [{ value: 'name' }, { pages: 'per-value' }, { route: '/about' }, { stored: true }]) {
+    assert.match(check(patch).join('\n'), /search-chip cannot share the pass of class-search/, JSON.stringify(patch));
+  }
+  assert.match(check({ sharesPassWith: 'nothing' }).join('\n'), /search-chip shares its pass with nothing, which is not in the registry/);
+  assert.match(check({ sharesPassWith: 'search-empty' }).join('\n'), /which itself shares a pass/);
+});
+
+test('T-SEC-051: a member with a reach action of its own is not merged and stops the run', async () => {
+  const registry = loadRegistry().filter((s) => SHARING.includes(s.id));
+  const corpus = loadCorpus(CORPUS).slice(0, 2);
+  const page = fakePage();
+  const reach = reachAll(registry, page);
+  reach['search-empty'] = { ...reach['search-empty'] };
+  await assert.rejects(runCorpusThroughSinks(page, { registry, corpus, reach, app: null }), /search-empty cannot share the pass of class-search/);
+  const missing = reachAll(registry, page);
+  delete missing['search-empty'];
+  await assert.rejects(runCorpusThroughSinks(page, { registry, corpus, reach: missing, app: null }), /no reach action for: .*search-empty/);
 });
 
 test('T-SEC-051: entriesFor is the whole corpus for a field and one entry per category for a stored sink', () => {
