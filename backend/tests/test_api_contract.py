@@ -7,7 +7,7 @@ import pytest
 CONTRACTS = Path(__file__).resolve().parents[2] / "contracts"
 ENDPOINT_EXAMPLES = [
     "classes.list", "classes.list-empty", "classes.list-ordered", "classes.list-truncated", "classes.list-invalid",
-    "classes.detail", "classes.detail-not-found", "health.ok", "sessions.list", "sessions.list-invalid",
+    "classes.detail", "classes.detail-not-found", "health.ok", "sessions.list", "sessions.list-invalid", "sessions.list-invalid-year",
 ]
 VOLATILE = {"id", "starts_at", "seats_left", "capacity", "sold_out"}  # session facts depend on the seed anchor
 

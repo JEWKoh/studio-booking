@@ -30,7 +30,7 @@ export const CLASS_EXAMPLES = [
   'classes.detail', 'classes.detail-not-found',
 ];
 /** The examples of the sessions list (Part 3, F-SESS-01). */
-export const SESSION_EXAMPLES = ['sessions.list', 'sessions.list-invalid'];
+export const SESSION_EXAMPLES = ['sessions.list', 'sessions.list-invalid', 'sessions.list-invalid-year'];
 export const ERROR_EXAMPLES = [
   'errors.method-not-allowed', 'errors.unsupported-media-type', 'errors.malformed-json', 'errors.payload-too-large',
   'errors.internal', 'errors.busy',
