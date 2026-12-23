@@ -57,7 +57,7 @@ Each decision has five parts: the problem, the decision, the alternative that wa
 - Problem: a keyboard user must tab through the whole header on every page.
 - Decision: the skip link is the first focusable element and moves focus to the main content. The focus outline is at least 3 pixels and uses the focus token.
 - Rejected: relying on the browser's default outline, which is not guaranteed to have enough contrast on both themes.
-- Heuristic: WCAG 2.4.1 Bypass Blocks and 2.4.7 Focus Visible; the 2.4.11 and 2.4.13 criteria of WCAG 2.2 for focus appearance are covered in docs/ACCESSIBILITY.md.
+- Heuristic: WCAG 2.4.1 Bypass Blocks and 2.4.7 Focus Visible. Focus Not Obscured (2.4.11) is covered in docs/ACCESSIBILITY.md.
 - Test: T-A11Y-001, T-A11Y-003
 
 ### A wrong e-mail and an unknown reference look the same

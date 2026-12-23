@@ -72,9 +72,9 @@ Depends on: 8.3 (a workflow run exists)
 
 Checklist:
 
-- [ ] K-8.4.1 test(platform): Failing script tests for the document checks of F-PROOF-13, NF-DOC-01
-- [ ] K-8.4.2 docs(docs): Write the documents: UX case study; README at most 70 lines with proof and honest limits
-- [ ] K-8.4.3 refactor(platform): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-8.4.1 test(platform): Failing script tests for the document checks of F-PROOF-13, NF-DOC-01
+- [x] K-8.4.2 docs(docs): Write the documents: UX case study; README at most 70 lines with proof and honest limits
+- [x] K-8.4.3 refactor(platform): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
 
 ## Batch 8.5: Junior review and final README check      Part 8. Services touched: docs
 
@@ -89,6 +89,6 @@ Depends on: 8.4
 
 Checklist:
 
-- [ ] K-8.5.1 test(platform): Failing script tests for the document checks of NF-PRC-02
-- [ ] K-8.5.2 docs(docs): Write the documents: Junior review at the end
-- [ ] K-8.5.3 refactor(platform): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-8.5.1 test(platform): Failing script tests for the document checks of NF-PRC-02
+- [x] K-8.5.2 docs(docs): Write the documents: Junior review at the end
+- [x] K-8.5.3 refactor(platform): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed

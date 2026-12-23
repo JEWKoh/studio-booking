@@ -12,6 +12,12 @@ A booking site for a fictional pottery studio, "Kiln and Clay Studio". Angular f
 - The real build runs on your machine with `scripts/run-local.sh`, and is meant to run in GitHub Actions for the proof.
 - The site address would be `https://jewkoh.github.io/studio-booking/`. No deploy run has been read, so it may not work yet.
 
+## Run it
+
+- You need Python 3.12 or later, Node 24 and npm. The Django backend does not run on Python 3.11.
+- `scripts/run-local.sh` builds the app, creates a database with fake data and serves the site and the API on one address. `scripts/run-local.sh down` stops it. This script has not been run end to end by the author of this README.
+- Checks: `node --test scripts/*.test.mjs` in the repository root, `pytest` in `backend/`, `npx ng test --no-watch` in `frontend/`.
+
 ## What was verified (run in the build sandbox, not on GitHub)
 
 - Backend: pytest, 831 tests at the start of Part 8 (Python 3.12, Django 6.1). Includes real-server concurrency tests on a copy of the SQLite file.
