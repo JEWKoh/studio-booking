@@ -394,7 +394,7 @@ test('T-SEC-051: pageState reads the flag and the violations once and clears the
   assert.deepEqual(first.violations, ['script-src inline']);
   assert.deepEqual(first.signature.frame, { header: 1, nav: 1, main: 2, footer: 1, h1: 1 });
   assert.deepEqual(first.signature.active, [
-    'a[href=data:text/html]', 'a[href=javascript:]', 'base', 'button[formaction=javascript:]', 'div[srcdoc]', 'embed', 'form[action=javascript:]',
+    'a[href=data:text/html]', 'a[href=javascript:]', 'button[formaction=javascript:]', 'div[srcdoc]', 'embed', 'form[action=javascript:]',
     'iframe', 'img[onerror]', 'object', 'script', 'use[xlink:href=javascript:]',
   ]);
   assert.equal(win.__pwned, undefined, 'the flag is deleted');
@@ -403,6 +403,17 @@ test('T-SEC-051: pageState reads the flag and the violations once and clears the
   assert.equal(second.pwned, undefined);
   assert.deepEqual(second.violations, []);
   assert.deepEqual(pageState({ document: { querySelectorAll: () => [] } }).violations, []);
+});
+
+test('T-SEC-051: pageState accepts the app\'s own base element and flags any other', () => {
+  const el = (localName, attrs = {}) => ({ localName, attributes: Object.entries(attrs).map(([name, value]) => ({ name, value })) });
+  const active = (...els) => pageState({ document: { querySelectorAll: () => els } }).signature.active;
+  assert.deepEqual(active(el('base', { href: '/' })), []);
+  assert.deepEqual(active(el('base', { href: '/' }), el('base', { href: '/' })), ['base']);
+  assert.deepEqual(active(el('base', { href: 'https://evil.example/' })), ['base']);
+  assert.deepEqual(active(el('base', { href: '//evil.example/' })), ['base']);
+  assert.deepEqual(active(el('base')), ['base']);
+  assert.deepEqual(active(el('base', { href: '/' }), el('base', { href: 'https://evil.example/' })), ['base']);
 });
 
 test('T-SEC-051: corpusProblems passes on a full record and names what is missing, failed or only checked', () => {

@@ -132,7 +132,7 @@ const SHARED = ['route', 'value', 'pages', 'stored'];
 /**
  * What the run reads from the page after each value, in one call (page.evaluate(pageState)): the page flag (read, then deleted), the
  * CSP violations (read, then cleared) and a signature of the DOM. `active` lists whatever the app never ships, anywhere in the
- * document: inline script, iframe, object, embed, base, an on* attribute, srcdoc, and a javascript: or data:text/html address. `frame`
+ * document: inline script, iframe, object, embed, a base element other than the app's own (one `<base href="/">`), an on* attribute, srcdoc, and a javascript: or data:text/html address. `frame`
  * counts header, nav, main, footer and h1. Self-contained, because Playwright sends the function body into the page; `win` is the
  * window of the page (a stand-in in the Node tests).
  */
@@ -143,12 +143,14 @@ export function pageState(win = window) {
   const urlNames = ['href', 'src', 'action', 'formaction', 'xlink:href'];
   const frame = { header: 0, nav: 0, main: 0, footer: 0, h1: 0 };
   const active = new Set();
+  const bases = [];
   for (const el of Array.from(win.document.querySelectorAll('*'))) {
     const tag = el.localName;
     const attributes = Array.from(el.attributes);
     if (tag in frame) frame[tag] += 1;
     if (tag === 'script' && !attributes.some((a) => a.name === 'src')) active.add('script');
-    if (['iframe', 'object', 'embed', 'base'].includes(tag)) active.add(tag);
+    if (['iframe', 'object', 'embed'].includes(tag)) active.add(tag);
+    if (tag === 'base') bases.push(attributes.find((a) => a.name.toLowerCase() === 'href')?.value);
     for (const attribute of attributes) {
       const name = attribute.name.toLowerCase();
       const value = String(attribute.value).trim().toLowerCase();
@@ -157,6 +159,7 @@ export function pageState(win = window) {
       else if (urlNames.includes(name) && value.startsWith('data:text/html')) active.add(`${tag}[${name}=data:text/html]`);
     }
   }
+  if (bases.length > 1 || bases.some((href) => href !== '/')) active.add('base');
   return { pwned, violations, signature: { active: [...active].sort(), frame } };
 }
 
