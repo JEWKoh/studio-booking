@@ -57,9 +57,9 @@ Depends on: 6.2
 
 Checklist:
 
-- [ ] K-6.3.1 test(frontend): Review features/ scenarios and write failing tests: Manage page lookup; Cancel dialog and toast with Undo and no timer; Restore action stays while seats remain; Change time on the manage page; No timeouts, no drag-only interaction
-- [ ] K-6.3.2 feat(frontend): Implement until the tests pass: Manage page lookup; Cancel dialog and toast with Undo and no timer; Restore action stays while seats remain; Change time on the manage page; No timeouts, no drag-only interaction
-- [ ] K-6.3.3 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-6.3.1 test(frontend): Review features/ scenarios and write failing tests: Manage page lookup; Cancel dialog and toast with Undo and no timer; Restore action stays while seats remain; Change time on the manage page; No timeouts, no drag-only interaction
+- [x] K-6.3.2 feat(frontend): Implement until the tests pass: Manage page lookup; Cancel dialog and toast with Undo and no timer; Restore action stays while seats remain; Change time on the manage page; No timeouts, no drag-only interaction
+- [x] K-6.3.3 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
 
 ## Batch 6.4: Part 6 coverage report      Part 6. Services touched: platform
 
