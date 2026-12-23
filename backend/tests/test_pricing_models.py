@@ -178,3 +178,13 @@ def test_T_PRICE_004_a_booking_can_point_at_a_code_that_is_later_deleted(make_bo
     used.delete()
     booking.refresh_from_db()
     assert booking.discount is None and booking.discount_code == "USEDCODE" and booking.total == Decimal("153.00")
+
+
+def test_T_PRICE_026_staff_keep_the_rates_and_codes_in_the_admin(staff_client, seeded):
+    rates = staff_client.get("/admin/booking/exchangerate/")
+    codes = staff_client.get("/admin/booking/discountcode/")
+    assert rates.status_code == 200 and codes.status_code == 200
+    assert "JPY" in rates.content.decode() and "SAMPLE10" in codes.content.decode()
+    assert staff_client.get("/admin/booking/exchangerate/add/").status_code == 200
+    page = staff_client.get("/admin/booking/discountcode/add/")
+    assert page.status_code == 200 and 'name="used_count"' not in page.content.decode()
