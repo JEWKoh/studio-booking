@@ -95,6 +95,8 @@ jobs:
         run: node scripts/check-no-raw-sql.mjs
       - name: No float in money code (check-no-float)
         run: node scripts/check-no-float.mjs
+      - name: No throttle bypass (check-no-bypass)
+        run: node scripts/check-no-bypass.mjs
       - name: Test names carry a T-ID (check-test-names)
         run: node scripts/check-test-names.mjs --backend backend --frontend frontend/src --scripts scripts
       - name: Colour contrast of the tokens (check-contrast)
