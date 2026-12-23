@@ -10,6 +10,16 @@ ALPHABET = "ABCDEFGHJKMNPQRSTVWXYZ23456789"  # SPEC.md 5.5 reference alphabet
 SGT = timezone(timedelta(hours=8))  # Asia/Singapore, UTC+8, no daylight saving (SPEC.md 5.7, D-21)
 
 
+@pytest.fixture(autouse=True)
+def fresh_throttle_counters():
+    """Throttle counters live in the cache of the process. Each test starts with empty counters; no rate is changed (F-RATE-03)."""
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+    cache.clear()
+
+
 class HttpsClient(Client):
     """Test client whose requests are HTTPS, because DEBUG-off settings redirect plain HTTP (D-38)."""
 
