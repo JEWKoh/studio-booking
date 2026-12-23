@@ -73,5 +73,5 @@ Depends on: 6.3
 
 Checklist:
 
-- [ ] K-6.4.1 chore(platform): Run the coverage report for the packages Part 6 touched, compare to the targets of FRAMEWORK.md section 5, record the measured numbers in PROGRESS.md; where a target is missed, list the package (NF-TST-02 rollout, no new requirement)
-- [ ] K-6.4.2 test(backend): Add the missing tests for any package below its target, or record a decision in DECISIONS.md with the reason (only if the report shows a gap)
+- [x] K-6.4.1 chore(platform): Run the coverage report for the packages Part 6 touched, compare to the targets of FRAMEWORK.md section 5, record the measured numbers in PROGRESS.md; where a target is missed, list the package (NF-TST-02 rollout, no new requirement)
+- [x] K-6.4.2 test(backend): Add the missing tests for any package below its target, or record a decision in DECISIONS.md with the reason (only if the report shows a gap)
