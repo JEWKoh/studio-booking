@@ -15,7 +15,7 @@ Builds the sessions list API with seats left and filters, and step 1 of the book
 |---|---|---|---|---|---|---|
 | GET | /api/v1/sessions/ | visitor (anonymous) | query rules of SPEC.md 5.5; sessions.list.request | sessions.list.response | E_VALIDATION | F-SESS-01 |
 
-Seats left are computed as in SPEC.md 5.7.
+Seats left are computed as in SPEC.md 5.7. Query parameters: SPEC.md 5.5 (`ordering` allows `starts_at` only; the endpoint row of 5.2 omits `ordering`, 5.5 wins, D-51). The contract examples `sessions.list.*` and `sessions.list-invalid.*` already exist in `contracts/`; K-3.2.3 checks them against the built API and changes them only where they differ. Sessions are never read with unknown or repeated query parameters accepted: both give E_VALIDATION, as for classes (D-42, D-45).
 
 ## 3. Errors
 

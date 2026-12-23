@@ -17,7 +17,7 @@ Depends on: Part 2 merged
 
 Checklist:
 
-- [ ] K-3.1.1 docs(docs): Review and correct Part 3's requirements.md, design.md and tasks.md once against SPEC.md, FRAMEWORK.md and contracts/ (agent rule 1) (no test)
+- [x] K-3.1.1 docs(docs): Review and correct Part 3's requirements.md, design.md and tasks.md once against SPEC.md, FRAMEWORK.md and contracts/ (agent rule 1) (no test)
 - [ ] K-3.1.2 docs(docs): Run the senior review of Part 2 with /code-review-and-quality (or the same labels if the command is missing) and check the note with scripts/check-review-note.mjs (NF-PRC-01 rollout, no new requirement)
 - [ ] K-3.1.3 fix(repo): Fix the Critical and Required findings in one round (one side per commit, each with its tests); record Optional and Nit in PROGRESS.md (no new requirement)
 
@@ -25,6 +25,8 @@ Checklist:
 
 Covers: F-SESS-01
 Depends on: 3.1
+
+Review note (K-3.1.1): K-3.2.4 and K-3.2.5 are the frontend half (HttpBookingApi and DemoBookingApi session methods); K-3.2.1 to K-3.2.3 are the backend half and the contract files.
 
 | Task | Commit type | Description | F-IDs | T-IDs |
 |---|---|---|---|---|

@@ -2,7 +2,7 @@
 
 Format: FRAMEWORK.md section 2.1. One F-ID or NF-ID per requirement, one observable behaviour per line, every line testable, an error code named for every failure path. Contracts, error codes, numbers and rules are defined once in SPEC.md and are referred to here, not repeated. Scenarios are in `features/`, tests in the design.md T table, tasks in tasks.md. This file holds 7 requirements.
 
-Status: draft written in the planning task. The build session of this Part reviews and corrects it once against SPEC.md, FRAMEWORK.md and `contracts/` before writing code; SPEC.md wins any conflict.
+Status: reviewed once in batch 3.1 (K-3.1.1) against SPEC.md, FRAMEWORK.md and `contracts/`; SPEC.md wins any conflict. Correction: F-SESS-01 R1 names `ordering` and SPEC.md 5.5 allows only `starts_at` for sessions (SPEC.md 5.2 lists no ordering; 5.5 and docs/API.md 4.4 win, D-51). Page size for sessions: default 20, cap 100 (SPEC.md 5.5 and 5.8).
 
 ### F-SESS-01: Sessions list API with seats left and filters   (Part 3)
 
