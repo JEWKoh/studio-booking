@@ -80,13 +80,13 @@ Depends on: 7.3
 
 Checklist:
 
-- [ ] K-7.4.1 test(backend): Review features/ scenarios and write failing tests: CSP switched to enforced, Trusted Types
-- [ ] K-7.4.2 feat(backend): Implement until the tests pass: CSP switched to enforced, Trusted Types
-- [ ] K-7.4.3 test(frontend): Review features/ scenarios and write failing tests: Slot taken: alternatives offered, details kept; Failed request: clear message, Retry with the same key; Offline banner; CSP switched to enforced, Trusted Types; HTTP interceptor: timeout, mapped codes, safe-method retries only; In-flight requests cancelled on navigation; Double-submit protection (disabled button and idempotency key); Time display tested with a fixed time zone in CI
-- [ ] K-7.4.4 feat(frontend): Implement until the tests pass: Slot taken: alternatives offered, details kept; Failed request: clear message, Retry with the same key; Offline banner; CSP switched to enforced, Trusted Types; HTTP interceptor: timeout, mapped codes, safe-method retries only; In-flight requests cancelled on navigation; Double-submit protection (disabled button and idempotency key); Time display tested with a fixed time zone in CI
-- [ ] K-7.4.5 test(e2e): Review features/ scenarios and write failing tests: Hostile corpus wired into the Playwright helpers and a registry of text sinks
-- [ ] K-7.4.6 feat(e2e): Implement until the tests pass: Hostile corpus wired into the Playwright helpers and a registry of text sinks
-- [ ] K-7.4.7 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-7.4.1 test(backend): Review features/ scenarios and write failing tests: CSP switched to enforced, Trusted Types
+- [x] K-7.4.2 feat(backend): Implement until the tests pass: CSP switched to enforced, Trusted Types
+- [x] K-7.4.3 test(frontend): Review features/ scenarios and write failing tests: Slot taken: alternatives offered, details kept; Failed request: clear message, Retry with the same key; Offline banner; CSP switched to enforced, Trusted Types; HTTP interceptor: timeout, mapped codes, safe-method retries only; In-flight requests cancelled on navigation; Double-submit protection (disabled button and idempotency key); Time display tested with a fixed time zone in CI
+- [x] K-7.4.4 feat(frontend): Implement until the tests pass: Slot taken: alternatives offered, details kept; Failed request: clear message, Retry with the same key; Offline banner; CSP switched to enforced, Trusted Types; HTTP interceptor: timeout, mapped codes, safe-method retries only; In-flight requests cancelled on navigation; Double-submit protection (disabled button and idempotency key); Time display tested with a fixed time zone in CI
+- [x] K-7.4.5 test(e2e): Review features/ scenarios and write failing tests: Hostile corpus wired into the Playwright helpers and a registry of text sinks
+- [x] K-7.4.6 feat(e2e): Implement until the tests pass: Hostile corpus wired into the Playwright helpers and a registry of text sinks
+- [x] K-7.4.7 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
 
 ## Batch 7.5: Part 7 coverage report      Part 7. Services touched: platform
 
