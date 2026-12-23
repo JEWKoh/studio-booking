@@ -35,5 +35,7 @@ export function resetBrowserState(): void {
   localStorage.clear();
   document.documentElement.removeAttribute('data-theme');
   document.documentElement.style.removeProperty('color-scheme');
-  document.head.querySelectorAll('meta[name="robots"]').forEach((m) => m.remove());
+  document.head
+    .querySelectorAll('meta[name="robots"], meta[name="description"], meta[property^="og:"], meta[name^="twitter:"], link[rel="canonical"]')
+    .forEach((m) => m.remove());
 }
