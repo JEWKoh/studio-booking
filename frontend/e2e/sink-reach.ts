@@ -169,11 +169,14 @@ const review = (field: 'name' | 'email'): Reach => {
   };
 };
 
+/** The search box of /classes feeds four sinks (class-search and the three that share its pass): one reach object, reserved once per pass. */
+const classSearch = filterOnPage('#class-search', 'Enter');
+
 export const reach: Record<string, Reach> = {
   'details-name': bookingPage('/book/details', '#details-name'),
   'details-email': bookingPage('/book/details', '#details-email'),
   'price-code': bookingPage('/book/time', '#price-code', 1),
-  'class-search': filterOnPage('#class-search', 'Enter'),
+  'class-search': classSearch,
   'class-max-price': filterOnPage('#class-max-price', 'Tab'),
   'class-max-duration': filterOnPage('#class-max-duration', 'Tab'),
   'manage-reference': fieldOnPage('#manage-reference', openRoute('/manage', '#manage-reference')),
@@ -194,9 +197,9 @@ export const reach: Record<string, Reach> = {
       await lookUp(page, reference, email);
     },
   },
-  'search-chip': filterOnPage('#class-search', 'Enter'),
-  'search-chip-label': filterOnPage('#class-search', 'Enter'),
-  'search-empty': filterOnPage('#class-search', 'Enter'),
+  'search-chip': classSearch,
+  'search-chip-label': classSearch,
+  'search-empty': classSearch,
   'ics-content': {
     enter: async (page, value) => {
       await book(page, { ...PLAIN, name: value });

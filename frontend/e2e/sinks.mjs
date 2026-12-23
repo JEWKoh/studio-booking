@@ -80,6 +80,18 @@ export function checkRegistry(registry, scanned) {
     if (!s.route?.startsWith('/') || !s.selector) problems.push(`${s.id} needs a route and a selector`);
     if (!PAGES.includes(s.pages)) problems.push(`${s.id} needs pages "one" or "per-value", not ${JSON.stringify(s.pages)}`);
   }
+  const byId = new Map(registry.map((s) => [s.id, s]));
+  for (const s of registry) {
+    if (s.sharesPassWith === undefined) continue;
+    const lead = byId.get(s.sharesPassWith);
+    if (!lead) problems.push(`${s.id} shares its pass with ${s.sharesPassWith}, which is not in the registry`);
+    else if (lead.sharesPassWith !== undefined) problems.push(`${s.id} shares its pass with ${lead.id}, which itself shares a pass`);
+    else {
+      for (const field of SHARED) {
+        if (s[field] !== lead[field]) problems.push(`${s.id} cannot share the pass of ${lead.id}: ${field} is ${JSON.stringify(s[field])}, not ${JSON.stringify(lead[field])}`);
+      }
+    }
+  }
   return {
     missing: scanned.filter((s) => !listed.has(s)),
     stale: registry.filter((s) => TEMPLATE_KINDS.has(s.kind) && !present.has(key(s))).map(key),
@@ -114,6 +126,8 @@ export const entriesFor = (sink, corpus) => (sink.stored ? serverSample(valuesFo
 
 const FRAME_TAGS = ['header', 'nav', 'main', 'footer', 'h1'];
 const PAGES = ['one', 'per-value'];
+/** What sinks must have in common to share one pass: the same page, the same stored value, the same entries and the same way in. */
+const SHARED = ['route', 'value', 'pages', 'stored'];
 
 /**
  * What the run reads from the page after each value, in one call (page.evaluate(pageState)): the page flag (read, then deleted), the
@@ -157,7 +171,9 @@ const hasReach = (reach, sink) => typeof reach?.enter === 'function' && (sink.pa
  * place that shows it; for a sink with pages "one" `reach[id].open(page)` goes to the page first, once, and every value is entered on
  * that page in turn. Each value is judged alone: the page flag, a dialog, a CSP violation, the DOM signature (pageState) and, for a
  * sink that shows text, the text as typed. Returns { failures, runs, opens, results }, where results[sink][entry] is "shown as text",
- * "checked" or "failed: <problems>". Throws before any work when the registry or `reach` is incomplete. `app` is the Angular app
+ * "checked" or "failed: <problems>". A sink with `sharesPassWith` (text-sinks.json) takes no pass of its own: the pass of the lead sink
+ * is its pass (the same page, the same values entered once, the same page state), and each member gets a result for every entry,
+ * with its own text check if it has one. `opens` counts passes, `runs` counts every sink and entry result. Throws before any work when the registry or `reach` is incomplete. `app` is the Angular app
  * folder to scan (null skips the scan, for a partial registry).
  */
 export async function runCorpusThroughSinks(page, { registry, corpus, reach, app = resolve(HERE, '../src/app') }) {
@@ -181,12 +197,24 @@ export async function runCorpusThroughSinks(page, { registry, corpus, reach, app
   let opens = 0;
   try {
     for (const sink of registry) {
+      if (sink.sharesPassWith !== undefined) continue;
+      const group = [sink, ...registry.filter((s) => s.sharesPassWith === sink.id)];
       const entries = entriesFor(sink, corpus);
-      const own = (results[sink.id] = {});
-      const record = (entry, problems) => {
-        runs++;
-        for (const problem of problems) failures.push(`${sink.id} ${entry.id}: ${problem}`);
-        own[entry.id] = problems.length > 0 ? `failed: ${problems.join('; ')}` : sink.kind === 'shown' && sink.exact !== false ? 'shown as text' : 'checked';
+      for (const member of group.slice(1)) {
+        const same = entriesFor(member, corpus);
+        if (reach[member.id] !== reach[sink.id] || same.length !== entries.length || same.some((e, i) => e.id !== entries[i].id)) {
+          throw new Error(`${member.id} cannot share the pass of ${sink.id}: not the same reach action and entries`);
+        }
+      }
+      for (const member of group) results[member.id] = {};
+      // The page-wide problems count for every sink of the pass; a text check is the sink's own.
+      const record = (entry, problems, own = () => []) => {
+        for (const member of group) {
+          const all = [...problems, ...own(member)];
+          runs++;
+          for (const problem of all) failures.push(`${member.id} ${entry.id}: ${problem}`);
+          results[member.id][entry.id] = all.length > 0 ? `failed: ${all.join('; ')}` : member.kind === 'shown' && member.exact !== false ? 'shown as text' : 'checked';
+        }
       };
       let baseline = null;
       if (sink.pages === 'one') {
@@ -225,16 +253,19 @@ export async function runCorpusThroughSinks(page, { registry, corpus, reach, app
             problems.push(`the page frame changed (${frameText(baseline)} became ${frameText(state.signature.frame)})`);
           }
         }
-        if (entered && state && sink.kind === 'shown' && sink.exact !== false) {
-          try {
-            const texts = await page.locator(sink.selector).allInnerTexts();
-            const typed = (sink.value === 'name' ? (entry.expect.stored_name ?? entry.value) : entry.value).normalize('NFC').trim();
-            if (!texts.some((t) => t.includes(typed))) problems.push('the value is not shown as typed');
-          } catch (error) {
-            problems.push(`could not read the text: ${messageOf(error)}`);
+        const texts = new Map();
+        if (entered && state) {
+          for (const member of group.filter((m) => m.kind === 'shown' && m.exact !== false)) {
+            try {
+              const found = await page.locator(member.selector).allInnerTexts();
+              const typed = (member.value === 'name' ? (entry.expect.stored_name ?? entry.value) : entry.value).normalize('NFC').trim();
+              if (!found.some((t) => t.includes(typed))) texts.set(member.id, 'the value is not shown as typed');
+            } catch (error) {
+              texts.set(member.id, `could not read the text: ${messageOf(error)}`);
+            }
           }
         }
-        record(entry, problems);
+        record(entry, problems, (member) => (texts.has(member.id) ? [texts.get(member.id)] : []));
       }
     }
   } finally {
