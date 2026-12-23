@@ -1,0 +1,4 @@
+{
+  "description": "NF-PERF-02, T-PERF-004: the layout shift budget of the Classes page. null until the first run in GitHub Actions has measured it; the owner sets the number from that run (proof-report.json). No number is invented here.",
+  "classes": null
+}

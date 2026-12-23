@@ -1,9 +1,10 @@
-# PLANNING STAGE: written for the planned layout (frontend/, backend/, e2e flows of batch 8.2, scripts/run-local.sh).
-# Those do not exist yet, so this workflow has never run and nothing here is verified. Part 8 (batch 8.3) runs it and fixes it.
-# Assumptions the build sessions must meet or change here (a CI edit needs its own commit and a DECISIONS.md line):
+# F-PROOF-09 to F-PROOF-12 (batch 8.3). Started by hand (workflow_dispatch). It has NOT run on GitHub yet: the first run fixes whatever
+# it finds, and a change to this file is a CI change that needs its own commit and a line in DECISIONS.md.
 #   - `npm run e2e` runs the Playwright flows against BASE_URL and writes screenshots and proof-report.json into PROOF_DIR;
-#   - `npm run e2e:after-restart` checks that the booking made by `npm run e2e` is still there and appends to proof-report.json;
-#   - scripts/run-local.sh up seeds only a new database, so down then up keeps the booking.
+#   - `npm run e2e:after-restart` (frontend/e2e/after-restart.mjs) checks that the booking made by `npm run e2e` is still there after
+#     the restart and writes survival.json;
+#   - scripts/run-local.sh up seeds only a new database, so down then up keeps the booking;
+#   - `node scripts/proof-report.mjs finalize` writes the step results into the report: a step that did not run says "not run".
 name: e2e
 
 on:
@@ -39,6 +40,7 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - name: Start the real server (tests scripts/run-local.sh)
+        id: up
         # run-local.sh installs both sides, generates the secrets into .local/run.env, migrates, seeds,
         # builds the Angular app and starts Django. Its output prints the staff password, so the run is
         # masked first: the values are generated here, masked, and run-local.sh reuses the file.
@@ -51,16 +53,23 @@ jobs:
           echo "::add-mask::$pw"
           printf 'DJANGO_SECRET_KEY=%s\nDJANGO_ALLOWED_HOSTS=127.0.0.1,localhost\nDJANGO_ADMIN_PASSWORD=%s\nDJANGO_DEBUG=0\n' "$key" "$pw" > .local/run.env
           scripts/run-local.sh up
+      - name: Check that the printed address answers
+        id: health
+        run: |
+          mkdir -p "$PROOF_DIR"
+          curl -fsS "$BASE_URL/api/v1/health/" -o "$PROOF_DIR/health.json"
       - name: Install Playwright browsers
         working-directory: frontend
         run: npx playwright install --with-deps chromium
       - name: Playwright flows and axe checks at 320, 768 and 1280 px
+        id: flows
         working-directory: frontend
         run: |
           set -a; . ../.local/run.env; set +a
           mkdir -p "$PROOF_DIR"
           npm run e2e
       - name: Restart the server and check the booking survived
+        id: restart
         working-directory: frontend
         run: |
           ../scripts/run-local.sh down
@@ -70,6 +79,14 @@ jobs:
       - name: Stop the server
         if: always()
         run: scripts/run-local.sh down
+      - name: Write the proof report
+        # Step results come from the outcomes above. "skipped" becomes "not run"; nothing is written as passed that did not pass.
+        if: always()
+        run: >
+          node scripts/proof-report.mjs finalize "$PROOF_DIR"
+          --step start=${{ steps.up.outcome == 'success' && steps.health.outcome || steps.up.outcome }}
+          --step flows=${{ steps.flows.outcome }}
+          --step restart=${{ steps.restart.outcome }}
       - name: Refuse to upload if a secret value is in the artifact folder
         # The values are never printed. .local/ is not inside proof-out and is never uploaded.
         id: guard
@@ -86,15 +103,27 @@ jobs:
             echo "An env file is in proof-out; not uploading."
             exit 1
           fi
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Upload the proof
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.guard.outcome != 'failure'
         with:
           name: proof-out
           path: |
             proof-out/screenshots/
             proof-out/proof-report.json
+            proof-out/health.json
+            proof-out/survival.json
           if-no-files-found: warn
           retention-days: 14
+      - name: Run down and reset and check the result
+        # After the secret guard, which reads .local/run.env. The server must be stopped and .local and the database removed.
+        if: always()
+        run: |
+          scripts/run-local.sh down
+          printf 'y\n' | scripts/run-local.sh reset
+          ! curl -fsS --max-time 5 "$BASE_URL/api/v1/health/"
+          test ! -e .local
+          test ! -e backend/.local
 
   commit-proof:
     # Separate job so that the write permission exists only here. It runs only when the input is true and

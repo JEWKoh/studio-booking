@@ -17,9 +17,9 @@ Depends on: Part 7 merged
 
 Checklist:
 
-- [ ] K-8.1.1 docs(docs): Review and correct Part 8's requirements.md, design.md and tasks.md once against SPEC.md, FRAMEWORK.md and contracts/ (agent rule 1) (no test)
-- [ ] K-8.1.2 docs(docs): Run the senior review of Part 7 with /code-review-and-quality (or the same labels if the command is missing) and check the note with scripts/check-review-note.mjs (NF-PRC-01 rollout, no new requirement)
-- [ ] K-8.1.3 fix(repo): Fix the Critical and Required findings in one round (one side per commit, each with its tests); record Optional and Nit in PROGRESS.md (no new requirement)
+- [x] K-8.1.1 docs(docs): Review and correct Part 8's requirements.md, design.md and tasks.md once against SPEC.md, FRAMEWORK.md and contracts/ (agent rule 1) (no test)
+- [x] K-8.1.2 docs(docs): Run the senior review of Part 7 with /code-review-and-quality (or the same labels if the command is missing) and check the note with scripts/check-review-note.mjs (NF-PRC-01 rollout, no new requirement)
+- [x] K-8.1.3 fix(repo): Fix the Critical and Required findings in one round (one side per commit, each with its tests); record Optional and Nit in PROGRESS.md (no new requirement)
 
 ## Batch 8.2: Playwright suites      Part 8. Services touched: e2e
 
@@ -36,11 +36,11 @@ Depends on: 8.1
 
 Checklist:
 
-- [ ] K-8.2.1 test(platform): Review features/ scenarios and write failing tests: Lighthouse numbers recorded only if it runs free in Actions
-- [ ] K-8.2.2 feat(platform): Implement until the tests pass: Lighthouse numbers recorded only if it runs free in Actions
-- [ ] K-8.2.3 test(e2e): Review features/ scenarios and write failing tests: Keyboard-only end-to-end flow; axe on every step and state at 320, 768, 1280 in both themes; Forced colours emulation, flow still usable; Zoom 200 and 400 percent, reflow at 320, text spacing; Hostile corpus in every place user text appears; Own-origin requests only, clean console, no CSP violation; First-frame theme check (no flash); End-to-end stays inside the throttle limits by design; Layout shift measured
-- [ ] K-8.2.4 feat(e2e): Implement until the tests pass: Keyboard-only end-to-end flow; axe on every step and state at 320, 768, 1280 in both themes; Forced colours emulation, flow still usable; Zoom 200 and 400 percent, reflow at 320, text spacing; Hostile corpus in every place user text appears; Own-origin requests only, clean console, no CSP violation; First-frame theme check (no flash); End-to-end stays inside the throttle limits by design; Layout shift measured
-- [ ] K-8.2.5 refactor(platform): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-8.2.1 test(platform): Review features/ scenarios and write failing tests: Lighthouse numbers recorded only if it runs free in Actions
+- [x] K-8.2.2 feat(platform): Implement until the tests pass: Lighthouse numbers recorded only if it runs free in Actions
+- [x] K-8.2.3 test(e2e): Review features/ scenarios and write failing tests: Keyboard-only end-to-end flow; axe on every step and state at 320, 768, 1280 in both themes; Forced colours emulation, flow still usable; Zoom 200 and 400 percent, reflow at 320, text spacing; Hostile corpus in every place user text appears; Own-origin requests only, clean console, no CSP violation; First-frame theme check (no flash); End-to-end stays inside the throttle limits by design; Layout shift measured
+- [x] K-8.2.4 feat(e2e): Implement until the tests pass: Keyboard-only end-to-end flow; axe on every step and state at 320, 768, 1280 in both themes; Forced colours emulation, flow still usable; Zoom 200 and 400 percent, reflow at 320, text spacing; Hostile corpus in every place user text appears; Own-origin requests only, clean console, no CSP violation; First-frame theme check (no flash); End-to-end stays inside the throttle limits by design; Layout shift measured
+- [x] K-8.2.5 refactor(platform): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
 
 ## Batch 8.3: e2e.yml and proof      Part 8. Services touched: platform
 
@@ -55,9 +55,9 @@ Depends on: 8.2
 
 Checklist:
 
-- [ ] K-8.3.1 test(platform): Review features/ scenarios and write failing tests: e2e.yml with the real backend and the restart survival check; Screenshots and an honest proof-report.json; Optional proof branch job; run-local.sh tested in the e2e workflow
-- [ ] K-8.3.2 ci(platform): Implement until the tests pass: e2e.yml with the real backend and the restart survival check; Screenshots and an honest proof-report.json; Optional proof branch job; run-local.sh tested in the e2e workflow
-- [ ] K-8.3.3 refactor(platform): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-8.3.1 test(platform): Review features/ scenarios and write failing tests: e2e.yml with the real backend and the restart survival check; Screenshots and an honest proof-report.json; Optional proof branch job; run-local.sh tested in the e2e workflow
+- [x] K-8.3.2 ci(platform): Implement until the tests pass: e2e.yml with the real backend and the restart survival check; Screenshots and an honest proof-report.json; Optional proof branch job; run-local.sh tested in the e2e workflow
+- [x] K-8.3.3 refactor(platform): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
 
 ## Batch 8.4: UX case study and README with proof      Part 8. Services touched: docs
 
@@ -72,9 +72,9 @@ Depends on: 8.3 (a workflow run exists)
 
 Checklist:
 
-- [ ] K-8.4.1 test(platform): Failing script tests for the document checks of F-PROOF-13, NF-DOC-01
-- [ ] K-8.4.2 docs(docs): Write the documents: UX case study; README at most 70 lines with proof and honest limits
-- [ ] K-8.4.3 refactor(platform): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-8.4.1 test(platform): Failing script tests for the document checks of F-PROOF-13, NF-DOC-01
+- [x] K-8.4.2 docs(docs): Write the documents: UX case study; README at most 70 lines with proof and honest limits
+- [x] K-8.4.3 refactor(platform): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
 
 ## Batch 8.5: Junior review and final README check      Part 8. Services touched: docs
 
@@ -89,6 +89,6 @@ Depends on: 8.4
 
 Checklist:
 
-- [ ] K-8.5.1 test(platform): Failing script tests for the document checks of NF-PRC-02
-- [ ] K-8.5.2 docs(docs): Write the documents: Junior review at the end
-- [ ] K-8.5.3 refactor(platform): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-8.5.1 test(platform): Failing script tests for the document checks of NF-PRC-02
+- [x] K-8.5.2 docs(docs): Write the documents: Junior review at the end
+- [x] K-8.5.3 refactor(platform): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
