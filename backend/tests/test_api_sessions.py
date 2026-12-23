@@ -88,6 +88,15 @@ def test_T_SESS_005_a_bad_date_is_refused(seeded, api):
         assert [(e["field"], e["code"]) for e in body["errors"]] == [("date", "invalid_date")]
 
 
+def test_T_SESS_005_a_date_outside_years_1000_to_9998_is_refused(seeded, api):
+    for value in ["9999-12-31", "0050-01-01", "0999-12-31", "0001-01-01"]:
+        response = api.get(LIST, {"date": value})
+        assert response.status_code == 400, value
+        assert [(e["field"], e["code"]) for e in response.json()["errors"]] == [("date", "invalid_date")]
+    for value in ["1000-01-01", "9998-12-31"]:
+        assert api.get(LIST, {"date": value}).status_code == 200, value
+
+
 def test_T_SESS_005_other_bad_parameters_are_refused(seeded, api):
     cases = [
         ({"class": "Bad Slug"}, "class"), ({"level": "expert"}, "level"), ({"day": "xyz"}, "day"),
