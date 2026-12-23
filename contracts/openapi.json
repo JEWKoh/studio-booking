@@ -235,6 +235,16 @@
                 "tags": [
                     "discounts"
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyCodeRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
                 "responses": {
                     "200": {
                         "content": {
@@ -431,6 +441,16 @@
                 "tags": [
                     "quotes"
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/QuoteRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
                 "responses": {
                     "200": {
                         "content": {
@@ -755,6 +775,31 @@
                     "ordering",
                     "page",
                     "page_size"
+                ]
+            },
+            "ApplyCodeRequest": {
+                "type": "object",
+                "properties": {
+                    "class": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Class slug."
+                    },
+                    "participants": {
+                        "type": "integer",
+                        "maximum": 4,
+                        "minimum": 1
+                    },
+                    "code": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Trimmed and upper-cased; any unusable code gives the same E_DISCOUNT_INVALID."
+                    }
+                },
+                "required": [
+                    "class",
+                    "code",
+                    "participants"
                 ]
             },
             "ClassDetail": {
@@ -1260,6 +1305,40 @@
                     "is_sample",
                     "rate",
                     "rate_as_of"
+                ]
+            },
+            "QuoteRequest": {
+                "type": "object",
+                "properties": {
+                    "class": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Class slug."
+                    },
+                    "participants": {
+                        "type": "integer",
+                        "maximum": 4,
+                        "minimum": 1
+                    },
+                    "discount_code": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Trimmed and upper-cased; an unusable code is E_DISCOUNT_INVALID."
+                    },
+                    "display_currency": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "One of SGD, USD, EUR, GBP or JPY."
+                    },
+                    "shown_total": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "The total the client showed, in SGD with 2 decimals, for example 170.00."
+                    }
+                },
+                "required": [
+                    "class",
+                    "participants"
                 ]
             },
             "SessionClass": {

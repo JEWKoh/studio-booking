@@ -26,6 +26,14 @@ export interface AppliedSessionFilters {
   page_size: number;
 }
 
+export interface ApplyCodeRequest {
+  /** Class slug. */
+  class: string;
+  participants: number;
+  /** Trimmed and upper-cased; any unusable code gives the same E_DISCOUNT_INVALID. */
+  code: string;
+}
+
 export interface ClassDetail {
   slug: string;
   title: string;
@@ -165,6 +173,18 @@ export interface QuoteDisplay {
   is_sample: boolean;
   /** Always true. */
   estimate: boolean;
+}
+
+export interface QuoteRequest {
+  /** Class slug. */
+  class: string;
+  participants: number;
+  /** Trimmed and upper-cased; an unusable code is E_DISCOUNT_INVALID. */
+  discount_code?: string;
+  /** One of SGD, USD, EUR, GBP or JPY. */
+  display_currency?: string;
+  /** The total the client showed, in SGD with 2 decimals, for example 170.00. */
+  shown_total?: string;
 }
 
 export interface SessionClass {
