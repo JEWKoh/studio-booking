@@ -1,6 +1,7 @@
 // NF-API-04 R3 (D-15, D-47): the Angular client types and the demo seed module are generated, never edited by hand.
 //   frontend/src/app/core/api/generated.ts   from contracts/openapi.json
 //   frontend/src/app/core/api/demo-seed.ts   from contracts/seed.json
+//   frontend/src/app/core/api/demo-rates.ts  from contracts/rates.sample.json
 // Usage: gen-client-files.mjs [--root <dir>] [--write]
 // Without --write the committed files are compared with a fresh generation and the exit code is 1 when one differs.
 // openapi-typescript is not used because it needs TypeScript 5 and the project pins 6.0.3 (D-47). This generator
@@ -69,9 +70,14 @@ export function demoSeedFromSeed(seed) {
   return `${HEADER} contracts/seed.json. Do not edit by hand (D-23, D-47).\n\nexport const DEMO_SEED = ${JSON.stringify(seed, null, 2)} as const;\n`;
 }
 
+export function demoRatesFromRates(rates) {
+  return `${HEADER} contracts/rates.sample.json. Do not edit by hand (D-30, D-47).\n\nexport const DEMO_RATES = ${JSON.stringify(rates, null, 2)} as const;\n`;
+}
+
 export const OUTPUTS = [
   { file: 'frontend/src/app/core/api/generated.ts', source: 'contracts/openapi.json', generate: typesFromSchema },
   { file: 'frontend/src/app/core/api/demo-seed.ts', source: 'contracts/seed.json', generate: demoSeedFromSeed },
+  { file: 'frontend/src/app/core/api/demo-rates.ts', source: 'contracts/rates.sample.json', generate: demoRatesFromRates },
 ];
 
 function fresh(root, output) {
