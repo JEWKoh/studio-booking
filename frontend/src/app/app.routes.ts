@@ -9,9 +9,7 @@ const bookingStep = (n: 2 | 3 | 4): CanActivateFn => (route) => {
   const injector = inject(Injector);
   return import('./features/booking/step-guard').then((m) => runInInjectionContext(injector, () => m.checkStep(n, route)));
 };
-const later = 'This page is filled in by a later part of the build.';
 const noindex: { meta: PageMeta } = { meta: { noindex: true } };
-const page = (path: string, heading: string, title = heading) => ({ path, loadComponent: () => import('./pages/pages').then((m) => m.StaticPage), title, data: { heading, body: later, ...noindex } });
 const step = (slug: string, n: 2 | 3 | 4, title: string, loadComponent: Route['loadComponent']): Route => ({ path: `book/${slug}`, canActivate: [bookingStep(n)], runGuardsAndResolvers: 'always', loadComponent, title, data: noindex });
 const pub = (description: string): { meta: PageMeta } => ({ meta: { description } });
 
@@ -29,7 +27,7 @@ export const routes: Routes = [
     resolve: { meta: classPageResolver },
   },
   { path: 'about', title: 'About', loadComponent: () => import('./pages/about-page').then((m) => m.AboutPage), data: pub('About Kiln and Clay Studio: a fictional pottery studio made up for a booking demo.') },
-  page('manage', 'Manage a booking'),
+  { path: 'manage', title: 'Manage a booking', loadComponent: () => import('./features/manage/manage-page').then((m) => m.ManagePage), data: noindex },
   { path: 'accessibility', title: 'Accessibility', loadComponent: () => import('./pages/accessibility-page').then((m) => m.AccessibilityPage), data: pub('The accessibility statement: what is checked automatically, what is not tested, and no conformance claim.') },
   { path: 'privacy', title: 'Privacy', loadComponent: () => import('./pages/privacy-page').then((m) => m.PrivacyPage), data: pub('What this demo site keeps in your browser, that it sets no cookies of its own, and how to clear it.') },
   { path: 'book', pathMatch: 'full', redirectTo: 'book/time' },

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom, of } from 'rxjs';
+import { firstValueFrom, of, throwError } from 'rxjs';
 import { byText, typeInto, wait } from '../../../testing/booking-flow';
 import { readExample } from '../../../testing/contract';
 import { readSrc } from '../../../testing/files';
@@ -271,9 +271,7 @@ describe('F-MAN-08 change time', () => {
     await s.find();
     await s.press('Change time');
     await choose(s, s.open[1].id);
-    vi.spyOn(s.api, 'changeSession').mockImplementation(() => {
-      throw new ApiError('E_SESSION_CLOSED', 409, 'That session has already started.');
-    });
+    vi.spyOn(s.api, 'changeSession').mockReturnValue(throwError(() => new ApiError('E_SESSION_CLOSED', 409, 'That session has already started.')));
     await s.press('Confirm new time');
     expect(s.main()).toContain('That session has already started.');
   });
