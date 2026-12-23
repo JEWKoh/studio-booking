@@ -18,7 +18,7 @@ Depends on: Part 4 merged
 Checklist:
 
 - [x] K-5.1.1 docs(docs): Review and correct Part 5's requirements.md, design.md and tasks.md once against SPEC.md, FRAMEWORK.md and contracts/ (agent rule 1) (no test)
-- [ ] K-5.1.2 docs(docs): Run the senior review of Part 4 with /code-review-and-quality (or the same labels if the command is missing) and check the note with scripts/check-review-note.mjs (NF-PRC-01 rollout, no new requirement)
+- [x] K-5.1.2 docs(docs): Run the senior review of Part 4 with /code-review-and-quality (or the same labels if the command is missing) and check the note with scripts/check-review-note.mjs (NF-PRC-01 rollout, no new requirement)
 - [ ] K-5.1.3 fix(repo): Fix the Critical and Required findings in one round (one side per commit, each with its tests); record Optional and Nit in PROGRESS.md (no new requirement)
 
 ## Batch 5.2: Booking backend      Part 5. Services touched: backend, contracts, frontend (BookingApi create, one per commit)
