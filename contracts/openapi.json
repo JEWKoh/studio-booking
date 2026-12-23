@@ -1,0 +1,660 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Studio booking API",
+        "version": "1.0.0",
+        "description": "Read API of a fictional pottery studio (docs/API.md). Errors are application/problem+json with a stable code."
+    },
+    "paths": {
+        "/api/v1/classes/": {
+            "get": {
+                "operationId": "classes_list",
+                "description": "Unknown and repeated query parameters are refused with E_VALIDATION. The envelope is the one of SPEC.md 5.8.",
+                "summary": "List classes with search, filters, ordering and pages",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "day",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "fri",
+                                "mon",
+                                "sat",
+                                "sun",
+                                "thu",
+                                "tue",
+                                "wed"
+                            ]
+                        },
+                        "description": "Weekday of an upcoming session in the studio zone."
+                    },
+                    {
+                        "in": "query",
+                        "name": "level",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "advanced",
+                                "beginner",
+                                "intermediate"
+                            ]
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "max_duration",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Minutes, 1 to 1440."
+                    },
+                    {
+                        "in": "query",
+                        "name": "max_price",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Decimal string with at most 2 digits after the point."
+                    },
+                    {
+                        "in": "query",
+                        "name": "min_duration",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "Minutes, 1 to 1440."
+                    },
+                    {
+                        "in": "query",
+                        "name": "ordering",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "title, price or next_session, each with an optional minus. Default title."
+                    },
+                    {
+                        "in": "query",
+                        "name": "page",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "From 1."
+                    },
+                    {
+                        "in": "query",
+                        "name": "page_size",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "1 to 50. Default 12."
+                    },
+                    {
+                        "in": "query",
+                        "name": "q",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Search title, summary, tags and description. NFC, trimmed, at most 64 characters (longer text is cut, applied.q_truncated is true). % and _ match literally."
+                    }
+                ],
+                "tags": [
+                    "classes"
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ClassList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "429": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "405": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/classes/{slug}/": {
+            "get": {
+                "operationId": "classes_retrieve",
+                "description": "A slug that is unknown or breaks the slug format answers the same 404 E_NOT_FOUND.",
+                "summary": "One class with its upcoming sessions and seats left",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "classes"
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ClassDetail"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "429": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "405": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/health/": {
+            "get": {
+                "operationId": "health_retrieve",
+                "description": "200 when the database can be read; 503 E_BUSY when it cannot. No secret is shown.",
+                "summary": "Liveness and database state",
+                "tags": [
+                    "health"
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Health"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "405": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "AppliedClassFilters": {
+                "type": "object",
+                "properties": {
+                    "q": {
+                        "type": "string",
+                        "description": "The normalised search text, at most 64 characters."
+                    },
+                    "q_truncated": {
+                        "type": "boolean"
+                    },
+                    "level": {
+                        "$ref": "#/components/schemas/LevelEnum"
+                    },
+                    "max_price": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,6}(?:\\.\\d{0,2})?$"
+                    },
+                    "min_duration": {
+                        "type": "integer"
+                    },
+                    "max_duration": {
+                        "type": "integer"
+                    },
+                    "day": {
+                        "$ref": "#/components/schemas/DayEnum"
+                    },
+                    "ordering": {
+                        "type": "string"
+                    },
+                    "page": {
+                        "type": "integer"
+                    },
+                    "page_size": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "ordering",
+                    "page",
+                    "page_size",
+                    "q",
+                    "q_truncated"
+                ]
+            },
+            "ClassDetail": {
+                "type": "object",
+                "properties": {
+                    "slug": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "summary": {
+                        "type": "string"
+                    },
+                    "level": {
+                        "$ref": "#/components/schemas/LevelEnum"
+                    },
+                    "duration_minutes": {
+                        "type": "integer"
+                    },
+                    "price_per_person": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,6}(?:\\.\\d{0,2})?$"
+                    },
+                    "currency": {
+                        "type": "string"
+                    },
+                    "picture": {
+                        "type": "string"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "min_age": {
+                        "type": "integer"
+                    },
+                    "max_group_size": {
+                        "type": "integer"
+                    },
+                    "included": {
+                        "type": "string"
+                    },
+                    "what_to_bring": {
+                        "type": "string"
+                    },
+                    "accessibility_notes": {
+                        "type": "string"
+                    },
+                    "cancellation_policy": {
+                        "type": "string"
+                    },
+                    "sessions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/UpcomingSession"
+                        }
+                    }
+                },
+                "required": [
+                    "accessibility_notes",
+                    "cancellation_policy",
+                    "currency",
+                    "description",
+                    "duration_minutes",
+                    "included",
+                    "level",
+                    "max_group_size",
+                    "min_age",
+                    "picture",
+                    "price_per_person",
+                    "sessions",
+                    "slug",
+                    "summary",
+                    "tags",
+                    "title",
+                    "what_to_bring"
+                ]
+            },
+            "ClassList": {
+                "type": "object",
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "next": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "A relative URL, or null on the last page."
+                    },
+                    "previous": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "A relative URL, or null on the first page."
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ClassListItem"
+                        }
+                    },
+                    "applied": {
+                        "$ref": "#/components/schemas/AppliedClassFilters"
+                    }
+                },
+                "required": [
+                    "applied",
+                    "count",
+                    "next",
+                    "previous",
+                    "results"
+                ]
+            },
+            "ClassListItem": {
+                "type": "object",
+                "properties": {
+                    "slug": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "summary": {
+                        "type": "string"
+                    },
+                    "level": {
+                        "$ref": "#/components/schemas/LevelEnum"
+                    },
+                    "duration_minutes": {
+                        "type": "integer"
+                    },
+                    "price_per_person": {
+                        "type": "string",
+                        "format": "decimal",
+                        "pattern": "^-?\\d{0,6}(?:\\.\\d{0,2})?$"
+                    },
+                    "currency": {
+                        "type": "string"
+                    },
+                    "picture": {
+                        "type": "string"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "next_session": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/NextSession"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "currency",
+                    "duration_minutes",
+                    "level",
+                    "next_session",
+                    "picture",
+                    "price_per_person",
+                    "slug",
+                    "summary",
+                    "tags",
+                    "title"
+                ]
+            },
+            "DayEnum": {
+                "enum": [
+                    "mon",
+                    "tue",
+                    "wed",
+                    "thu",
+                    "fri",
+                    "sat",
+                    "sun"
+                ],
+                "type": "string",
+                "description": "* `mon` - mon\n* `tue` - tue\n* `wed` - wed\n* `thu` - thu\n* `fri` - fri\n* `sat` - sat\n* `sun` - sun"
+            },
+            "Health": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "description": "Always ok when the server answers."
+                    },
+                    "database": {
+                        "type": "string",
+                        "description": "ok when the database was read."
+                    }
+                },
+                "required": [
+                    "database",
+                    "status"
+                ]
+            },
+            "LevelEnum": {
+                "enum": [
+                    "beginner",
+                    "intermediate",
+                    "advanced"
+                ],
+                "type": "string",
+                "description": "* `beginner` - beginner\n* `intermediate` - intermediate\n* `advanced` - advanced"
+            },
+            "NextSession": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "seats_left": {
+                        "type": "integer",
+                        "minimum": 0
+                    }
+                },
+                "required": [
+                    "id",
+                    "seats_left",
+                    "starts_at"
+                ]
+            },
+            "Problem": {
+                "type": "object",
+                "description": "RFC 9457 problem details with the stable project code (SPEC.md 5.3, D-12). Clients branch on code only.",
+                "properties": {
+                    "type": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "integer"
+                    },
+                    "detail": {
+                        "type": "string"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "errors": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProblemFieldError"
+                        },
+                        "description": "E_VALIDATION only."
+                    },
+                    "retry_after": {
+                        "type": "integer",
+                        "description": "E_RATE_LIMIT only: seconds to wait."
+                    }
+                },
+                "required": [
+                    "code",
+                    "detail",
+                    "status",
+                    "title",
+                    "type"
+                ]
+            },
+            "ProblemFieldError": {
+                "type": "object",
+                "properties": {
+                    "field": {
+                        "type": "string"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "message": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code",
+                    "field",
+                    "message"
+                ]
+            },
+            "UpcomingSession": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "capacity": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "seats_left": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "sold_out": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "capacity",
+                    "id",
+                    "seats_left",
+                    "sold_out",
+                    "starts_at"
+                ]
+            }
+        }
+    }
+}
