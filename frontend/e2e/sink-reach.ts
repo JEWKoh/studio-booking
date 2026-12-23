@@ -35,8 +35,13 @@ export function setReserve(reserve: Reserve): void {
   reserveFrom = reserve;
 }
 const reserve = (scope: string, n = 1) => reserveFrom(scope, n);
-/** A page load costs a few catalog reads (the same estimate as visit() in proof.e2e.ts). */
-const PAGE_READS = 6;
+/**
+ * Catalog reads reserved for one page load. Measured on the real server in a real browser, fresh context, network idle:
+ * /classes 1 GET (list); /classes/<slug> 1 GET; /book/time?class=<slug> 2 GET (classes page_size=50, sessions page_size=1)
+ * plus 1 POST /api/v1/quotes/ (quote scope, not catalog_read); /book/details 1 GET (sessions page_size=100); /, /about and
+ * /manage 0. The most one page load reads is 2, plus 1 as margin = 3. The quote reserves below stay as they are.
+ */
+const PAGE_READS = 3;
 
 /** A session of the class with a free seat, read from the API. */
 async function openSession(page: Page): Promise<number> {
@@ -96,7 +101,7 @@ async function lookUp(page: Page, reference: string, email: string): Promise<voi
 //   time:    1 classes read + 1 sessions read + 1 quote
 //   review:  1 sessions read + 1 quote (load() of review-page.ts)
 //   details, manage, confirmation: nothing at load
-// PAGE_READS stays the generous estimate for opening a page and for book() and lookUp().
+// PAGE_READS (above) is the measured most one page load reads, plus 1 margin, for opening a page and for book() and lookUp().
 
 /** Opens `route` once and waits for `ready`, inside the budget (catalog reads, and quotes when the page asks for one). */
 const openRoute = (route: string, ready: string, quotes = 0): ((page: Page) => Promise<void>) => async (page) => {
