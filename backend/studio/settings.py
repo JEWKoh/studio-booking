@@ -95,6 +95,15 @@ SECURE_HSTS_SECONDS = 0 if LOCAL_HTTP else 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = not LOCAL_HTTP
 SECURE_HSTS_PRELOAD = not LOCAL_HTTP
 
+# Mail (F-BOOK-05, D-20). The mailers setting of Django 6.1 (docs, topics/email, "Configuring email"): MAILERS maps an alias to
+# {"BACKEND": dotted path, "OPTIONS": {...}}, and a message sent without `using` goes through the "default" alias.
+# The console backend prints each message and sends nothing anywhere: this project never sends a real e-mail.
+MAILERS = {"default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}}
+DEFAULT_FROM_EMAIL = "Kiln and Clay Studio <bookings@example.com>"
+# check --deploy raises mail.E001 for any development-only mail backend. The console backend is chosen on purpose
+# (a fictional studio that sends no real e-mail), so this one check is silenced and no other.
+SILENCED_SYSTEM_CHECKS = ["mail.E001"]
+
 ROOT_URLCONF = "studio.urls"
 WSGI_APPLICATION = "studio.wsgi.application"
 

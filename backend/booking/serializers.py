@@ -181,3 +181,65 @@ class ExchangeRateListSerializer(serializers.Serializer):
     label = serializers.CharField(help_text="Says the rates are estimates, and SAMPLE RATES when they are sample values.")
     base = serializers.CharField(help_text="Always SGD.")
     results = ExchangeRateSerializer(many=True)
+
+
+# Bookings (contracts/bookings.create*, SPEC.md 5.5, 5.6, 5.9).
+@extend_schema_serializer(component_name="BookingCreate")
+class BookingCreateRequestSerializer(serializers.Serializer):
+    session = serializers.IntegerField(min_value=1, help_text="Session id.")
+    participants = serializers.IntegerField(min_value=1, max_value=4)
+    name = serializers.CharField(max_length=80, help_text="1 to 80 characters after trim; no control, bidirectional or zero-width characters.")
+    email = serializers.CharField(max_length=254, help_text="One @, a dot in the domain, no spaces. Stored as typed.")
+    discount_code = serializers.CharField(required=False, allow_null=True, help_text="Trimmed and upper-cased; an unusable code is E_DISCOUNT_INVALID.")
+    shown_total = serializers.CharField(required=False, allow_null=True, help_text="The total the client showed, in SGD with 2 decimals, for example 153.00.")
+    display_currency = serializers.CharField(required=False, allow_null=True, help_text="One of SGD, USD, EUR, GBP or JPY.")
+
+
+class BookingSessionSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    starts_at = serializers.DateTimeField()
+    class_slug = serializers.CharField()
+    class_title = serializers.CharField()
+
+
+class PriceSnapshotSerializer(serializers.Serializer):
+    """Write-once (SPEC.md 5.6). The display fields are null when no display currency was shown."""
+
+    class_title = serializers.CharField()
+    unit_price = serializers.CharField()
+    currency = serializers.CharField(help_text="Always SGD.")
+    participants = serializers.IntegerField()
+    subtotal = serializers.CharField()
+    discount_code = serializers.CharField(allow_null=True)
+    discount_amount = serializers.CharField()
+    total = serializers.CharField()
+    display_currency = serializers.CharField(allow_null=True)
+    rate = serializers.CharField(allow_null=True, help_text="Units of the display currency for 1 SGD, 4 decimals.")
+    rate_as_of = serializers.DateField(allow_null=True)
+    converted_total = serializers.CharField(allow_null=True, help_text="An estimate for display only, with the digits of the display currency.")
+    rate_is_sample = serializers.BooleanField(allow_null=True)
+
+
+class BookingSerializer(serializers.Serializer):
+    reference = serializers.CharField(help_text="KC- and 8 characters, for example KC-7QX4M2PD.")
+    status = serializers.ChoiceField(choices=["confirmed", "cancelled"])
+    version = serializers.IntegerField(help_text="The ETag without quotes.")
+    name = serializers.CharField()
+    email = serializers.CharField()
+    participants = serializers.IntegerField()
+    session = BookingSessionSerializer()
+    price_snapshot = PriceSnapshotSerializer()
+    created_at = serializers.DateTimeField()
+    updated_at = serializers.DateTimeField()
+
+
+class AlternativeSessionSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    starts_at = serializers.DateTimeField()
+    class_slug = serializers.CharField()
+    class_title = serializers.CharField()
+    seats_left = serializers.IntegerField(min_value=0)
+
+
+class SessionFullProblemSerializer(ProblemSerializer):
+    alternatives = AlternativeSessionSerializer(many=True, help_text="Up to 3 nearest sessions of the same class with enough seats.")

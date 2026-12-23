@@ -346,14 +346,9 @@ def test_T_BOOK_016_the_use_is_an_atomic_conditional_update(open_session, api, m
     from booking import bookings
     from booking.models import DiscountCode
 
-    real = bookings.usable_code
-
-    def stale(raw, class_type, participants, now):
-        code = real(raw, class_type, participants, now)
-        DiscountCode.objects.filter(pk=code.pk).update(max_total_uses=1, used_count=1)
-        return code
-
-    monkeypatch.setattr(bookings, "usable_code", stale)
+    looked_at = DiscountCode.objects.get(code="SAMPLE10")  # what step 9 saw: a code with uses left
+    DiscountCode.objects.filter(pk=looked_at.pk).update(max_total_uses=1, used_count=1)  # then another booking took the last use
+    monkeypatch.setattr(bookings, "usable_code", lambda raw, class_type, participants, now: looked_at)
     before = booking_count()
     response = book(api, payload(open_session, discount_code="SAMPLE10"))
     assert response.status_code == 400 and response.json()["code"] == "E_DISCOUNT_INVALID"

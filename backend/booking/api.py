@@ -1,5 +1,7 @@
-"""Endpoints: health, class list, class by slug, sessions list, exchange rates, quotes and discount apply (SPEC.md 5.2)."""
-from drf_spectacular.utils import OpenApiParameter, extend_schema
+"""Endpoints: health, class list, class by slug, sessions list, exchange rates, quotes, discount apply and booking create (SPEC.md 5.2)."""
+import logging
+
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework.response import Response
 
 from . import clock
@@ -8,15 +10,17 @@ from .catalog import (
     DAYS, DEFAULT_ORDERING, DEFAULT_PAGE_SIZE, DEFAULT_SESSION_PAGE_SIZE, MAX_PAGE_SIZE, MAX_SESSION_PAGE_SIZE, attach_next_sessions, attach_sessions, filtered_classes,
     filtered_sessions, ordered_classes, page_link, parse_class_query, parse_session_query, session_page_link,
 )
+from .bookings import booking_data, create_booking, parse_booking, send_confirmation
 from .errors import ApiError
 from .models import LEVELS, SLUG_VALIDATOR, ClassType
 from .quote import APPLY_FIELDS, QUOTE_FIELDS, make_quote, parse_request, rates_answer
 from .serializers import (
-    ApplyCodeRequestSerializer, ClassDetailSerializer, ClassListItemSerializer, ClassListSerializer, ExchangeRateListSerializer, HealthSerializer,
-    PriceChangedProblemSerializer, ProblemSerializer, QuoteRequestSerializer, QuoteSerializer, SessionListItemSerializer, SessionListSerializer,
+    ApplyCodeRequestSerializer, BookingCreateRequestSerializer, BookingSerializer, ClassDetailSerializer, ClassListItemSerializer, ClassListSerializer, ExchangeRateListSerializer, HealthSerializer,
+    PriceChangedProblemSerializer, ProblemSerializer, QuoteRequestSerializer, QuoteSerializer, SessionFullProblemSerializer, SessionListItemSerializer, SessionListSerializer,
 )
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
+logger = logging.getLogger("booking.api")
 
 
 def problem(*statuses):
@@ -177,3 +181,49 @@ class ApplyDiscountView(ApiView):
     def post(self, request):
         parsed = parse_request(read_json_object(request), APPLY_FIELDS)
         return Response(make_quote(parsed, clock.now()))
+
+
+class BookingCreateView(ApiView):
+    http_method_names = ["post"]
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        # Every booking answer, an error too, may hold personal data and must not be cached (NF-SEC-21).
+        response = super().finalize_response(request, response, *args, **kwargs)
+        response["Cache-Control"] = "no-store"
+        return response
+
+    @extend_schema(
+        operation_id="bookings_create",
+        summary="Create a booking",
+        description=(
+            "Header Idempotency-Key (a UUID version 4 in lower case) is required. The checks run in the order of SPEC.md 5.3 inside one transaction: "
+            "an earlier answer for the same key (200 with Idempotency-Replayed: true, or 409 E_IDEMPOTENCY_CONFLICT for a different body), "
+            "the session (404, 409 E_SESSION_CLOSED), the code (400 E_DISCOUNT_INVALID), the price (409 E_PRICE_CHANGED), the seats (409 E_SESSION_FULL with alternatives). "
+            "The price is calculated on the server and frozen in price_snapshot. A confirmation message is printed by the console mailer and nothing is sent anywhere."
+        ),
+        parameters=[OpenApiParameter("Idempotency-Key", str, OpenApiParameter.HEADER, required=True, description="UUID version 4, lower case, canonical form.")],
+        request={"application/json": BookingCreateRequestSerializer},
+        responses={
+            201: OpenApiResponse(BookingSerializer, description="Created. Headers Location, ETag and Cache-Control: no-store."),
+            200: OpenApiResponse(BookingSerializer, description="The same key and body again: the original booking, header Idempotency-Replayed: true."),
+            **problem(400, 404, 413, 415),
+            (409, PROBLEM_MEDIA_TYPE): SessionFullProblemSerializer,
+            **PROBLEM_RESPONSES,
+        },
+    )
+    def post(self, request):
+        body = read_json_object(request)
+        parsed = parse_booking(body, request.META.get("HTTP_IDEMPOTENCY_KEY"))
+        booking, replayed = create_booking(parsed, clock.now())
+        if replayed:
+            logger.info("booking replayed: %s", booking.reference)
+        else:
+            logger.info("booking created: %s session %s participants %s", booking.reference, booking.session_id, booking.participants)
+            send_confirmation(booking)
+        response = Response(BookingSerializer(booking_data(booking)).data, status=200 if replayed else 201)
+        response["ETag"] = f'"{booking.version}"'
+        if replayed:
+            response["Idempotency-Replayed"] = "true"
+        else:
+            response["Location"] = f"/api/v1/bookings/{booking.reference}/"
+        return response
