@@ -15,8 +15,9 @@ from .errors import ApiError
 from .models import LEVELS, SLUG_VALIDATOR, ClassType
 from .quote import APPLY_FIELDS, QUOTE_FIELDS, make_quote, parse_request, rates_answer
 from .serializers import (
-    ApplyCodeRequestSerializer, BookingCreateRequestSerializer, BookingSerializer, ClassDetailSerializer, ClassListItemSerializer, ClassListSerializer, ExchangeRateListSerializer, HealthSerializer,
-    PriceChangedProblemSerializer, ProblemSerializer, QuoteRequestSerializer, QuoteSerializer, SessionFullProblemSerializer, SessionListItemSerializer, SessionListSerializer,
+    ApplyCodeRequestSerializer, BookingConflictProblemSerializer, BookingCreateRequestSerializer, BookingSerializer, ClassDetailSerializer, ClassListItemSerializer,
+    ClassListSerializer, ExchangeRateListSerializer, HealthSerializer, PriceChangedProblemSerializer, ProblemSerializer, QuoteRequestSerializer, QuoteSerializer,
+    SessionListItemSerializer, SessionListSerializer,
 )
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
@@ -206,8 +207,8 @@ class BookingCreateView(ApiView):
         responses={
             201: OpenApiResponse(BookingSerializer, description="Created. Headers Location, ETag and Cache-Control: no-store."),
             200: OpenApiResponse(BookingSerializer, description="The same key and body again: the original booking, header Idempotency-Replayed: true."),
-            **problem(400, 404, 413, 415),
-            (409, PROBLEM_MEDIA_TYPE): SessionFullProblemSerializer,
+            **problem(400, 404, 413, 415, 503),
+            (409, PROBLEM_MEDIA_TYPE): BookingConflictProblemSerializer,
             **PROBLEM_RESPONSES,
         },
     )

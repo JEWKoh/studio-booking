@@ -241,5 +241,10 @@ class AlternativeSessionSerializer(serializers.Serializer):
     seats_left = serializers.IntegerField(min_value=0)
 
 
-class SessionFullProblemSerializer(ProblemSerializer):
-    alternatives = AlternativeSessionSerializer(many=True, help_text="Up to 3 nearest sessions of the same class with enough seats.")
+class BookingConflictProblemSerializer(ProblemSerializer):
+    """The 409 answers of POST bookings: E_SESSION_CLOSED and E_IDEMPOTENCY_CONFLICT (no extras), E_PRICE_CHANGED, E_SESSION_FULL."""
+
+    quote = QuoteSerializer(required=False, help_text="E_PRICE_CHANGED only: the new breakdown.")
+    alternatives = AlternativeSessionSerializer(
+        many=True, required=False, help_text="E_SESSION_FULL only: up to 3 nearest sessions of the same class with enough seats."
+    )
