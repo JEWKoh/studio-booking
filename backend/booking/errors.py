@@ -7,8 +7,10 @@ PROBLEM_CONTENT_TYPE = "application/problem+json"
 PROBLEMS = {
     "E_VALIDATION": (400, "validation", "Invalid request", "Some details need fixing."),
     "E_MALFORMED_JSON": (400, "malformed-json", "Malformed JSON", "The request could not be read."),
+    "E_DISCOUNT_INVALID": (400, "discount-invalid", "Code can not be used", "This code can not be used."),
     "E_NOT_FOUND": (404, "not-found", "Not found", "We could not find that."),
     "E_METHOD_NOT_ALLOWED": (405, "method-not-allowed", "Method not allowed", "That action is not available here."),
+    "E_PRICE_CHANGED": (409, "price-changed", "Price changed", "The price changed. Please check the new price."),
     "E_PAYLOAD_TOO_LARGE": (413, "payload-too-large", "Payload too large", "The request is too large."),
     "E_UNSUPPORTED_MEDIA_TYPE": (415, "unsupported-media-type", "Unsupported media type", "Only JSON is accepted."),
     "E_INTERNAL": (500, "internal", "Internal error", "Something went wrong on our side. Nothing was booked."),
@@ -19,21 +21,24 @@ PROBLEMS = {
 class ApiError(Exception):
     """Raised by a view; the exception handler of ApiView turns it into a problem response."""
 
-    def __init__(self, code, *, errors=None, headers=None):
+    def __init__(self, code, *, errors=None, headers=None, extras=None):
         super().__init__(code)
         self.code = code
         self.errors = errors
         self.headers = headers or {}
+        self.extras = extras
 
     def response(self):
-        return problem_response(self.code, errors=self.errors, headers=self.headers)
+        return problem_response(self.code, errors=self.errors, headers=self.headers, extras=self.extras)
 
 
-def problem_response(code, *, errors=None, headers=None):
+def problem_response(code, *, errors=None, headers=None, extras=None):
     status, slug, title, detail = PROBLEMS[code]
     body = {"type": f"/problems/{slug}", "title": title, "status": status, "detail": detail, "code": code}
     if errors is not None:
         body["errors"] = errors
+    if extras:
+        body.update(extras)
     response = JsonResponse(body, status=status, content_type=PROBLEM_CONTENT_TYPE)
     for name, value in (headers or {}).items():
         response[name] = value

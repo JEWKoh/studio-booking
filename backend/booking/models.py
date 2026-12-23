@@ -1,7 +1,11 @@
-"""Data model (docs/DATA-MODEL.md sections 2.1 to 2.3, 3 and 5). Discounts and rates arrive in Part 4."""
+"""Data model (docs/DATA-MODEL.md sections 2 to 3 and 5): classes, sessions, bookings, discount codes, rates, price history."""
+from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models import F, Q
+from django.db.models.functions import Upper
+
+from .pricing import CURRENCIES
 
 SLUG_VALIDATOR = RegexValidator(r"^[a-z0-9]+(-[a-z0-9]+)*$", "Use lower case letters, digits and single hyphens.")
 REFERENCE_VALIDATOR = RegexValidator(r"^KC-[ABCDEFGHJKMNPQRSTVWXYZ23456789]{8}$", "Not a booking reference.")
@@ -9,6 +13,8 @@ REFERENCE_VALIDATOR = RegexValidator(r"^KC-[ABCDEFGHJKMNPQRSTVWXYZ23456789]{8}$"
 LEVELS = [("beginner", "beginner"), ("intermediate", "intermediate"), ("advanced", "advanced")]
 PICTURES = ["wheel", "bowl", "glaze", "kids", "mug", "vase"]
 STATUSES = [("confirmed", "confirmed"), ("cancelled", "cancelled")]
+DISCOUNT_KINDS = [("percentage", "percentage"), ("fixed", "fixed")]
+CODE_VALIDATOR = RegexValidator(r"^[A-Z0-9_-]{1,32}$", "Use upper case letters, digits, hyphens and underscores, 1 to 32 characters.")
 
 
 class ClassType(models.Model):
@@ -55,6 +61,80 @@ class ClassType(models.Model):
         return self.tags.split()
 
 
+class PriceHistory(models.Model):
+    """One row for each change of a class price, written by the admin save (F-PRICE-01). Read-only in the admin."""
+
+    class_type = models.ForeignKey(ClassType, on_delete=models.PROTECT, related_name="price_history")
+    changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    changed_by_name = models.CharField(max_length=150)
+    changed_at = models.DateTimeField(auto_now_add=True)
+    old_price = models.DecimalField(max_digits=8, decimal_places=2)
+    new_price = models.DecimalField(max_digits=8, decimal_places=2)
+
+    class Meta:
+        ordering = ["-changed_at", "-id"]
+        verbose_name_plural = "price history"
+
+    def __str__(self):
+        return f"{self.class_type}: {self.old_price} to {self.new_price}"
+
+
+class DiscountCode(models.Model):
+    """A discount code (F-PRICE-04). The rules that decide whether it applies are in quote.py and pricing.py."""
+
+    code = models.CharField(max_length=32, unique=True, validators=[CODE_VALIDATOR])
+    kind = models.CharField(max_length=10, choices=DISCOUNT_KINDS)
+    value = models.DecimalField(max_digits=8, decimal_places=2, help_text="Percent (above 0, at most 100) or an amount in SGD.")
+    valid_from = models.DateTimeField()
+    valid_until = models.DateTimeField()
+    max_total_uses = models.PositiveIntegerField()
+    used_count = models.PositiveIntegerField(default=0)
+    class_type = models.ForeignKey(ClassType, null=True, blank=True, on_delete=models.PROTECT, related_name="discount_codes")
+    min_participants = models.PositiveSmallIntegerField(null=True, blank=True)
+    active = models.BooleanField(default=True)
+    is_sample = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["code"]
+        constraints = [
+            models.CheckConstraint(condition=Q(code=Upper("code")), name="discountcode_code_upper_case"),
+            models.CheckConstraint(condition=Q(kind__in=[v for v, _ in DISCOUNT_KINDS]), name="discountcode_kind_valid"),
+            models.CheckConstraint(condition=Q(value__gt=0), name="discountcode_value_above_zero"),
+            models.CheckConstraint(condition=Q(kind="fixed") | Q(value__lte=100), name="discountcode_percentage_at_most_100"),
+            models.CheckConstraint(condition=Q(valid_until__gt=F("valid_from")), name="discountcode_until_after_from"),
+            models.CheckConstraint(condition=Q(max_total_uses__gte=1), name="discountcode_max_uses_at_least_1"),
+            models.CheckConstraint(condition=Q(used_count__lte=F("max_total_uses")), name="discountcode_used_within_max"),
+            models.CheckConstraint(condition=Q(min_participants__isnull=True) | Q(min_participants__gte=1, min_participants__lte=4), name="discountcode_min_participants_1_to_4"),
+        ]
+
+    def __str__(self):
+        return self.code
+
+    def save(self, *args, **kwargs):
+        self.code = self.code.strip().upper()
+        super().save(*args, **kwargs)
+
+
+class ExchangeRate(models.Model):
+    """Units of a display currency for 1 SGD on a date (F-PRICE-06). Sample values, used for display only."""
+
+    currency = models.CharField(max_length=3)
+    rate = models.DecimalField(max_digits=12, decimal_places=4)
+    as_of = models.DateField()
+    is_sample = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["currency", "-as_of"]
+        constraints = [
+            models.UniqueConstraint(fields=["currency", "as_of"], name="exchangerate_currency_date_unique"),
+            models.CheckConstraint(condition=Q(currency__in=list(CURRENCIES)), name="exchangerate_currency_supported"),
+            models.CheckConstraint(condition=Q(rate__gt=0), name="exchangerate_rate_above_zero"),
+        ]
+
+    def __str__(self):
+        return f"{self.currency} {self.rate} on {self.as_of}"
+
+
 class Session(models.Model):
     class_type = models.ForeignKey(ClassType, on_delete=models.PROTECT, related_name="sessions")
     starts_at = models.DateTimeField(db_index=True)
@@ -89,6 +169,7 @@ class Booking(models.Model):
     idempotency_key = models.UUIDField(unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    discount = models.ForeignKey("DiscountCode", null=True, blank=True, on_delete=models.SET_NULL, related_name="bookings")
 
     class_title = models.CharField(max_length=80)
     unit_price = models.DecimalField(max_digits=8, decimal_places=2)

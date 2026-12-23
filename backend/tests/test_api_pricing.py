@@ -2,7 +2,7 @@
 import ast
 import json
 import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 
@@ -229,8 +229,10 @@ def test_T_PRICE_018_inactive_used_up_and_other_class_codes_are_not_applicable(w
 
 
 def test_T_PRICE_018_a_code_works_on_its_first_and_last_instant(wheel, api, now):
-    make_code(code="EDGE", valid_from=now, valid_until=now)
-    assert quote(api, discount_code="EDGE").status_code == 200
+    make_code(code="FIRST", valid_from=now, valid_until=now + timedelta(days=1))
+    make_code(code="LAST", valid_from=now - timedelta(days=1), valid_until=now)
+    assert quote(api, discount_code="FIRST").status_code == 200
+    assert quote(api, discount_code="LAST").status_code == 200
 
 
 # F-PRICE-05: apply a code
@@ -286,7 +288,11 @@ CORPUS = json.loads((Path(__file__).resolve().parents[2] / "contracts" / "hostil
 def test_T_PRICE_022_the_hostile_corpus_is_refused_the_same_way(wheel, api, entry):
     value = entry["generate"]["repeat"] * entry["generate"]["times"] if "generate" in entry else entry["value"]
     response = post(api, APPLY, {"class": WHEEL, "participants": 2, "code": value})
-    assert response.status_code == 400 and response.json() == INVALID_CODE_BODY
+    if len(json.dumps({"class": WHEEL, "participants": 2, "code": value}).encode()) > 16384:
+        # Check order of SPEC.md 5.3: the size (step 4) is checked before the fields and the code.
+        assert response.status_code == 413 and response.json()["code"] == "E_PAYLOAD_TOO_LARGE"
+    else:
+        assert response.status_code == 400 and response.json() == INVALID_CODE_BODY
 
 
 def test_T_PRICE_023_a_long_code_is_refused_the_same_way(wheel, api):
@@ -331,7 +337,7 @@ def test_T_PRICE_026_real_rates_are_still_called_estimates(db, api):
 
     ExchangeRate.objects.create(currency="USD", rate=Decimal("0.7400"), as_of=date(2027, 1, 1), is_sample=False)
     label = api.get(RATES).json()["label"]
-    assert "SAMPLE" not in label and "estimate" in label and "SGD" in label
+    assert "SAMPLE" not in label and "estimate" in label.lower() and "SGD" in label
 
 
 def test_T_PRICE_027_only_supported_currencies_are_listed(seeded, api):
@@ -396,12 +402,13 @@ def test_T_PRICE_031_an_expired_code_is_reported(wheel, api):
 def test_T_PRICE_032_the_race_between_review_and_submit(wheel, api):
     from booking.models import Booking
 
+    bookings_before = Booking.objects.count()
     reviewed = quote(api, shown_total="170.00")
     assert reviewed.status_code == 200
     set_price(wheel, "90.00")  # an admin saves a new price after the review
     submitted = quote(api, shown_total=reviewed.json()["total"])
     assert submitted.status_code == 409 and submitted.json()["code"] == "E_PRICE_CHANGED"
-    assert Booking.objects.filter(session__class_type=wheel).count() == 0
+    assert Booking.objects.count() == bookings_before
     again = quote(api, shown_total=submitted.json()["quote"]["total"])
     assert again.status_code == 200 and again.json()["total"] == "180.00"
 

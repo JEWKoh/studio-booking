@@ -15,7 +15,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from booking.models import Booking, ClassType, Session
+from booking.models import Booking, ClassType, DiscountCode, ExchangeRate, Session
 from booking.studio import STUDIO_ZONE
 
 SLOTS = [time(10, 0), time(14, 0), time(18, 30)]
@@ -25,7 +25,11 @@ REFERENCE_ALPHABET = "ABCDEFGHJKMNPQRSTVWXYZ23456789"
 
 # The six classes live in contracts/seed.json, which DemoBookingApi reads too (SPEC.md 5.1, D-23).
 SEED_FILE = Path(__file__).resolve().parents[4] / "contracts" / "seed.json"
-CLASSES = json.loads(SEED_FILE.read_text(encoding="utf-8"))["classes"]
+_SEED = json.loads(SEED_FILE.read_text(encoding="utf-8"))
+CLASSES = _SEED["classes"]
+DISCOUNT_CODES = _SEED["discount_codes"]
+# The sample rates are in contracts/rates.sample.json, which DemoBookingApi reads too (SPEC.md 5.1, D-30).
+RATES = json.loads((SEED_FILE.parent / "rates.sample.json").read_text(encoding="utf-8"))["results"]
 
 
 def studio_today():
@@ -45,7 +49,7 @@ def fake_reference(n):
 
 
 class Command(BaseCommand):
-    help = "Create the six classes, 14 days of sessions, fake bookings and (with a password) the staff user."
+    help = "Create the six classes, 14 days of sessions, fake bookings, the sample codes and rates and (with a password) the staff user."
 
     def add_arguments(self, parser):
         parser.add_argument("--anchor", help="first day, YYYY-MM-DD (default: today in the studio zone)")
@@ -60,6 +64,7 @@ class Command(BaseCommand):
             classes = [self.class_row(row) for row in CLASSES]
             sessions = self.sessions(classes, anchor)
             self.bookings(sessions)
+            self.pricing()
             if password:
                 self.staff(password)
         self.stdout.write(f"Seeded {len(classes)} classes and {len(sessions)} sessions from {anchor.isoformat()}.")
@@ -117,6 +122,25 @@ class Command(BaseCommand):
                 "total": unit * participants,
             },
         )
+
+    def pricing(self):
+        for row in DISCOUNT_CODES:
+            DiscountCode.objects.get_or_create(
+                code=row["code"],
+                defaults={
+                    "kind": row["kind"],
+                    "value": Decimal(row["value"]),
+                    "valid_from": datetime.fromisoformat(row["valid_from"]),
+                    "valid_until": datetime.fromisoformat(row["valid_until"]),
+                    "max_total_uses": row["max_total_uses"],
+                    "min_participants": row["min_participants"],
+                    "is_sample": row["is_sample"],
+                },
+            )
+        for row in RATES:
+            ExchangeRate.objects.get_or_create(
+                currency=row["currency"], as_of=date.fromisoformat(row["as_of"]), defaults={"rate": Decimal(row["rate"]), "is_sample": row["is_sample"]}
+            )
 
     def staff(self, password):
         user, _ = get_user_model().objects.get_or_create(username=STAFF_USERNAME)
