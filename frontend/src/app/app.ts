@@ -5,11 +5,12 @@ import { ErrorPage } from './error-page';
 import { ErrorState } from './core/error-state';
 import { LiveRegionService } from './core/live-region.service';
 import { RouteAnnouncer } from './core/route-announcer';
+import { OfflineBanner } from './ui/offline-banner';
 import { ThemeControl } from './ui/theme-control';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, ThemeControl, ErrorPage],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, ThemeControl, ErrorPage, OfflineBanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<a class="skip-link" href="#main" (click)="skipToMain($event)">Skip to main content</a>
     <header class="site-header">
@@ -30,6 +31,7 @@ import { ThemeControl } from './ui/theme-control';
         </nav>
         <app-theme-control />
       </div>
+      <app-offline-banner />
     </header>
     <main id="main" #main tabindex="-1">
       @if (errors.failed()) {

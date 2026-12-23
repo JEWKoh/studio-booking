@@ -22,9 +22,21 @@ interface Problem {
   alternatives: readonly AlternativeSession[];
   /** A link to the step that can fix it. */
   fix: 'time' | 'details' | null;
+  /** The request may not have reached the server: Retry sends it again with the same idempotency key (F-REC-02). */
+  retry?: boolean;
 }
 
 const CODE_GONE = 'This code can not be used.';
+
+/** F-REC-02 and the safe messages of the Part 7 design: answers after which the same booking request can be sent again. */
+const SAME_KEY = 'Retry sends the same booking request, so nothing is booked twice.';
+const RETRY_TEXT: Partial<Record<ApiError['code'], string>> = {
+  E_NETWORK: 'The request did not reach the server. Nothing was booked yet.',
+  E_OFFLINE: 'You are offline. Nothing was booked yet.',
+  E_TIMEOUT: 'The server took too long. Nothing was booked yet.',
+  E_INTERNAL: '',
+  E_BUSY: '',
+};
 
 /**
  * Step 3 (F-BOOK-09): what the visitor chose and typed, as text, with an edit link per section, and a fresh server quote. Confirm sends the
@@ -93,6 +105,9 @@ const CODE_GONE = 'This code can not be used.';
                 }
               </ul>
             }
+            @if (p.retry) {
+              <p><button type="button" [disabled]="busy() || wait.active()" (click)="confirm()">Retry</button></p>
+            }
             @if (p.fix === 'time') {
               <p><a [routerLink]="'/book/time'" [queryParams]="query()">Choose another time</a></p>
             } @else if (p.fix === 'details') {
@@ -101,7 +116,7 @@ const CODE_GONE = 'This code can not be used.';
           </div>
         }
         <div class="continue-row">
-          <button type="button" class="btn btn-primary" [attr.aria-busy]="busy() ? 'true' : null" [disabled]="quote() === null || wait.active()" (click)="confirm()">{{ changed() ? 'Confirm booking at the new price' : 'Confirm booking' }}</button>
+          <button type="button" class="btn btn-primary" [attr.aria-busy]="busy() ? 'true' : null" [disabled]="busy() || quote() === null || wait.active()" (click)="confirm()">{{ changed() ? 'Confirm booking at the new price' : 'Confirm booking' }}</button>
           @if (busy()) {
             <span>Booking your place</span>
           }
@@ -252,6 +267,13 @@ export class ReviewPage {
         break;
       case 'E_VALIDATION':
         this.tell({ ...none, fix: 'details' });
+        break;
+      case 'E_NETWORK':
+      case 'E_OFFLINE':
+      case 'E_TIMEOUT':
+      case 'E_INTERNAL':
+      case 'E_BUSY':
+        this.tell({ ...none, message: `${RETRY_TEXT[error.code] || error.message} ${SAME_KEY}`, retry: true });
         break;
       default:
         this.tell(none);

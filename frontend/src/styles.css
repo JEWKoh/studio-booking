@@ -107,6 +107,14 @@ header.site-header {
   text-align: center;
 }
 
+.offline-banner {
+  margin: 0;
+  padding: var(--s-2) var(--s-4);
+  background: var(--c-surface-2);
+  border-block-start: 2px solid var(--c-border);
+  text-align: center;
+}
+
 .header-row {
   display: flex;
   flex-wrap: wrap;

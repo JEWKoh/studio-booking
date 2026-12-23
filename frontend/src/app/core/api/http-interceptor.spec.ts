@@ -78,11 +78,11 @@ describe('NF-FE-02 the HTTP interceptor', () => {
     const { api, http } = setUp();
     const quote = failure(firstValueFrom(api.quote(quoteRequest)));
     http.expectOne('/api/v1/quotes/').error(offline);
-    const patch = failure(firstValueFrom(api.cancelBooking('KC-7Q4M9X', 'mei@example.com', 1)));
-    http.expectOne('/api/v1/bookings/KC-7Q4M9X/').error(offline);
+    const patch = failure(firstValueFrom(api.cancelBooking('KC-7Q4M9XA2', 'mei@example.com', 1)));
+    http.expectOne('/api/v1/bookings/KC-7Q4M9XA2/').error(offline);
     await flushTimers();
     http.expectNone('/api/v1/quotes/');
-    http.expectNone('/api/v1/bookings/KC-7Q4M9X/');
+    http.expectNone('/api/v1/bookings/KC-7Q4M9XA2/');
     expect((await quote).code).toBe('E_NETWORK');
     expect((await patch).code).toBe('E_NETWORK');
   });
