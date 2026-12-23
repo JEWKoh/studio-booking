@@ -422,3 +422,9 @@ Bundle size measured here: Bootstrap 5.3.9 `bootstrap.min.css` is 232360 bytes, 
 - The scenario "Snapshot fields are write-once" named a PATCH, which is built in Part 6 (SPEC.md 4.7). In Part 5 it is tested with a total in the create body (E_VALIDATION), a model save (ValueError) and the read-only admin; batch 6.2 repeats it with a PATCH.
 - Every answer of POST bookings, errors too, carries `Cache-Control: no-store` (SPEC.md 5.9 says "booking responses").
 - A session id above 2^63-1 answers E_NOT_FOUND (it can not exist and SQLite can not take it as a parameter), so it is never a 500.
+
+### D-60 Bundle budget after the booking store (K-5.3.2)
+- Measured in the sandbox with `node scripts/bundle-size.mjs frontend/dist/studio/browser` after `ng build`: `theme-init.js` 543 bytes, `styles-LWUIT5QB.css` 9458 bytes, `main-DTBOP2EE.js` 294546 bytes, total 304547 bytes (Part 4: 300251). The growth is the create call and its validators in `HttpBookingApi` (K-5.2.5, total 301420 then), the live region note for the step guard and the route wrapper that loads the guard.
+- Found while building: with the step guard imported directly in `app.routes.ts`, `@ngrx/signals` and `BookingStore` went into the first bundle (total 310599 bytes). The guard is now loaded with a dynamic import inside a small `CanActivateFn` in `app.routes.ts`, so the store, the draft code and `@ngrx/signals` are in lazy chunks. Loading the booking validators of `HttpBookingApi` lazily as well was tried (total 303090) and dropped: it made every create call asynchronous before the request and the saving of about 1.5 kB did not justify the extra code.
+- `scripts/bundle-budget.json` is raised from 300251 to the measured 304547, no margin, as D-50 asks. Not measured in GitHub Actions (no workflow has run).
+- Why, by FRAMEWORK.md section 6: correctness over a smaller change. Lost: a budget with zero headroom again.
