@@ -100,8 +100,9 @@ Feature: Creating a booking
   @F-BOOK-03 @part5
   Scenario: Snapshot fields are write-once
     Given a booking
-    When the API tries to send a total in a PATCH and the admin form is opened
-    Then the API refuses it with E_VALIDATION and the admin shows the field read-only
+    When the API is sent a total in the create body, the model is saved with another total and the admin form is opened
+    Then the API refuses it with E_VALIDATION, the model refuses it and the admin shows the field read-only
+    # PATCH of a booking is built in Part 6 (SPEC.md 4.7); batch 6.2 repeats this scenario with a total in a PATCH body.
 
   # F-BOOK-04: E_SESSION_FULL with nearest alternatives (Part 5, batch 5.2)
 
