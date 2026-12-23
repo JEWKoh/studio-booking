@@ -10,7 +10,7 @@ from booking.contract_check import check_example, load_schema
 
 CONTRACTS = Path(__file__).resolve().parents[2] / "contracts"
 SCHEMA_FILE = CONTRACTS / "openapi.json"
-LATER_PARTS = ("/api/v1/bookings", "/api/v1/quotes", "/api/v1/discounts", "/api/v1/sessions", "/api/v1/exchange-rates")
+LATER_PARTS = ("/api/v1/bookings", "/api/v1/quotes", "/api/v1/discounts", "/api/v1/exchange-rates")
 
 
 def pairs():
@@ -53,6 +53,7 @@ def test_T_API_020_examples_match_the_schema():
             checked.append(request_file.name)
     assert "classes.list.request.json" in checked and "classes.detail.request.json" in checked and "health.ok.request.json" in checked
     assert "errors.method-not-allowed.request.json" in checked
+    assert "sessions.list.request.json" in checked and "sessions.list-invalid.request.json" in checked
 
 
 def test_T_API_020_every_unchecked_example_belongs_to_a_later_part():

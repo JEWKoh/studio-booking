@@ -278,6 +278,154 @@
                     }
                 }
             }
+        },
+        "/api/v1/sessions/": {
+            "get": {
+                "operationId": "sessions_list",
+                "description": "Started sessions are not listed. date and day use the studio zone. Unknown and repeated query parameters are refused with E_VALIDATION.",
+                "summary": "List upcoming sessions with seats left, filters and pages",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "available_only",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "false",
+                                "true"
+                            ]
+                        },
+                        "description": "true hides sold-out sessions."
+                    },
+                    {
+                        "in": "query",
+                        "name": "class",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Class slug."
+                    },
+                    {
+                        "in": "query",
+                        "name": "date",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "A studio day, YYYY-MM-DD."
+                    },
+                    {
+                        "in": "query",
+                        "name": "day",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "fri",
+                                "mon",
+                                "sat",
+                                "sun",
+                                "thu",
+                                "tue",
+                                "wed"
+                            ]
+                        },
+                        "description": "Weekday in the studio zone."
+                    },
+                    {
+                        "in": "query",
+                        "name": "level",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "advanced",
+                                "beginner",
+                                "intermediate"
+                            ]
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "ordering",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "starts_at"
+                            ]
+                        },
+                        "description": "Only starts_at, which is also the default."
+                    },
+                    {
+                        "in": "query",
+                        "name": "page",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "From 1."
+                    },
+                    {
+                        "in": "query",
+                        "name": "page_size",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "1 to 100. Default 20."
+                    }
+                ],
+                "tags": [
+                    "sessions"
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SessionList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "429": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "405": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -325,6 +473,42 @@
                     "page_size",
                     "q",
                     "q_truncated"
+                ]
+            },
+            "AppliedSessionFilters": {
+                "type": "object",
+                "properties": {
+                    "class": {
+                        "type": "string"
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "A studio day, YYYY-MM-DD."
+                    },
+                    "day": {
+                        "$ref": "#/components/schemas/DayEnum"
+                    },
+                    "level": {
+                        "$ref": "#/components/schemas/LevelEnum"
+                    },
+                    "available_only": {
+                        "type": "boolean"
+                    },
+                    "ordering": {
+                        "type": "string"
+                    },
+                    "page": {
+                        "type": "integer"
+                    },
+                    "page_size": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "ordering",
+                    "page",
+                    "page_size"
                 ]
             },
             "ClassDetail": {
@@ -623,6 +807,97 @@
                     "code",
                     "field",
                     "message"
+                ]
+            },
+            "SessionClass": {
+                "type": "object",
+                "properties": {
+                    "slug": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "level": {
+                        "$ref": "#/components/schemas/LevelEnum"
+                    }
+                },
+                "required": [
+                    "level",
+                    "slug",
+                    "title"
+                ]
+            },
+            "SessionList": {
+                "type": "object",
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    },
+                    "next": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "A relative URL, or null on the last page."
+                    },
+                    "previous": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "A relative URL, or null on the first page."
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SessionListItem"
+                        }
+                    },
+                    "applied": {
+                        "$ref": "#/components/schemas/AppliedSessionFilters"
+                    }
+                },
+                "required": [
+                    "applied",
+                    "count",
+                    "next",
+                    "previous",
+                    "results"
+                ]
+            },
+            "SessionListItem": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "capacity": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "seats_left": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "sold_out": {
+                        "type": "boolean"
+                    },
+                    "class": {
+                        "$ref": "#/components/schemas/SessionClass"
+                    }
+                },
+                "required": [
+                    "capacity",
+                    "class",
+                    "id",
+                    "seats_left",
+                    "sold_out",
+                    "starts_at"
                 ]
             },
             "UpcomingSession": {
