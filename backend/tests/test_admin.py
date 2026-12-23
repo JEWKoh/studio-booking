@@ -73,11 +73,11 @@ def test_T_SEC_043_hostile_names_are_escaped_in_the_admin_list(staff_client, mak
 
 def test_T_SEC_025_admin_has_its_own_policy(db):
     response = https_client().get("/admin/login/")
-    policy = response["Content-Security-Policy-Report-Only"]
+    policy = response["Content-Security-Policy"]
     assert "frame-ancestors 'none'" in policy
     assert "require-trusted-types-for" not in policy
     assert "script-src 'self'" in policy
-    other = https_client().get("/nothing-here/")["Content-Security-Policy-Report-Only"]
+    other = https_client().get("/nothing-here/")["Content-Security-Policy"]
     assert "require-trusted-types-for 'script'" in other
     assert policy != other
 
