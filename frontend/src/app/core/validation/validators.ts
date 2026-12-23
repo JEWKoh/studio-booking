@@ -1,40 +1,37 @@
 import { SERVER_CODES, ServerErrorCode, badResponse } from '../api/api-error';
-import { AlternativeSession, Booking, ClassDetail, ClassList, ClassListItem, ExchangeRateList, Health, NextSession, Problem, Quote, SessionList, SessionListItem, UpcomingSession } from '../api/generated';
+import { ClassDetail, ClassList, ClassListItem, ExchangeRateList, Health, NextSession, Problem, Quote, SessionList, SessionListItem, UpcomingSession } from '../api/generated';
 
 // One hand-written validator per shape (D-14, NF-SEC-04). A value that does not fit is E_BAD_RESPONSE and is never used.
 // Text is returned exactly as it came: validation never escapes or strips (NF-SEC-02).
-type Obj = Record<string, unknown>;
+export type Obj = Record<string, unknown>;
 
-const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 const MONEY = /^\d{1,6}\.\d{2}$/;
-const QUOTE_MONEY = /^\d{1,7}\.\d{2}$/;
-const CONVERTED = /^\d{1,12}(\.\d{2})?$/;
-const RATE = /^\d{1,8}\.\d{4}$/;
-const CODE = /^[A-Z0-9_-]{1,32}$/;
-const REFERENCE = /^KC-[ABCDEFGHJKMNPQRSTVWXYZ23456789]{8}$/;
-const KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
+export const QUOTE_MONEY = /^\d{1,7}\.\d{2}$/;
+export const CONVERTED = /^\d{1,12}(\.\d{2})?$/;
+export const RATE = /^\d{1,8}\.\d{4}$/;
+export const CODE = /^[A-Z0-9_-]{1,32}$/;
 export const CURRENCY_CODES = ['SGD', 'USD', 'EUR', 'GBP', 'JPY'] as const;
 export const LEVELS = ['beginner', 'intermediate', 'advanced'] as const;
 export const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 export const PICTURES = ['wheel', 'bowl', 'glaze', 'kids', 'mug', 'vase'] as const;
 
-const fail = (): never => {
+export const fail = (): never => {
   throw badResponse();
 };
 
-function obj(value: unknown): Obj {
+export function obj(value: unknown): Obj {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Obj) : fail();
 }
-const text = (o: Obj, key: string): string => (typeof o[key] === 'string' ? (o[key] as string) : fail());
-const whole = (o: Obj, key: string, min = 0): number =>
+export const text = (o: Obj, key: string): string => (typeof o[key] === 'string' ? (o[key] as string) : fail());
+export const whole = (o: Obj, key: string, min = 0): number =>
   Number.isInteger(o[key]) && (o[key] as number) >= min ? (o[key] as number) : fail();
-const flag = (o: Obj, key: string): boolean => (typeof o[key] === 'boolean' ? (o[key] as boolean) : fail());
-const oneOf = <T extends string>(o: Obj, key: string, allowed: readonly T[]): T =>
+export const flag = (o: Obj, key: string): boolean => (typeof o[key] === 'boolean' ? (o[key] as boolean) : fail());
+export const oneOf = <T extends string>(o: Obj, key: string, allowed: readonly T[]): T =>
   typeof o[key] === 'string' && (allowed as readonly string[]).includes(o[key] as string) ? (o[key] as T) : fail();
-const matching = (o: Obj, key: string, pattern: RegExp): string => (pattern.test(text(o, key)) ? (o[key] as string) : fail());
-const list = (o: Obj, key: string): unknown[] => (Array.isArray(o[key]) ? (o[key] as unknown[]) : fail());
+export const matching = (o: Obj, key: string, pattern: RegExp): string => (pattern.test(text(o, key)) ? (o[key] as string) : fail());
+export const list = (o: Obj, key: string): unknown[] => (Array.isArray(o[key]) ? (o[key] as unknown[]) : fail());
 const link = (o: Obj, key: string): void => {
   if (o[key] !== null && typeof o[key] !== 'string') fail();
 };
@@ -167,57 +164,6 @@ export function validateQuote(value: unknown): Quote {
   return o as unknown as Quote;
 }
 
-/** The up to 3 nearest sessions of an E_SESSION_FULL answer (F-BOOK-04). */
-export function validateAlternatives(value: unknown): AlternativeSession[] {
-  if (!Array.isArray(value) || value.length > 3) return fail();
-  for (const entry of value) {
-    const o = obj(entry);
-    whole(o, 'id', 1);
-    matching(o, 'starts_at', INSTANT);
-    matching(o, 'class_slug', SLUG);
-    text(o, 'class_title');
-    whole(o, 'seats_left', 1);
-  }
-  return value as AlternativeSession[];
-}
-
-/** A booking as the create call answers (F-BOOK-01): the reference, the session and the write-once snapshot (SPEC.md 5.6). */
-export function validateBooking(value: unknown): Booking {
-  const o = obj(value);
-  matching(o, 'reference', REFERENCE);
-  oneOf(o, 'status', ['confirmed', 'cancelled'] as const);
-  whole(o, 'version', 1);
-  text(o, 'name');
-  text(o, 'email');
-  whole(o, 'participants', 1);
-  const session = obj(o['session']);
-  whole(session, 'id', 1);
-  matching(session, 'starts_at', INSTANT);
-  matching(session, 'class_slug', SLUG);
-  text(session, 'class_title');
-  const snapshot = obj(o['price_snapshot']);
-  text(snapshot, 'class_title');
-  matching(snapshot, 'unit_price', QUOTE_MONEY);
-  text(snapshot, 'currency');
-  whole(snapshot, 'participants', 1);
-  matching(snapshot, 'subtotal', QUOTE_MONEY);
-  if (snapshot['discount_code'] !== null) matching(snapshot, 'discount_code', CODE);
-  matching(snapshot, 'discount_amount', QUOTE_MONEY);
-  matching(snapshot, 'total', QUOTE_MONEY);
-  if (snapshot['display_currency'] === null) {
-    for (const key of ['rate', 'rate_as_of', 'converted_total', 'rate_is_sample']) if (snapshot[key] !== null) fail();
-  } else {
-    oneOf(snapshot, 'display_currency', CURRENCY_CODES);
-    matching(snapshot, 'rate', RATE);
-    matching(snapshot, 'rate_as_of', DAY);
-    matching(snapshot, 'converted_total', CONVERTED);
-    flag(snapshot, 'rate_is_sample');
-  }
-  matching(o, 'created_at', INSTANT);
-  matching(o, 'updated_at', INSTANT);
-  return o as unknown as Booking;
-}
-
 /** The rates answer (F-PRICE-06). */
 export function validateExchangeRateList(value: unknown): ExchangeRateList {
   const o = obj(value);
@@ -332,38 +278,4 @@ export function validateSeedCodes(value: unknown): readonly SeedCode[] {
     if (o['class_slug'] !== undefined && o['class_slug'] !== null) matching(o, 'class_slug', SLUG);
   }
   return codes as SeedCode[];
-}
-
-/**
- * kc.demo.v1 (SPEC.md 5.10): the visitor's demo bookings. `session`, `participants` and `status` give the seats taken (Part 2). A
- * booking made by the create call also keeps its idempotency key, the text of its request, the code it used and the booking itself.
- */
-export interface DemoStoreBooking {
-  session: number;
-  participants: number;
-  status: 'confirmed' | 'cancelled';
-  key?: string;
-  fingerprint?: string;
-  discount_code?: string | null;
-  booking?: Booking;
-}
-export interface DemoStore {
-  version: 1;
-  bookings: DemoStoreBooking[];
-}
-
-export function validateDemoStore(value: unknown): DemoStore {
-  const o = obj(value);
-  if (o['version'] !== 1) fail();
-  for (const entry of list(o, 'bookings')) {
-    const b = obj(entry);
-    whole(b, 'session', 1);
-    whole(b, 'participants', 1);
-    oneOf(b, 'status', ['confirmed', 'cancelled'] as const);
-    if ('key' in b) matching(b, 'key', KEY);
-    if ('fingerprint' in b) text(b, 'fingerprint');
-    if ('discount_code' in b && b['discount_code'] !== null) matching(b, 'discount_code', CODE);
-    if ('booking' in b) validateBooking(b['booking']);
-  }
-  return o as unknown as DemoStore;
 }

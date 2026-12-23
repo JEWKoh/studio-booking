@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { useNoIndex } from '../core/no-index';
+import { DraftNotice } from '../features/booking/draft-notice';
 import { Stepper } from '../ui/stepper';
 
 /** A page with a heading and a short text. The real content of each page arrives in later parts. */
@@ -16,10 +17,11 @@ export class StaticPage {
 
 @Component({
   selector: 'app-step-page',
-  imports: [Stepper],
+  imports: [DraftNotice, Stepper],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<h1>{{ data.heading }}</h1>
     <app-stepper [current]="data.step" />
+    <app-draft-notice />
     <p>{{ data.body }}</p>`,
 })
 export class StepPage {

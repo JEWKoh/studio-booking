@@ -1,6 +1,7 @@
 import { isSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { convertToParamMap } from '@angular/router';
+import { patchState } from '@ngrx/signals';
 import { openApp, resetBrowserState } from '../../../testing/harness';
 import { CLIENT_MESSAGES } from '../../core/api/api-error';
 import { Booking, Quote } from '../../core/api/generated';
@@ -24,7 +25,7 @@ const savedDraft = (extra: object = {}) => ({
 });
 
 /** A new page: the test bed is rebuilt, so a root store is created again and reads kc.draft.v1 once. */
-function reload(): BookingStore {
+function reload(): InstanceType<typeof BookingStore> {
   TestBed.resetTestingModule();
   return TestBed.inject(BookingStore);
 }
@@ -84,10 +85,20 @@ describe('F-BOOK-06 the store', () => {
     expect(signals.sort()).toEqual(
       ['booking', 'classSlug', 'detailsComplete', 'email', 'firstOpenStep', 'hasSelection', 'idempotencyKey', 'name', 'notice', 'participants', 'quote', 'session'].sort(),
     );
-    for (const name of signals) {
-      expect('set' in (store[name] as object)).toBe(false);
-      expect('update' in (store[name] as object)).toBe(false);
-    }
+  });
+
+  it('T-BOOK-032: the types refuse a write from outside the store', () => {
+    const store = TestBed.inject(BookingStore);
+    // Each line below must be a compile error; if the store let a caller write, "@ts-expect-error" would itself fail the build.
+    const attempts = () => {
+      // @ts-expect-error a state signal has no set
+      store.name.set('x');
+      // @ts-expect-error a state signal has no update
+      store.session.update(() => 1);
+      // @ts-expect-error the state is protected from patchState outside the store
+      patchState(store, { name: 'x' });
+    };
+    expect(typeof attempts).toBe('function');
   });
 
   it('T-BOOK-032: the key is a version 4 UUID and a quote is only held, never invented', () => {
@@ -239,7 +250,7 @@ describe('F-BOOK-06 the step guard', () => {
     const { router } = await openApp('/book/review');
     expect(router.url).toBe('/book/time');
     await wait(150);
-    expect(TestBed.inject(LiveRegionService).message()).toBe('Choose a class and a time first.');
+    expect(TestBed.inject(LiveRegionService).message()).toBe('Choose a time. Choose a class and a time first.');
   });
 
   it.each(['/book/details', '/book/confirmation', '/book/details?class=wheel-throwing-basics', '/book/review?session=12&participants=2'])(
@@ -254,7 +265,7 @@ describe('F-BOOK-06 the step guard', () => {
     const { router } = await openApp('/book/review?class=wheel-throwing-basics&session=12&participants=2');
     expect(router.url).toBe('/book/details?class=wheel-throwing-basics&session=12&participants=2');
     await wait(150);
-    expect(TestBed.inject(LiveRegionService).message()).toBe('Fill in your details first.');
+    expect(TestBed.inject(LiveRegionService).message()).toBe('Your details. Fill in your details first.');
   });
 
   it('T-BOOK-029: confirmation without a booking goes to the first open step', async () => {

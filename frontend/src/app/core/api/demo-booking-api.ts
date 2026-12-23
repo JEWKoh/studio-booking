@@ -1,7 +1,8 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { Observable, defer } from 'rxjs';
 import { STORAGE_KEYS } from '../storage';
-import { DemoStore, DemoStoreBooking, SeedClass, SeedCode, validateDemoStore, validateExchangeRateList, validateSeed, validateSeedCodes } from '../validation/validators';
+import { DemoStore, DemoStoreBooking, validateDemoStore } from '../validation/booking-validators';
+import { SeedClass, SeedCode, validateExchangeRateList, validateSeed, validateSeedCodes } from '../validation/validators';
 import { ApiError } from './api-error';
 import { BookingInput, parseBookingRequest } from './booking-request';
 import { BookingApi, ClassListParams, SessionListParams } from './booking-api';

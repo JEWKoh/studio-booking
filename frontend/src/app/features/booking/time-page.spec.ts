@@ -125,7 +125,7 @@ describe('F-SESS-02 step 1 route, class choice, sessions grouped by day', () => 
 
 describe('F-SESS-03 session filters by level and day', () => {
   it('T-SESS-013: the day filter shows only that weekday, keeps it in the URL and announces the count', async () => {
-    const live = { announce: vi.fn(), message: () => '' };
+    const live = { announce: vi.fn(), message: () => '', takeNote: () => '' };
     const { el, fixture, router } = await open('/book/time?class=wheel-throwing-basics', [...demo, { provide: LiveRegionService, useValue: live }]);
     const before = radios(el).length;
     choose(el.querySelector<HTMLSelectElement>('select#time-day')!, 'sat');

@@ -1,12 +1,18 @@
-import { Routes } from '@angular/router';
+import { Injector, inject, runInInjectionContext } from '@angular/core';
+import { CanActivateFn, Routes } from '@angular/router';
 import { classPageResolver } from './features/classes/class-page-resolver';
 import { restoreRedirect } from './core/redirect';
 import { PageMeta } from './core/seo';
 
+/** The step guard (F-BOOK-06) loads with the step pages, not with the first page (bundle budget). */
+const bookingStep = (n: 2 | 3 | 4): CanActivateFn => (route) => {
+  const injector = inject(Injector);
+  return import('./features/booking/step-guard').then((m) => runInInjectionContext(injector, () => m.checkStep(n, route)));
+};
 const later = 'This page is filled in by a later part of the build.';
 const noindex: { meta: PageMeta } = { meta: { noindex: true } };
 const page = (path: string, heading: string, title = heading) => ({ path, loadComponent: () => import('./pages/pages').then((m) => m.StaticPage), title, data: { heading, body: later, ...noindex } });
-const step = (slug: string, n: number, heading: string) => ({ path: `book/${slug}`, loadComponent: () => import('./pages/pages').then((m) => m.StepPage), title: heading, data: { heading, step: n, body: later, ...noindex } });
+const step = (slug: string, n: 2 | 3 | 4, heading: string) => ({ path: `book/${slug}`, canActivate: [bookingStep(n)], runGuardsAndResolvers: 'always' as const, loadComponent: () => import('./pages/pages').then((m) => m.StepPage), title: heading, data: { heading, step: n, body: later, ...noindex } });
 const pub = (description: string): { meta: PageMeta } => ({ meta: { description } });
 
 export const routes: Routes = [

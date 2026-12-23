@@ -1,11 +1,12 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { Observable, catchError, defer, map, throwError } from 'rxjs';
-import { validateAlternatives, validateBooking, validateClassDetail, validateClassList, validateExchangeRateList, validateHealth, validateProblem, validateQuote, validateSessionList } from '../validation/validators';
+import { validateClassDetail, validateClassList, validateExchangeRateList, validateHealth, validateProblem, validateQuote, validateSessionList } from '../validation/validators';
 import { ApiError, badResponse } from './api-error';
 import { BookingApi, ClassListParams, SessionListParams } from './booking-api';
 import { isSlug } from './class-query';
-import { ApplyCodeRequest, Booking, BookingCreateRequest, ClassDetail, ClassList, ExchangeRateList, Health, Quote, QuoteRequest, SessionList } from './generated';
+import { validateAlternatives, validateBooking } from '../validation/booking-validators';
+import { AlternativeSession, ApplyCodeRequest, Booking, BookingCreateRequest, ClassDetail, ClassList, ExchangeRateList, Health, Quote, QuoteRequest, SessionList } from './generated';
 
 export const API_BASE = new InjectionToken<string>('API_BASE');
 
@@ -42,7 +43,10 @@ export class HttpBookingApi extends BookingApi {
   }
 
   createBooking(request: BookingCreateRequest, idempotencyKey: string): Observable<Booking> {
-    return this.post('/bookings/', request, validateBooking, { 'Idempotency-Key': idempotencyKey });
+    return this.http.post<unknown>(`${this.base}/bookings/`, request, { headers: { 'Idempotency-Key': idempotencyKey } }).pipe(
+      map(validateBooking),
+      catchError((error: unknown) => throwError(() => toApiError(error))),
+    );
   }
 
   health(): Observable<Health> {
@@ -56,8 +60,8 @@ export class HttpBookingApi extends BookingApi {
     );
   }
 
-  private post<T>(path: string, body: object, validate: (body: unknown) => T, headers: Record<string, string> = {}): Observable<T> {
-    return this.http.post<unknown>(`${this.base}${path}`, body, { headers }).pipe(
+  private post<T>(path: string, body: object, validate: (body: unknown) => T): Observable<T> {
+    return this.http.post<unknown>(`${this.base}${path}`, body).pipe(
       map(validate),
       catchError((error: unknown) => throwError(() => toApiError(error))),
     );
@@ -75,7 +79,7 @@ function toApiError(error: unknown): ApiError {
     // E_PRICE_CHANGED carries the new breakdown; without a valid one the answer is unusable (F-PRICE-07 R1).
     const quote = problem.code === 'E_PRICE_CHANGED' ? validateQuote((error.error as { quote?: unknown }).quote) : null;
     // E_SESSION_FULL carries up to 3 alternatives; a malformed list makes the answer unusable (NF-SEC-04).
-    const alternatives = problem.code === 'E_SESSION_FULL' ? validateAlternatives((error.error as { alternatives?: unknown }).alternatives) : [];
+    const alternatives: AlternativeSession[] = problem.code === 'E_SESSION_FULL' ? validateAlternatives((error.error as { alternatives?: unknown }).alternatives) : [];
     return new ApiError(problem.code as ApiError['code'], error.status, problem.detail, problem.errors ?? [], retry, quote, alternatives);
   } catch {
     return badResponse(error.status);
