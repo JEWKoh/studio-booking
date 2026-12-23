@@ -1,0 +1,24 @@
+{
+  "description": "NF-SEC-18: every place visitor text goes in or comes out (docs/SECURITY.md section 10). kind: field (typed in), shown (rendered from a visitor value), download (.ics content), admin (Django admin list, staff session). file and match name the template place; scripts/e2e-sinks.test.mjs and the Playwright run fail while a template sink is missing here or an entry is gone. value: the corpus column whose rule applies (contracts/hostile-inputs.json). stored: the value is shown only after a booking is written, so the run takes one corpus entry per category to stay inside SPEC.md 5.4 (D-28, D-70). exact false: the place shows the value shortened (search text over 64 characters) or not as visible text (aria-label), so only the page flag and the CSP are checked there.",
+  "sinks": [
+    { "id": "details-name", "kind": "field", "file": "features/booking/details-page.ts", "match": "details-name", "route": "/book/details", "selector": "#details-name", "value": "name" },
+    { "id": "details-email", "kind": "field", "file": "features/booking/details-page.ts", "match": "details-email", "route": "/book/details", "selector": "#details-email", "value": "email" },
+    { "id": "price-code", "kind": "field", "file": "features/booking/price-area.ts", "match": "price-code", "route": "/book/time", "selector": "#price-code", "value": "discount_code" },
+    { "id": "class-search", "kind": "field", "file": "features/classes/classes-page.ts", "match": "class-search", "route": "/classes", "selector": "#class-search", "value": "search_q" },
+    { "id": "class-max-price", "kind": "field", "file": "features/classes/classes-page.ts", "match": "class-max-price", "route": "/classes", "selector": "#class-max-price", "value": "number" },
+    { "id": "class-max-duration", "kind": "field", "file": "features/classes/classes-page.ts", "match": "class-max-duration", "route": "/classes", "selector": "#class-max-duration", "value": "number" },
+    { "id": "manage-reference", "kind": "field", "file": "features/manage/manage-page.ts", "match": "manage-reference", "route": "/manage", "selector": "#manage-reference", "value": "reference" },
+    { "id": "manage-email", "kind": "field", "file": "features/manage/manage-page.ts", "match": "manage-email", "route": "/manage", "selector": "#manage-email", "value": "email" },
+    { "id": "review-name", "kind": "shown", "file": "features/booking/review-page.ts", "match": "store.name()", "route": "/book/review", "selector": "main .review-value", "value": "name" },
+    { "id": "review-email", "kind": "shown", "file": "features/booking/review-page.ts", "match": "store.email()", "route": "/book/review", "selector": "main .review-value", "value": "email" },
+    { "id": "confirmation-name", "kind": "shown", "file": "features/booking/confirmation-page.ts", "match": "b.name", "route": "/book/confirmation", "selector": "main .review-value", "value": "name", "stored": true },
+    { "id": "confirmation-email", "kind": "shown", "file": "features/booking/confirmation-page.ts", "match": "b.email", "route": "/book/confirmation", "selector": "main .review-value", "value": "email", "stored": true },
+    { "id": "manage-name", "kind": "shown", "file": "features/manage/manage-page.ts", "match": "b.name", "route": "/manage", "selector": "main .review-value", "value": "name", "stored": true },
+    { "id": "manage-email-shown", "kind": "shown", "file": "features/manage/manage-page.ts", "match": "b.email", "route": "/manage", "selector": "main .review-value", "value": "email", "stored": true },
+    { "id": "search-chip", "kind": "shown", "file": "features/classes/classes-page.ts", "match": "chip.text", "route": "/classes", "selector": ".chips .chip span", "value": "search_q", "exact": false },
+    { "id": "search-chip-label", "kind": "shown", "file": "features/classes/classes-page.ts", "match": "[attr.aria-label] 'Remove ' + chip.text", "route": "/classes", "selector": ".chips .chip button", "value": "search_q", "exact": false },
+    { "id": "search-empty", "kind": "shown", "file": "features/classes/classes-page.ts", "match": "emptyText()", "route": "/classes", "selector": "main .state-box p", "value": "search_q", "exact": false },
+    { "id": "ics-content", "kind": "download", "file": "features/booking/ics.ts", "match": "DESCRIPTION", "route": "/book/confirmation", "selector": "main", "value": "name", "stored": true },
+    { "id": "admin-booking-list", "kind": "admin", "file": "backend/booking/admin.py", "match": "BookingAdmin.list_display", "route": "/admin/booking/booking/", "selector": "#result_list", "value": "name", "stored": true }
+  ]
+}
