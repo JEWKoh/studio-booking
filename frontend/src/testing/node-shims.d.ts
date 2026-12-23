@@ -14,4 +14,4 @@ declare module 'node:path' {
 declare module 'node:vm' {
   export function runInNewContext(code: string, context: object): unknown;
 }
-declare const process: { cwd(): string };
+declare const process: { cwd(): string; env: Record<string, string | undefined> };
