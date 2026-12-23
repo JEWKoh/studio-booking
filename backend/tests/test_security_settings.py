@@ -84,8 +84,8 @@ def test_T_SEC_019_headers_are_on_an_error_page_too(db):
 def test_T_SEC_020_clickjacking_is_blocked(db):
     response = https_client(raise_request_exception=False).get("/admin/login/")
     assert response["X-Frame-Options"] == "DENY"
-    assert "frame-ancestors 'none'" in response["Content-Security-Policy-Report-Only"]
-    assert "frame-ancestors 'none'" in https_client(raise_request_exception=False).get("/no-such-file.js")["Content-Security-Policy-Report-Only"]
+    assert "frame-ancestors 'none'" in response["Content-Security-Policy"]
+    assert "frame-ancestors 'none'" in https_client(raise_request_exception=False).get("/no-such-file.js")["Content-Security-Policy"]
 
 
 def test_T_SEC_021_hsts_is_on_for_https_runs():
