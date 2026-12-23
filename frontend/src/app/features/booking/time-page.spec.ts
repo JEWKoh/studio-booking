@@ -4,6 +4,7 @@ import { openApp, resetBrowserState } from '../../../testing/harness';
 import { BookingApi, SessionListParams } from '../../core/api/booking-api';
 import { DemoBookingApi } from '../../core/api/demo-booking-api';
 import { SessionList, SessionListItem } from '../../core/api/generated';
+import { CurrencyService } from '../../core/currency.service';
 import { BROWSER_ZONE } from '../../core/format';
 import { LiveRegionService } from '../../core/live-region.service';
 
@@ -307,3 +308,26 @@ describe('step 1 states', () => {
 });
 
 afterEach(() => TestBed.resetTestingModule());
+
+describe('F-PRICE-09 the price area on step 1', () => {
+  it('T-PRICE-039: step 1 shows the breakdown for the chosen class and number of people, and none without a class', async () => {
+    const none = await open('/book/time');
+    expect(none.el.querySelector('table')).toBeNull();
+    TestBed.resetTestingModule();
+    const { el, fixture } = await open('/book/time?class=wheel-throwing-basics&participants=3');
+    await settle(fixture);
+    expect(Array.from(el.querySelectorAll('table tbody td')).map((c) => c.textContent!.trim())).toEqual(['85.00', '3', '255.00', '0.00', '255.00']);
+  });
+
+  it('T-PRICE-036: Clear my data returns the display currency to SGD', async () => {
+    const { el, fixture, router } = await open('/book/time?class=wheel-throwing-basics');
+    choose(el.querySelector<HTMLSelectElement>('select#price-currency')!, 'EUR');
+    await settle(fixture);
+    expect(localStorage.getItem('kc.currency')).toBe('EUR');
+    await router.navigateByUrl('/privacy');
+    await settle(fixture);
+    Array.from(el.querySelectorAll('main button')).find((b) => b.textContent?.trim() === 'Clear my data')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(localStorage.getItem('kc.currency')).toBeNull();
+    expect(TestBed.inject(CurrencyService).choice()).toBe('SGD');
+  });
+});
