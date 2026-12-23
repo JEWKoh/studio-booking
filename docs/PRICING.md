@@ -1,6 +1,6 @@
 # Pricing, discounts, currency and the frozen booking
 
-Status: planning stage. Nothing is built yet. The rules are defined once in [SPEC.md](../SPEC.md) section 5.6 (money, discount and conversion) and the error check order in 5.3; this file explains them with examples. Requirements: F-PRICE-01 to F-PRICE-09, NF-PRICE-01 to NF-PRICE-03 (Parts 4 and 5). Decisions: D-30 in [DECISIONS.md](../DECISIONS.md).
+Status: built in Part 4 for the quote, the discount codes, the sample rates and the price area (F-PRICE-01 to F-PRICE-09, NF-PRICE-01, NF-PRICE-02); the frozen booking snapshot (section 5, NF-PRICE-03), the discount use count and the booking create path are built in Part 5. The rules are defined once in [SPEC.md](../SPEC.md) section 5.6 (money, discount and conversion) and the error check order in 5.3; this file explains them with examples. Requirements: F-PRICE-01 to F-PRICE-09, NF-PRICE-01 to NF-PRICE-03 (Parts 4 and 5). Decisions: D-30, D-54 to D-57 in [DECISIONS.md](../DECISIONS.md).
 
 No payment is taken anywhere in this project. "Price" means the amount the studio would charge. The review page, the confirmation page and the README say so in plain words.
 

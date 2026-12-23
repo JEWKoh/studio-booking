@@ -61,9 +61,9 @@ Depends on: 4.2
 
 Checklist:
 
-- [ ] K-4.3.1 test(frontend): Review features/ scenarios and write failing tests: Currency selector, Intl formatting, minor units, estimate wording; "Have a code?" field and breakdown table
-- [ ] K-4.3.2 feat(frontend): Implement until the tests pass: Currency selector, Intl formatting, minor units, estimate wording; "Have a code?" field and breakdown table
-- [ ] K-4.3.3 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-4.3.1 test(frontend): Review features/ scenarios and write failing tests: Currency selector, Intl formatting, minor units, estimate wording; "Have a code?" field and breakdown table
+- [x] K-4.3.2 feat(frontend): Implement until the tests pass: Currency selector, Intl formatting, minor units, estimate wording; "Have a code?" field and breakdown table
+- [x] K-4.3.3 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
 
 ## Batch 4.4: Part 4 coverage report      Part 4. Services touched: platform
 
