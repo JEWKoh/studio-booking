@@ -1,5 +1,5 @@
 Last completed Part: 2 (catalog: read API, BookingApi HTTP and Demo, Classes, details, Home, About, Accessibility, Privacy, SEO and prerender, Pages workflow, run-local.sh, served build with CSP nonce, bundle budget, coverage report). Batches 2.1 to 2.6 done (K-2.1.1 to K-2.6.2).
-Branch: part-2-catalog. Pull request: none open when this was written (checked with the GitHub API); the orchestrator opens it, number to be filled. Title and description: pr-title.txt and pr-body.txt next to the repository.
+Branch: part-2-catalog. Pull request 5. Title and description: pr-title.txt and pr-body.txt next to the repository.
 Next step: Part 3 (scheduling), batch 3.1 senior review of Part 2 (K-3.1.1 and following).
 Senior review of Part 1 (batch 2.1): note in .kiro/specs/part-2-catalog/review-part-1.md. Critical fixed (K-2.1.4). Open Optional: snapshot guard only in Booking.save (models.py:222); seed sessions may start in the past with the default anchor (seed.py:151). Open Nit: ALLOWED_HOSTS not stripped in DEBUG (settings.py:30); seed seat count by position (seed.py:141).
 Open problems:
