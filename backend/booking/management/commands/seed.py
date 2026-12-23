@@ -15,6 +15,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
+from booking import clock
 from booking.models import Booking, ClassType, DiscountCode, ExchangeRate, Session
 from booking.studio import STUDIO_ZONE
 
@@ -92,8 +93,10 @@ class Command(BaseCommand):
         return made
 
     def bookings(self, sessions):
-        # First session of the first class: sold out (4 + 2 of 6). Second one: nearly full (4 + 1 of 6).
-        first_class = [s for s in sessions if s.class_type.slug == CLASSES[0]["slug"]]
+        # First upcoming session of the first class: sold out (4 + 2 of 6). Second one: nearly full (4 + 1 of 6).
+        # Only upcoming sessions count: the API lists no others, so a late-day seed must not use sessions that have started (D-78).
+        now = clock.now()
+        first_class = [s for s in sessions if s.class_type.slug == CLASSES[0]["slug"] and s.starts_at > now]
         plans = [(first_class[0], [4, 2]), (first_class[1], [4, 1])] if len(first_class) >= 2 else []
         n = 0
         for session, group_sizes in plans:

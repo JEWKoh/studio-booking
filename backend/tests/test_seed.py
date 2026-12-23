@@ -84,3 +84,20 @@ def test_T_DATA_009_default_anchor_is_today_in_the_studio_zone(db):
     days = {s.starts_at.astimezone(SGT).date() for s in Session.objects.all()}
     assert min(days) >= today
     assert max(days) <= today + timedelta(days=13)
+
+
+def test_T_DATA_011_late_day_seed_keeps_sold_out_and_nearly_full_among_upcoming_sessions(db, monkeypatch):
+    from booking import clock
+
+    late = datetime(2027, 1, 5, 23, 0, tzinfo=SGT)  # after the last slot (18:30) of the anchor day
+    monkeypatch.setattr(clock, "now", lambda: late)
+    call_command("seed", "--anchor", "2027-01-05", verbosity=0)
+    upcoming = [s for s in Session.objects.order_by("starts_at") if s.starts_at > late]
+    left = {s.id: seats_left(s) for s in upcoming}
+    assert list(left.values()).count(0) == 1
+    assert list(left.values()).count(1) == 1
+    first_class = [s for s in upcoming if s.class_type.slug == "wheel-throwing-basics"]
+    assert [left[first_class[0].id], left[first_class[1].id]] == [0, 1]
+    started = Session.objects.filter(starts_at__lte=late)
+    assert started.exists()
+    assert not Booking.objects.filter(session__in=started).exists()
