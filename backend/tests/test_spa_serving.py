@@ -88,7 +88,7 @@ def test_T_SEC_029_index_html_is_not_served_as_a_plain_file_without_a_nonce(clie
     assert nonce_in_header(response) == nonce_in_root(response)
 
 
-def test_T_SEC_029_api_and_admin_addresses_are_not_taken_over_by_the_app(client):
+def test_T_SEC_029_api_and_admin_addresses_are_not_taken_over_by_the_app(client, db):
     assert client.get("/api/v1/no-such-endpoint/").json()["code"] == "E_NOT_FOUND"
     assert client.get("/api/v1/health/").status_code == 200
     assert client.get("/admin/login/").status_code == 200

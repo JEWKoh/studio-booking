@@ -51,6 +51,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "studio.spa.AppFilesMiddleware",
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -128,6 +129,11 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": "/api/v1",
     "COMPONENT_SPLIT_REQUEST": True,
 }
+
+# The built Angular app (npm run build in frontend/), served on one origin (NF-SEC-09, studio/spa.py).
+FRONTEND_DIST = os.environ.get("FRONTEND_DIST") or str(BASE_DIR.parent / "frontend" / "dist" / "studio" / "browser")
+WHITENOISE_ROOT = FRONTEND_DIST
+WHITENOISE_ALLOW_ALL_ORIGINS = False  # one origin: no Access-Control-Allow-Origin header on the files
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 USE_TZ = True
