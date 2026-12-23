@@ -64,6 +64,12 @@
       "version": "2026.11.20",
       "licence": "MPL-2.0",
       "ref": "D-37"
+    },
+    {
+      "name": "uritemplate",
+      "version": "4.2.0",
+      "licence": "BSD 3-Clause OR Apache-2.0",
+      "ref": "D-14, D-46"
     }
   ]
 }
