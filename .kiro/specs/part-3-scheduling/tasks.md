@@ -39,12 +39,12 @@ Review note (K-3.1.1): K-3.2.4 and K-3.2.5 are the frontend half (HttpBookingApi
 
 Checklist:
 
-- [ ] K-3.2.1 test(backend): Review features/ scenarios and write failing tests: BookingApi methods (HTTP and Demo) for Sessions list API with seats left and filters
-- [ ] K-3.2.2 feat(backend): Implement until the tests pass: BookingApi methods (HTTP and Demo) for Sessions list API with seats left and filters
-- [ ] K-3.2.3 feat(contracts): Add contracts/ example request and response files and update openapi.json for F-SESS-01; both sides' contract tests read them
-- [ ] K-3.2.4 test(frontend): Review features/ scenarios and write failing tests: BookingApi methods (HTTP and Demo) for Sessions list API with seats left and filters
-- [ ] K-3.2.5 feat(frontend): Implement until the tests pass: BookingApi methods (HTTP and Demo) for Sessions list API with seats left and filters
-- [ ] K-3.2.6 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-3.2.1 test(backend): Review features/ scenarios and write failing tests: BookingApi methods (HTTP and Demo) for Sessions list API with seats left and filters
+- [x] K-3.2.2 feat(backend): Implement until the tests pass: BookingApi methods (HTTP and Demo) for Sessions list API with seats left and filters
+- [x] K-3.2.3 feat(contracts): Add contracts/ example request and response files and update openapi.json for F-SESS-01; both sides' contract tests read them
+- [x] K-3.2.4 test(frontend): Review features/ scenarios and write failing tests: BookingApi methods (HTTP and Demo) for Sessions list API with seats left and filters
+- [x] K-3.2.5 feat(frontend): Implement until the tests pass: BookingApi methods (HTTP and Demo) for Sessions list API with seats left and filters
+- [x] K-3.2.6 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
 
 ## Batch 3.3: Step 1 Choose a time      Part 3. Services touched: frontend
 
