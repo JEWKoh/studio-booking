@@ -168,3 +168,21 @@ export function recordProof(dir, section, entry) {
   (report[section] ??= []).push(entry);
   writeFileSync(file, `${JSON.stringify(report, null, 2)}\n`);
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// F-PROOF-09: the booking that must still be there after the server restarted (read by after-restart.mjs).
+
+/** Writes the reference and the e-mail of one booking made by the run into <dir>/proof-report.json as `survival`. */
+export function recordSurvival(dir, { reference, email }) {
+  if (typeof reference !== 'string' || !/^KC-[A-Z0-9]{8}$/.test(reference)) throw new Error('survival needs a booking reference');
+  if (typeof email !== 'string' || email === '') throw new Error('survival needs the e-mail of the booking');
+  const file = join(dir, 'proof-report.json');
+  let report = {};
+  try {
+    report = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    mkdirSync(dir, { recursive: true });
+  }
+  report.survival = { reference, email, measured: true };
+  writeFileSync(file, `${JSON.stringify(report, null, 2)}\n`);
+}

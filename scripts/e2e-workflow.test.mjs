@@ -60,7 +60,7 @@ test('T-PROOF-021: e2e.yml starts by hand and has the install, start, build, tes
     assert.notEqual(at, -1, `${pattern} is missing or out of order`);
     last += at + 1;
   }
-  const up = step(job('e2e'), 'Start the real server \\(tests scripts/run-local.sh\\)');
+  const up = step(job('e2e'), 'Start the real server (tests scripts/run-local.sh)');
   assert.match(up, /run-local\.sh up/);
   assert.match(readFileSync(join(ROOT, 'scripts/run-local.sh'), 'utf8'), /migrate[\s\S]*seed[\s\S]*runserver/, 'run-local.sh migrates, seeds and starts the server');
   assert.match(readFileSync(join(ROOT, 'scripts/run-local.sh'), 'utf8'), /npm run build/);
@@ -204,7 +204,7 @@ test('T-PROOF-027: the proof job is separate, needs the test job, has contents w
   assert.match(proof, /git push origin "HEAD:refs\/heads\/proof-run-\$RUN_ID"/);
   assert.match(proof, /git switch -c "proof-run-\$RUN_ID"/);
   assert.match(proof, /docs\/proof/);
-  assert.equal(stepNames(job('commit-proof')).length >= 3, true);
+  assert.ok(job('commit-proof').filter((l) => /^      - /.test(l)).length >= 3, 'checkout, download, copy and push');
 });
 
 test('T-PROOF-028: the proof job runs only when commit_proof is true and the test job succeeded', () => {
@@ -216,7 +216,7 @@ test('T-PROOF-028: the proof job runs only when commit_proof is true and the tes
 
 test('T-PROOF-029: no command forces a push or pushes to main', () => {
   const commands = lines.filter((l) => !/^\s*#/.test(l)).join('\n');
-  assert.doesNotMatch(commands, /--force|\s-f\s|--force-with-lease|git push[^\n]*\s\+/);
+  assert.doesNotMatch(commands, /--force|git push[^\n]*(\s-f\b|\s\+)/);
   const pushes = commands.split('\n').filter((l) => /git push/.test(l));
   assert.equal(pushes.length, 1);
   assert.doesNotMatch(pushes[0], /\b(main|master)\b|HEAD\s*$/);
@@ -258,7 +258,7 @@ test('T-PROOF-031: down and reset act on a scratch copy of the script: the serve
   mkdirSync(join(root, '.local'), { recursive: true });
   cpSync(join(ROOT, 'scripts/run-local.sh'), join(root, 'scripts/run-local.sh'));
   writeFileSync(join(root, 'backend', '.local', 'db.sqlite3'), '');
-  const sleeper = spawnSync('bash', ['-c', 'sleep 30 & echo $!'], { encoding: 'utf8' });
+  const sleeper = spawnSync('bash', ['-c', 'sleep 30 >/dev/null 2>&1 & echo $!'], { encoding: 'utf8' });
   const pid = Number(sleeper.stdout.trim());
   writeFileSync(join(root, '.local', 'django.pid'), `${pid}\n`);
   const sh = (arg, input = '') => spawnSync('bash', [join(root, 'scripts/run-local.sh'), arg], { input, encoding: 'utf8' });

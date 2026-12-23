@@ -9,7 +9,8 @@
     "build:demo": "node ../scripts/gen-seo-files.mjs public-demo && ng build --configuration demo",
     "test": "ng test --no-watch",
     "test:coverage": "ng test --no-watch --coverage",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:after-restart": "node e2e/after-restart.mjs"
   },
   "dependencies": {
     "@angular/cdk": "22.3.4",

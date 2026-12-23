@@ -8,7 +8,7 @@ import { expect, test, type Browser, type BrowserContextOptions, type Locator, t
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseSpecRates } from '../../scripts/check-no-bypass.mjs';
-import { Budget, EXPECTED_CONSOLE, SHIFT_SCRIPT, layoutShiftBudget, overLimit, recordProof, scopeOf, unexpectedConsole, violationsError, waitForRetryAfter } from './proof-lib.mjs';
+import { Budget, EXPECTED_CONSOLE, SHIFT_SCRIPT, layoutShiftBudget, overLimit, recordProof, recordSurvival, scopeOf, unexpectedConsole, violationsError, waitForRetryAfter } from './proof-lib.mjs';
 import { GUARD_SCRIPT, loadCorpus, loadRegistry, runCorpusThroughSinks } from './sinks.mjs';
 import { book, reach, type Entry } from './sink-reach';
 
@@ -229,6 +229,7 @@ test('T-PROOF-001: the whole flow by keyboard, from Home to a restored booking, 
   const pointer = await countPointerEvents(page);
   const { reference } = await walkByKeyboard(page, async () => {});
   expect(reference).toMatch(/^KC-[A-Z0-9]{8}$/);
+  recordSurvival(PROOF_DIR, { reference, email: PLAIN.email }); // read by e2e/after-restart.mjs after the server restart
   expect(pointer(), 'pointer events sent').toBe(0);
   await close();
 });
