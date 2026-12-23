@@ -67,7 +67,7 @@ describe('F-SESS-02 step 1 route, class choice, sessions grouped by day', () => 
     expect(days.length).toBeGreaterThan(3);
     expect([...days].sort()).toEqual(days);
     expect(new Set(days).size).toBe(days.length);
-    expect(headings(el).some((h) => /^(Tuesday|Wednesday) \d{1,2} January 2027$/.test(h))).toBe(true);
+    expect(headings(el).some((h) => /^(Tuesday|Wednesday), \d{1,2} January 2027$/.test(h))).toBe(true);
   });
 
   it('T-SESS-009: with no class a class choice is shown first and sessions appear after a class is chosen', async () => {
@@ -104,7 +104,7 @@ describe('F-SESS-02 step 1 route, class choice, sessions grouped by day', () => 
       const label = el.querySelector(`label[for="${r.id}"]`);
       expect(label?.textContent?.trim().length).toBeGreaterThan(3);
     }
-    expect(el.querySelector('fieldset legend')?.textContent?.trim()).toBe('Choose a time');
+    expect(el.querySelector('fieldset.session-days legend')?.textContent?.trim()).toBe('Choose a time');
     expect(el.querySelector('input[type="date"], input[type="datetime-local"], [role="grid"], table')).toBeNull();
   });
 
@@ -249,7 +249,7 @@ describe('F-TIME-01 studio time and visitor time', () => {
     const { el } = await open('/book/time?class=wheel-throwing-basics', fake([item(1, '2027-01-05T17:00:00Z', 4)], 'America/New_York'));
     const time = el.querySelector('main time[datetime]')!;
     expect(time.getAttribute('datetime')).toBe('2027-01-06');
-    expect(time.textContent?.trim()).toBe('Wednesday 6 January 2027');
+    expect(time.textContent?.trim()).toBe('Wednesday, 6 January 2027');
   });
 });
 

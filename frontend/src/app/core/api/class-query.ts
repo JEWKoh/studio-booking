@@ -38,7 +38,9 @@ export interface ClassQuery {
   pageSize: number;
 }
 
-export const formatCents = (cents: number): string => `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`;
+const DECIMAL = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
+/** The API's decimal text for an amount in cents: 7000 is "70.00" (NF-FE-07: Intl, no hand-built format). */
+export const formatCents = (cents: number): string => DECIMAL.format(cents / 100);
 
 export function appliedFilters(query: ClassQuery): AppliedClassFilters {
   return {
@@ -92,8 +94,7 @@ export function parseClassQuery(params: ClassListParams): ClassQuery {
   const price = given.get('max_price');
   if (price !== undefined) {
     if (PRICE.test(price)) {
-      const [whole, fraction = ''] = price.split('.');
-      query.maxPriceCents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+      query.maxPriceCents = Math.round(Number(price) * 100); // at most 6 digits and 2 decimals: exact after rounding
     } else add('max_price', 'invalid_price', 'Use an amount like 70 or 70.00.');
   }
   query.minDuration = duration('min_duration');
