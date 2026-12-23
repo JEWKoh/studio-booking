@@ -1,6 +1,6 @@
 """Content Security Policy values (docs/SECURITY.md section 5, DECISIONS.md D-24, D-38).
 
-Report-only until batch 7.4 switches the real build to enforced. No 'unsafe-inline' and no 'unsafe-eval' in script-src.
+Enforced since batch 7.4 (NF-SEC-08); it was report-only in Parts 1 to 6. No 'unsafe-inline' and no 'unsafe-eval' in script-src.
 """
 from django.utils.csp import CSP
 
