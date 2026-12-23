@@ -26,6 +26,20 @@ class UpcomingSessionSerializer(serializers.Serializer):
     sold_out = serializers.BooleanField()
 
 
+class SessionClassSerializer(serializers.Serializer):
+    slug = serializers.CharField()
+    title = serializers.CharField()
+    level = serializers.ChoiceField(choices=LEVELS)
+
+
+class SessionListItemSerializer(UpcomingSessionSerializer):
+    class_ = SessionClassSerializer(source="class_type")
+
+    def get_fields(self):
+        fields = super().get_fields()
+        return {("class" if name == "class_" else name): field for name, field in fields.items()}
+
+
 class ClassBaseSerializer(serializers.Serializer):
     slug = serializers.CharField()
     title = serializers.CharField()
@@ -72,6 +86,25 @@ class ClassListSerializer(serializers.Serializer):
     previous = serializers.CharField(allow_null=True, help_text="A relative URL, or null on the first page.")
     results = ClassListItemSerializer(many=True)
     applied = AppliedClassFiltersSerializer()
+
+
+class AppliedSessionFiltersSerializer(serializers.Serializer):
+    locals().update({"class": serializers.CharField(required=False)})
+    date = serializers.DateField(required=False, help_text="A studio day, YYYY-MM-DD.")
+    day = serializers.ChoiceField(choices=["mon", "tue", "wed", "thu", "fri", "sat", "sun"], required=False)
+    level = serializers.ChoiceField(choices=LEVELS, required=False)
+    available_only = serializers.BooleanField(required=False)
+    ordering = serializers.CharField()
+    page = serializers.IntegerField()
+    page_size = serializers.IntegerField()
+
+
+class SessionListSerializer(serializers.Serializer):
+    count = serializers.IntegerField()
+    next = serializers.CharField(allow_null=True, help_text="A relative URL, or null on the last page.")
+    previous = serializers.CharField(allow_null=True, help_text="A relative URL, or null on the first page.")
+    results = SessionListItemSerializer(many=True)
+    applied = AppliedSessionFiltersSerializer()
 
 
 class ProblemFieldErrorSerializer(serializers.Serializer):

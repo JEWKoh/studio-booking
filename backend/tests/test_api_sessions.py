@@ -53,8 +53,9 @@ def test_T_SESS_003_the_date_filter_uses_the_studio_zone(db, now, api, make_sess
 
 
 def test_T_SESS_003_day_and_level_filters(db, now, api, make_class, make_session):
+    beginner = make_class()
     advanced = make_class(slug="adv", title="Adv", level="advanced")
-    tuesday = make_session(starts_at=datetime(2027, 1, 5, 10, 0, tzinfo=SGT))
+    tuesday = make_session(beginner, starts_at=datetime(2027, 1, 5, 10, 0, tzinfo=SGT))
     wednesday = make_session(advanced, starts_at=datetime(2027, 1, 6, 10, 0, tzinfo=SGT))
     assert ids(api.get(LIST, {"day": "tue"})) == [tuesday.pk]
     assert ids(api.get(LIST, {"level": "advanced"})) == [wednesday.pk]
