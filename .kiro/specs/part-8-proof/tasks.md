@@ -36,11 +36,11 @@ Depends on: 8.1
 
 Checklist:
 
-- [ ] K-8.2.1 test(platform): Review features/ scenarios and write failing tests: Lighthouse numbers recorded only if it runs free in Actions
-- [ ] K-8.2.2 feat(platform): Implement until the tests pass: Lighthouse numbers recorded only if it runs free in Actions
-- [ ] K-8.2.3 test(e2e): Review features/ scenarios and write failing tests: Keyboard-only end-to-end flow; axe on every step and state at 320, 768, 1280 in both themes; Forced colours emulation, flow still usable; Zoom 200 and 400 percent, reflow at 320, text spacing; Hostile corpus in every place user text appears; Own-origin requests only, clean console, no CSP violation; First-frame theme check (no flash); End-to-end stays inside the throttle limits by design; Layout shift measured
-- [ ] K-8.2.4 feat(e2e): Implement until the tests pass: Keyboard-only end-to-end flow; axe on every step and state at 320, 768, 1280 in both themes; Forced colours emulation, flow still usable; Zoom 200 and 400 percent, reflow at 320, text spacing; Hostile corpus in every place user text appears; Own-origin requests only, clean console, no CSP violation; First-frame theme check (no flash); End-to-end stays inside the throttle limits by design; Layout shift measured
-- [ ] K-8.2.5 refactor(platform): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-8.2.1 test(platform): Review features/ scenarios and write failing tests: Lighthouse numbers recorded only if it runs free in Actions
+- [x] K-8.2.2 feat(platform): Implement until the tests pass: Lighthouse numbers recorded only if it runs free in Actions
+- [x] K-8.2.3 test(e2e): Review features/ scenarios and write failing tests: Keyboard-only end-to-end flow; axe on every step and state at 320, 768, 1280 in both themes; Forced colours emulation, flow still usable; Zoom 200 and 400 percent, reflow at 320, text spacing; Hostile corpus in every place user text appears; Own-origin requests only, clean console, no CSP violation; First-frame theme check (no flash); End-to-end stays inside the throttle limits by design; Layout shift measured
+- [x] K-8.2.4 feat(e2e): Implement until the tests pass: Keyboard-only end-to-end flow; axe on every step and state at 320, 768, 1280 in both themes; Forced colours emulation, flow still usable; Zoom 200 and 400 percent, reflow at 320, text spacing; Hostile corpus in every place user text appears; Own-origin requests only, clean console, no CSP violation; First-frame theme check (no flash); End-to-end stays inside the throttle limits by design; Layout shift measured
+- [x] K-8.2.5 refactor(platform): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
 
 ## Batch 8.3: e2e.yml and proof      Part 8. Services touched: platform
 

@@ -76,6 +76,8 @@ The business is fictional. Publishing a made-up address or phone number as if it
 
 Lighthouse runs in GitHub Actions only if it can run for free there without a new third-party Action (an `npx lighthouse` call would need a pinned package and a licence check, Apache-2.0 expected, not verified). The numbers it measures are recorded with the run that produced them. If it is not run the report says "not run". No score is ever written without a run.
 
+Batch 8.2 (D-72): not run. The only route is `npx lighthouse`, which needs a pinned package that DECISIONS.md does not record. `scripts/proof-report.mjs` rejects a score without a run id and "not run" without a reason.
+
 ## 12. What this file does not claim
 
 No ranking, no traffic, no score. The prerendered pages are built and checked by `check-seo` in the sandbox. The 404 behaviour for a project site is not verified.
