@@ -11,13 +11,11 @@ import { HttpBookingApi } from './http-booking-api';
 
 // F-BOOK-01 to F-BOOK-04: both implementations of BookingApi answer the create examples of contracts/ (T-BOOK-008, 013, 019, 024).
 // Each group is one requirement, so each carries the T-ID of its requirement.
-const GROUPS: [string, string[]][] = [
-  ['T-BOOK-008', ['bookings.create', 'bookings.create-invalid', 'bookings.create-closed']],
-  ['T-BOOK-013', ['bookings.create-replay', 'bookings.create-idempotency-conflict']],
-  ['T-BOOK-019', ['bookings.create-price-changed']],
-  ['T-BOOK-024', ['bookings.create-full']],
-];
-const ALL = GROUPS.flatMap(([, names]) => names);
+const CREATE = ['bookings.create', 'bookings.create-invalid', 'bookings.create-closed'];
+const REPLAY = ['bookings.create-replay', 'bookings.create-idempotency-conflict'];
+const PRICE = ['bookings.create-price-changed'];
+const FULL = ['bookings.create-full'];
+const ALL = [...CREATE, ...REPLAY, ...PRICE, ...FULL];
 const KEY = '3f2b8c1e-5a47-4d9e-8b21-6c0d9a7e4f10';
 
 async function failureOf(promise: Promise<unknown>): Promise<ApiError> {
@@ -118,10 +116,14 @@ async function demoAnswers(name: string): Promise<void> {
 describe('F-BOOK-01 to F-BOOK-04 shared contract of HttpBookingApi and DemoBookingApi', () => {
   beforeEach(() => localStorage.clear());
 
-  for (const [id, names] of GROUPS) {
-    it.each(names)(`${id}: HttpBookingApi answers the example %s`, httpAnswers);
-    it.each(names)(`${id}: DemoBookingApi answers the example %s`, demoAnswers);
-  }
+  it.each(CREATE)('T-BOOK-008: HttpBookingApi answers the example %s', httpAnswers);
+  it.each(CREATE)('T-BOOK-008: DemoBookingApi answers the example %s', demoAnswers);
+  it.each(REPLAY)('T-BOOK-013: HttpBookingApi answers the example %s', httpAnswers);
+  it.each(REPLAY)('T-BOOK-013: DemoBookingApi answers the example %s', demoAnswers);
+  it.each(PRICE)('T-BOOK-019: HttpBookingApi answers the example %s', httpAnswers);
+  it.each(PRICE)('T-BOOK-019: DemoBookingApi answers the example %s', demoAnswers);
+  it.each(FULL)('T-BOOK-024: HttpBookingApi answers the example %s', httpAnswers);
+  it.each(FULL)('T-BOOK-024: DemoBookingApi answers the example %s', demoAnswers);
 
   it('T-BOOK-008: the list of examples holds every create file of contracts/', () => {
     expect(ALL.length).toBe(7);
