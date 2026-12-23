@@ -9,7 +9,7 @@ ENDPOINT_EXAMPLES = [
     "classes.list", "classes.list-empty", "classes.list-ordered", "classes.list-truncated", "classes.list-invalid",
     "classes.detail", "classes.detail-not-found", "health.ok", "sessions.list", "sessions.list-invalid", "sessions.list-invalid-year",
 ]
-VOLATILE = {"id", "starts_at", "seats_left", "capacity", "sold_out"}  # session facts depend on the seed anchor
+VOLATILE = {"id", "starts_at", "seats_left", "capacity", "sold_out", "quoted_at"}  # session facts depend on the seed anchor, quoted_at on the clock
 
 
 def read(name):
@@ -55,3 +55,44 @@ def test_T_CAT_015_the_class_example_has_the_seeded_texts(seeded, api):
 def test_T_API_008_error_examples_have_the_problem_shape(name):
     body = read(f"{name}.response.json")["body"]
     assert set(body) == {"type", "title", "status", "detail", "code"}
+
+
+def post_example(api, name):
+    request, response = read(f"{name}.request.json"), read(f"{name}.response.json")
+    actual = api.post(request["path"], data=json.dumps(request["body"]), content_type="application/json")
+    assert actual.status_code == response["status"]
+    assert actual["Content-Type"].startswith(response["headers"]["Content-Type"])
+    same_shape(response["body"], actual.json())
+    return actual
+
+
+@pytest.mark.parametrize("name", ["quotes.ok", "quotes.discount", "quotes.invalid"])
+def test_T_PRICE_005_the_api_answers_the_quote_examples(seeded, api, name):
+    post_example(api, name)
+
+
+def test_T_PRICE_005_the_quote_without_a_code_has_the_example_amounts(seeded, api):
+    expected = read("quotes.discount.response.json")["body"]
+    request = read("quotes.discount.request.json")["body"]
+    actual = api.post("/api/v1/quotes/", data=json.dumps(request), content_type="application/json").json()
+    assert {k: v for k, v in actual.items() if k != "quoted_at"} == {k: v for k, v in expected.items() if k != "quoted_at"}
+
+
+@pytest.mark.parametrize("name", ["discounts.apply-ok", "discounts.apply-invalid"])
+def test_T_PRICE_020_the_api_answers_the_apply_examples(seeded, api, name):
+    post_example(api, name)
+
+
+def test_T_PRICE_025_the_api_answers_the_rates_example(seeded, api):
+    request, response = read("exchange-rates.list.request.json"), read("exchange-rates.list.response.json")
+    actual = api.get(request["path"])
+    assert actual.status_code == response["status"]
+    assert actual.json() == response["body"]
+
+
+def test_T_PRICE_030_the_api_answers_the_price_changed_example(seeded, api):
+    from booking.models import ClassType
+
+    ClassType.objects.filter(slug="wheel-throwing-basics").update(price_per_person="90.00")
+    actual = post_example(api, "quotes.price-changed")
+    assert actual.json()["quote"]["total"] == read("quotes.price-changed.response.json")["body"]["quote"]["total"]
