@@ -43,8 +43,8 @@ export const RATES_EXAMPLES = ['exchange-rates.list'];
 export const PRICE_CHANGED_EXAMPLES = ['quotes.price-changed'];
 export const FIXED_NOW = new Date('2027-01-04T02:00:00Z');
 
-/** Session facts depend on the day the data was made, so they are compared by type only. */
-const VOLATILE = new Set(['id', 'starts_at', 'seats_left', 'capacity', 'sold_out', 'quoted_at']);
+/** Session facts depend on the day the data was made and a booking's reference and times on the moment it was made: compared by type only. */
+const VOLATILE = new Set(['id', 'starts_at', 'seats_left', 'capacity', 'sold_out', 'quoted_at', 'reference', 'created_at', 'updated_at']);
 
 /** Same keys and JSON types everywhere, the same values except the volatile session facts. Returns the differences. */
 export function shapeDifferences(expected: unknown, actual: unknown, path = '$'): string[] {

@@ -1,8 +1,9 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { Observable, defer } from 'rxjs';
 import { STORAGE_KEYS } from '../storage';
-import { DemoStore, SeedClass, SeedCode, validateDemoStore, validateExchangeRateList, validateSeed, validateSeedCodes } from '../validation/validators';
+import { DemoStore, DemoStoreBooking, SeedClass, SeedCode, validateDemoStore, validateExchangeRateList, validateSeed, validateSeedCodes } from '../validation/validators';
 import { ApiError } from './api-error';
+import { BookingInput, parseBookingRequest } from './booking-request';
 import { BookingApi, ClassListParams, SessionListParams } from './booking-api';
 import { DEMO_RATES } from './demo-rates';
 import { STUDIO_CURRENCY, breakdown, convert, convertedText, parseUnits, sgdText } from './demo-pricing';
@@ -10,12 +11,12 @@ import { APPLY_FIELDS, NO_CODE, QUOTE_FIELDS, QuoteInput, normaliseCode, parseQu
 import { ClassQuery, appliedFilters, isSlug, pageLink, parseClassQuery } from './class-query';
 import { DEMO_SEED } from './demo-seed';
 import { appliedSessionFilters, parseSessionQuery, sessionPageLink } from './session-query';
-import { ApplyCodeRequest, ClassDetail, ClassList, ClassListItem, ExchangeRateList, Health, NextSession, Quote, QuoteRequest, SessionList, SessionListItem, UpcomingSession } from './generated';
+import { AlternativeSession, ApplyCodeRequest, Booking, BookingCreateRequest, ClassDetail, ClassList, ClassListItem, ExchangeRateList, Health, NextSession, Quote, QuoteRequest, SessionList, SessionListItem, UpcomingSession } from './generated';
 
 /** Options for tests and for the demo build; every one has a default. */
 export interface DemoOptions {
   now?: () => Date;
-  storage?: Pick<Storage, 'getItem' | 'removeItem'> | null;
+  storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
   seed?: unknown;
   rates?: unknown;
 }
@@ -57,6 +58,21 @@ function generateSessions(classes: readonly SeedClass[], today: number): DemoSes
   return sessions;
 }
 
+const REFERENCE_ALPHABET = 'ABCDEFGHJKMNPQRSTVWXYZ23456789';
+const MAX_ALTERNATIVES = 3;
+
+/** KC- and 8 characters of the alphabet of SPEC.md 5.5 from the browser's random source; bytes that would skew the draw are dropped. */
+function drawReference(): string {
+  const limit = 256 - (256 % REFERENCE_ALPHABET.length);
+  let text = '';
+  while (text.length < 8) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(16))) {
+      if (byte < limit && text.length < 8) text += REFERENCE_ALPHABET[byte % REFERENCE_ALPHABET.length];
+    }
+  }
+  return `KC-${text}`;
+}
+
 const instant = (ms: number): string => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 const notFound = () => new ApiError('E_NOT_FOUND', 404, 'We could not find that.');
 
@@ -64,6 +80,8 @@ const notFound = () => new ApiError('E_NOT_FOUND', 404, 'We could not find that.
 @Injectable()
 export class DemoBookingApi extends BookingApi {
   private readonly options = inject(DEMO_OPTIONS, { optional: true }) ?? {};
+  /** The store of this page when browser storage can not be written; storage itself stays the owner when it works. */
+  private memory: DemoStore | null = null;
 
   listClasses(params: ClassListParams = {}): Observable<ClassList> {
     return defer(async () => this.classList(params));
@@ -89,6 +107,10 @@ export class DemoBookingApi extends BookingApi {
     return defer(async () => this.makeQuote(parseQuoteRequest(request, APPLY_FIELDS)));
   }
 
+  createBooking(request: BookingCreateRequest, idempotencyKey: string): Observable<Booking> {
+    return defer(async () => this.makeBooking(request, idempotencyKey));
+  }
+
   health(): Observable<Health> {
     return defer(async () => ({ status: 'ok', database: 'ok' }));
   }
@@ -98,22 +120,28 @@ export class DemoBookingApi extends BookingApi {
   }
 
   private data(): { classes: readonly SeedClass[]; sessions: DemoSession[] } {
+    const { classes, sessions } = this.world();
+    return { classes, sessions: sessions.filter((s) => s.startsAt > this.now) };
+  }
+
+  /** Every generated session of the window, started ones too, with the seats the stored bookings take. */
+  private world(): { classes: readonly SeedClass[]; sessions: DemoSession[] } {
     const classes = validateSeed(this.options.seed ?? DEMO_SEED);
     const today = Math.floor((this.now + STUDIO_OFFSET_MS) / DAY_MS) * DAY_MS;
     const sessions = generateSessions(classes, today);
     const taken = new Map<number, number>();
     for (const b of this.readStore().bookings) if (b.status === 'confirmed') taken.set(b.session, (taken.get(b.session) ?? 0) + b.participants);
     for (const s of sessions) s.taken += taken.get(s.id) ?? 0;
-    return { classes, sessions: sessions.filter((s) => s.startsAt > this.now) };
+    return { classes, sessions };
   }
 
   /** kc.demo.v1 is validated like a response; a value of the wrong shape is discarded (NF-SEC-04). */
   private readStore(): DemoStore {
     const empty: DemoStore = { version: 1, bookings: [] };
-    const storage = this.options.storage === undefined ? safeLocalStorage() : this.options.storage;
+    const storage = this.storage();
     try {
       const raw = storage?.getItem(STORAGE_KEYS.demo);
-      return raw == null ? empty : validateDemoStore(JSON.parse(raw));
+      return raw == null ? (this.memory ?? empty) : validateDemoStore(JSON.parse(raw));
     } catch {
       try {
         storage?.removeItem(STORAGE_KEYS.demo);
@@ -121,6 +149,19 @@ export class DemoBookingApi extends BookingApi {
         /* storage is not available; nothing to remove */
       }
       return empty;
+    }
+  }
+
+  private storage() {
+    return this.options.storage === undefined ? safeLocalStorage() : this.options.storage;
+  }
+
+  private writeStore(store: DemoStore): void {
+    try {
+      this.storage()?.setItem(STORAGE_KEYS.demo, JSON.stringify(store));
+      this.memory = this.storage() === null ? store : null;
+    } catch {
+      this.memory = store; // storage is full or blocked: the booking still stands for this page
     }
   }
 
@@ -159,9 +200,10 @@ export class DemoBookingApi extends BookingApi {
     const text = normaliseCode(input.code);
     const code = text === null ? undefined : codes.find((row) => row.code === text);
     const now = this.now;
-    // One answer for every reason, as the server gives it (F-PRICE-05). The demo has no bookings that use a code up yet.
+    // One answer for every reason, as the server gives it (F-PRICE-05), the used-up code included (SPEC.md 5.6).
     if (
       !code ||
+      this.usesOf(code.code) >= code.max_total_uses ||
       !(Date.parse(code.valid_from) <= now && now <= Date.parse(code.valid_until)) ||
       (code.class_slug != null && code.class_slug !== classSlug) ||
       (code.min_participants !== null && input.participants < code.min_participants)
@@ -169,6 +211,80 @@ export class DemoBookingApi extends BookingApi {
       throw new ApiError('E_DISCOUNT_INVALID', 400, 'This code can not be used.');
     }
     return code;
+  }
+
+  /** The uses of a code: the confirmed bookings of kc.demo.v1 that took it. A cancelled booking gives its use back (SPEC.md 5.6). */
+  private usesOf(code: string): number {
+    return this.readStore().bookings.filter((b) => b.status === 'confirmed' && b.discount_code === code).length;
+  }
+
+  /** Steps 7 to 12 of SPEC.md 5.3 for a booking; a refused booking leaves kc.demo.v1 as it was. */
+  private makeBooking(request: BookingCreateRequest, key: string): Booking {
+    const input = parseBookingRequest(request, key);
+    const store = this.readStore();
+    const original = store.bookings.find((b) => b.key === input.key && b.booking);
+    if (original?.booking) {
+      if (original.fingerprint !== input.fingerprint) throw new ApiError('E_IDEMPOTENCY_CONFLICT', 409, 'This request was already used for a different booking.');
+      return original.booking;
+    }
+    const { classes, sessions } = this.world();
+    const session = sessions.find((s) => s.id === input.session);
+    if (!session) throw notFound();
+    if (session.startsAt <= this.now) throw new ApiError('E_SESSION_CLOSED', 409, 'That session has already started.');
+    const c = classes[session.classIndex];
+    const quote = this.makeQuote({ classSlug: c.slug, participants: input.participants, code: input.code, displayCurrency: input.displayCurrency, shownCents: input.shownCents });
+    if (seatsLeft(session) < input.participants) {
+      throw new ApiError('E_SESSION_FULL', 409, 'That time is full. Here are the nearest times with room.', [], null, null, this.alternatives(session, classes, sessions, input.participants));
+    }
+    const taken = new Set(store.bookings.map((b) => b.booking?.reference));
+    let reference = drawReference();
+    while (taken.has(reference)) reference = drawReference();
+    const booking = this.bookingOf(input, reference, session, c, quote);
+    const row: DemoStoreBooking = { session: session.id, participants: input.participants, status: 'confirmed', key: input.key, fingerprint: input.fingerprint, discount_code: quote.discount_code, booking };
+    this.writeStore({ version: 1, bookings: [...store.bookings, row] });
+    return booking;
+  }
+
+  private bookingOf(input: BookingInput, reference: string, session: DemoSession, c: SeedClass, quote: Quote): Booking {
+    const display = quote.display;
+    const at = instant(this.now);
+    return {
+      reference,
+      status: 'confirmed',
+      version: 1,
+      name: input.name,
+      email: input.email,
+      participants: input.participants,
+      session: { id: session.id, starts_at: instant(session.startsAt), class_slug: c.slug, class_title: c.title },
+      price_snapshot: {
+        class_title: quote.class_title,
+        unit_price: quote.unit_price,
+        currency: quote.currency,
+        participants: quote.participants,
+        subtotal: quote.subtotal,
+        discount_code: quote.discount_code,
+        discount_amount: quote.discount_amount,
+        total: quote.total,
+        display_currency: display ? display.currency : null,
+        rate: display ? display.rate : null,
+        rate_as_of: display ? display.rate_as_of : null,
+        converted_total: display ? display.converted_total : null,
+        rate_is_sample: display ? display.is_sample : null,
+      },
+      created_at: at,
+      updated_at: at,
+    };
+  }
+
+  /** Up to 3 later or earlier sessions of the same class with room for the group: the nearest in time, listed by start (F-BOOK-04). */
+  private alternatives(session: DemoSession, classes: readonly SeedClass[], sessions: DemoSession[], participants: number): AlternativeSession[] {
+    const c = classes[session.classIndex];
+    return sessions
+      .filter((s) => s.classIndex === session.classIndex && s.id !== session.id && s.startsAt > this.now && seatsLeft(s) >= participants)
+      .sort((a, b) => Math.abs(a.startsAt - session.startsAt) - Math.abs(b.startsAt - session.startsAt) || a.startsAt - b.startsAt || a.id - b.id)
+      .slice(0, MAX_ALTERNATIVES)
+      .sort((a, b) => a.startsAt - b.startsAt || a.id - b.id)
+      .map((s) => ({ id: s.id, starts_at: instant(s.startsAt), class_slug: c.slug, class_title: c.title, seats_left: seatsLeft(s) }));
   }
 
   /** The converted estimate, for display only (NF-PRICE-02). Null when the table has no rate for the currency. */

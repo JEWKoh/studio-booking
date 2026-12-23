@@ -53,7 +53,7 @@ describe('DemoBookingApi create', () => {
 
   it('T-BOOK-008: the booking is kept in kc.demo.v1 and survives a new page', async () => {
     const api = demo();
-    const s = await open(api);
+    const s = await open(api, 2);
     const booking = await create(api, body(s.id));
     expect(JSON.parse(localStorage.getItem('kc.demo.v1') ?? '{}').bookings[0].booking.reference).toBe(booking.reference);
     const later = await create(demo(), body(s.id));
@@ -62,7 +62,7 @@ describe('DemoBookingApi create', () => {
 
   it('T-BOOK-008: references differ', async () => {
     const api = demo();
-    const s = await open(api, 1);
+    const s = await open(api, 2);
     const keys = [KEY, KEY_2];
     const refs = await Promise.all(keys.map((k) => create(api, body(s.id, { participants: 1 }), k).then((b) => b.reference)));
     expect(new Set(refs).size).toBe(2);

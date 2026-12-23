@@ -94,8 +94,9 @@ async function demoAnswers(name: string): Promise<void> {
   const sent: BookingCreateRequest = { ...asked, session };
   if (name === 'bookings.create-price-changed') sent.shown_total = '160.00';
   if (name === 'bookings.create-replay' || name === 'bookings.create-idempotency-conflict') {
-    await firstValueFrom(api.createBooking({ ...asked, session }, key));
-    if (name === 'bookings.create-idempotency-conflict') sent.participants = 3;
+    // The conflict example asks for 3 people; the first booking under the key was for 2, so the bodies differ.
+    const first = name === 'bookings.create-replay' ? asked : { ...asked, participants: 2, shown_total: '153.00' };
+    await firstValueFrom(api.createBooking({ ...first, session }, key));
   }
   if (response.status < 300) {
     const made = await firstValueFrom(api.createBooking(sent, key));

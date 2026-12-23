@@ -1,4 +1,4 @@
-import type { Quote } from './generated';
+import type { AlternativeSession, Quote } from './generated';
 
 /** Error codes of SPEC.md 5.3. Clients branch on the code only, never on the message. */
 export const SERVER_CODES = [
@@ -26,7 +26,7 @@ export const CLIENT_MESSAGES: Record<ClientErrorCode, string> = {
   E_DRAFT_INVALID: 'Your saved booking could not be used and was removed.',
 };
 
-/** A failed call of the BookingApi. The message is fixed text from the server or from this file, never raw input. E_PRICE_CHANGED carries the new quote. */
+/** A failed call of the BookingApi. The message is fixed text from the server or from this file, never raw input. E_PRICE_CHANGED carries the new quote, E_SESSION_FULL the alternatives. */
 export class ApiError extends Error {
   constructor(
     readonly code: ErrorCode,
@@ -35,6 +35,7 @@ export class ApiError extends Error {
     readonly errors: readonly FieldError[] = [],
     readonly retryAfter: number | null = null,
     readonly quote: Quote | null = null,
+    readonly alternatives: readonly AlternativeSession[] = [],
   ) {
     super(message ?? (code in CLIENT_MESSAGES ? CLIENT_MESSAGES[code as ClientErrorCode] : code));
     this.name = 'ApiError';
