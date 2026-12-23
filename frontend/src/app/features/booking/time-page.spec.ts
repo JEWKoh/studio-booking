@@ -197,27 +197,27 @@ describe('F-SESS-04 sold-out sessions stay visible', () => {
 });
 
 describe('review round: honest messages', () => {
-  it('under a day filter the sold-out line says the later search is limited to that weekday', async () => {
+  it('T-SESS-016: under a day filter the sold-out line says the later search is limited to that weekday', async () => {
     const { el } = await open('/book/time?class=wheel-throwing-basics&day=sat', fake([item(1, '2027-01-09T02:00:00Z', 0)]));
     const text = radios(el)[0].closest('li')!.textContent!;
     expect(text).toContain('No later session with seats on a Saturday');
   });
 
-  it('without a day filter the sold-out line keeps the plain text', async () => {
+  it('T-SESS-016: without a day filter the sold-out line keeps the plain text', async () => {
     const { el } = await open('/book/time?class=wheel-throwing-basics', fake([item(1, '2027-01-09T02:00:00Z', 0)]));
     const text = radios(el)[0].closest('li')!.textContent!;
     expect(text).toContain('No later session with seats');
     expect(text).not.toContain('on a');
   });
 
-  it('when the list has a next page the page says more sessions match', async () => {
+  it('T-SESS-008: when the list has a next page the page says more sessions match', async () => {
     const results = fake([item(1, '2027-01-05T02:00:00Z', 4)]);
     FakeSessionsApi.next = '/api/v1/sessions/?class=wheel-throwing-basics&page=2';
     const { el } = await open('/book/time?class=wheel-throwing-basics', results);
     expect(el.querySelector('main')!.textContent).toContain('More sessions match. Choose a day to narrow the list.');
   });
 
-  it('with no next page there is no more-sessions notice', async () => {
+  it('T-SESS-008: with no next page there is no more-sessions notice', async () => {
     const { el } = await open('/book/time?class=wheel-throwing-basics', fake([item(1, '2027-01-05T02:00:00Z', 4)]));
     expect(el.querySelector('main')!.textContent).not.toContain('More sessions match');
   });
@@ -283,18 +283,18 @@ describe('F-TIME-01 studio time and visitor time', () => {
 });
 
 describe('step 1 states', () => {
-  it('asks the API for the class, the filters and a full page', async () => {
+  it('T-SESS-008: asks the API for the class, the filters and a full page', async () => {
     await open('/book/time?class=wheel-throwing-basics&day=sat', fake([item(1, '2027-01-09T02:00:00Z', 4)]));
     expect(FakeSessionsApi.asked.at(-1)).toEqual({ class: 'wheel-throwing-basics', day: 'sat', page_size: '100' });
   });
 
-  it('an unknown class in the URL is treated as no class', async () => {
+  it('T-SESS-009: an unknown class in the URL is treated as no class', async () => {
     const { el } = await open('/book/time?class=nope-nope');
     expect(el.querySelector<HTMLSelectElement>('select#time-class')!.value).toBe('');
     expect(radios(el).length).toBe(0);
   });
 
-  it('a failed list shows a message with Retry', async () => {
+  it('T-SESS-008: a failed list shows a message with Retry', async () => {
     class Failing extends DemoBookingApi {
       override listSessions(): Observable<SessionList> {
         return new Observable((s) => s.error(new Error('down')));
