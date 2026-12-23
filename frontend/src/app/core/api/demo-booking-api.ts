@@ -1,19 +1,23 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { Observable, defer } from 'rxjs';
 import { STORAGE_KEYS } from '../storage';
-import { DemoStore, SeedClass, validateDemoStore, validateSeed } from '../validation/validators';
+import { DemoStore, SeedClass, SeedCode, validateDemoStore, validateExchangeRateList, validateSeed, validateSeedCodes } from '../validation/validators';
 import { ApiError } from './api-error';
 import { BookingApi, ClassListParams, SessionListParams } from './booking-api';
+import { DEMO_RATES } from './demo-rates';
+import { STUDIO_CURRENCY, breakdown, convert, convertedText, parseUnits, sgdText } from './demo-pricing';
+import { APPLY_FIELDS, NO_CODE, QUOTE_FIELDS, QuoteInput, normaliseCode, parseQuoteRequest } from './quote-request';
 import { ClassQuery, appliedFilters, isSlug, pageLink, parseClassQuery } from './class-query';
 import { DEMO_SEED } from './demo-seed';
 import { appliedSessionFilters, parseSessionQuery, sessionPageLink } from './session-query';
-import { ClassDetail, ClassList, ClassListItem, Health, NextSession, SessionList, SessionListItem, UpcomingSession } from './generated';
+import { ApplyCodeRequest, ClassDetail, ClassList, ClassListItem, ExchangeRateList, Health, NextSession, Quote, QuoteRequest, SessionList, SessionListItem, UpcomingSession } from './generated';
 
 /** Options for tests and for the demo build; every one has a default. */
 export interface DemoOptions {
   now?: () => Date;
   storage?: Pick<Storage, 'getItem' | 'removeItem'> | null;
   seed?: unknown;
+  rates?: unknown;
 }
 export const DEMO_OPTIONS = new InjectionToken<DemoOptions>('DEMO_OPTIONS');
 
@@ -73,6 +77,18 @@ export class DemoBookingApi extends BookingApi {
     return defer(async () => this.sessionList(params));
   }
 
+  listExchangeRates(): Observable<ExchangeRateList> {
+    return defer(async () => this.rates());
+  }
+
+  quote(request: QuoteRequest): Observable<Quote> {
+    return defer(async () => this.makeQuote(parseQuoteRequest(request, QUOTE_FIELDS)));
+  }
+
+  applyCode(request: ApplyCodeRequest): Observable<Quote> {
+    return defer(async () => this.makeQuote(parseQuoteRequest(request, APPLY_FIELDS)));
+  }
+
   health(): Observable<Health> {
     return defer(async () => ({ status: 'ok', database: 'ok' }));
   }
@@ -106,6 +122,67 @@ export class DemoBookingApi extends BookingApi {
       }
       return empty;
     }
+  }
+
+  private rates(): ExchangeRateList {
+    return validateExchangeRateList(this.options.rates ?? DEMO_RATES);
+  }
+
+  /** Steps 7 to 9 of SPEC.md 5.3 for a quote: the class, the discount, then the total the client was shown. */
+  private makeQuote(input: QuoteInput): Quote {
+    const seed = this.options.seed ?? DEMO_SEED;
+    const classes = validateSeed(seed);
+    const c = classes.find((row) => row.slug === input.classSlug);
+    if (!c) throw notFound();
+    const code = input.code === NO_CODE ? null : this.usableCode(validateSeedCodes(seed), input, c.slug);
+    const figures = breakdown(c.price_per_person, input.participants, code);
+    const quote: Quote = {
+      class: c.slug,
+      class_title: c.title,
+      unit_price: sgdText(figures.unit),
+      currency: STUDIO_CURRENCY,
+      participants: input.participants,
+      subtotal: sgdText(figures.subtotal),
+      discount_code: code ? code.code : null,
+      discount_amount: sgdText(figures.discount),
+      total: sgdText(figures.total),
+      quoted_at: instant(this.now),
+      display: this.display(figures.total, input.displayCurrency),
+    };
+    if (input.shownCents !== null && input.shownCents !== figures.total) {
+      throw new ApiError('E_PRICE_CHANGED', 409, 'The price changed. Please check the new price.', [], null, quote);
+    }
+    return quote;
+  }
+
+  private usableCode(codes: readonly SeedCode[], input: QuoteInput, classSlug: string): SeedCode {
+    const text = normaliseCode(input.code);
+    const code = text === null ? undefined : codes.find((row) => row.code === text);
+    const now = this.now;
+    // One answer for every reason, as the server gives it (F-PRICE-05). The demo has no bookings that use a code up yet.
+    if (
+      !code ||
+      !(Date.parse(code.valid_from) <= now && now <= Date.parse(code.valid_until)) ||
+      (code.class_slug != null && code.class_slug !== classSlug) ||
+      (code.min_participants !== null && input.participants < code.min_participants)
+    ) {
+      throw new ApiError('E_DISCOUNT_INVALID', 400, 'This code can not be used.');
+    }
+    return code;
+  }
+
+  /** The converted estimate, for display only (NF-PRICE-02). Null when the table has no rate for the currency. */
+  private display(totalCents: bigint, currency: QuoteInput['displayCurrency']): Quote['display'] {
+    const rate = currency === null ? undefined : this.rates().results.find((r) => r.currency === currency);
+    if (currency === null || !rate) return null;
+    return {
+      currency,
+      rate: rate.rate,
+      rate_as_of: rate.as_of,
+      converted_total: convertedText(convert(totalCents, rate.rate, currency), currency),
+      is_sample: rate.is_sample,
+      estimate: true,
+    };
   }
 
   private classList(params: ClassListParams): ClassList {

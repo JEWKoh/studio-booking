@@ -20,6 +20,7 @@ function seedWith(change: (seed: Seed) => void): Seed {
 }
 
 function api(seed?: unknown, now = FIXED_NOW): DemoBookingApi {
+  TestBed.resetTestingModule(); // a test may build several demos, each with its own seed
   TestBed.configureTestingModule({ providers: [{ provide: DEMO_OPTIONS, useValue: { now: () => now, seed } }, DemoBookingApi] });
   return TestBed.inject(DemoBookingApi);
 }
