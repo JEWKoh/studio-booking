@@ -19,8 +19,8 @@ ORDERINGS = {"title": "title", "price": "price_per_person"}
 DEFAULT_ORDERING = "title"
 DEFAULT_PAGE_SIZE = 12
 MAX_PAGE_SIZE = 50
-PRICE = re.compile(r"^\d{1,6}(\.\d{1,2})?$")
-WHOLE = re.compile(r"^\d{1,9}$")
+PRICE = re.compile(r"^\d{1,6}(\.\d{1,2})?$", re.ASCII)
+WHOLE = re.compile(r"^\d{1,9}$", re.ASCII)
 
 
 @dataclass
