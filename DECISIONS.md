@@ -443,3 +443,8 @@ Bundle size measured here: Bootstrap 5.3.9 `bootstrap.min.css` is 232360 bytes, 
 ### D-63 Manage endpoint details (Part 6, batch 6.2)
 - SPEC.md 5.3 is silent on four cases of PATCH, so they are fixed here: an `If-Match` that is not a quoted whole number answers 412 E_VERSION_CONFLICT (it can never match); a body with no field, both fields or any other field is 400 E_VALIDATION; a change to the booking's own session is 400 E_VALIDATION on `session`; a change checks that both the current and the new session have not started (409 E_SESSION_CLOSED).
 - A restore takes a discount use only when the booking still points at its code (the link is cleared when the code is deleted); the frozen snapshot is not touched either way.
+
+### D-64 Bundle budget after the manage methods (K-6.2.5)
+- Measured in the sandbox with `node scripts/bundle-size.mjs frontend/dist/studio/browser` after `ng build`: `main-IFZYMZ3K.js` 295683 bytes, total 307354 bytes (D-61: 306772). The growth of 582 bytes is the four manage methods of `HttpBookingApi` (lookup, cancel, restore, change session) with the reference and header checks.
+- `scripts/bundle-budget.json` is raised from 306772 to the measured 307354, no margin, as D-50 asks. Not measured in GitHub Actions (no workflow has run).
+- Why, by FRAMEWORK.md section 6: correctness over a smaller change. Lost: a budget with zero headroom again.
