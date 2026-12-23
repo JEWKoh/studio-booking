@@ -29,7 +29,7 @@ interface UrlState {
   participantsChanged: boolean;
 }
 
-type View = { kind: 'idle' } | { kind: 'loading' } | { kind: 'ready'; sessions: SessionListItem[] } | { kind: 'error'; message: string };
+type View = { kind: 'idle' } | { kind: 'loading' } | { kind: 'ready'; sessions: SessionListItem[]; more: boolean } | { kind: 'error'; message: string };
 
 interface Group {
   key: string;
@@ -131,6 +131,9 @@ function readUrl(map: { get(name: string): string | null }): UrlState {
               }
             </div>
           } @else {
+            @if (more()) {
+              <p>More sessions match. Choose a day to narrow the list.</p>
+            }
             <fieldset class="session-days">
               <legend>Choose a time</legend>
               @for (group of groups(); track group.key) {
@@ -162,7 +165,7 @@ function readUrl(map: { get(name: string): string | null }): UrlState {
                         @if (nextAvailable(s); as next) {
                           <a [routerLink]="'/book/time'" [queryParams]="choice(next.id)">Next available: {{ when(next) }}</a>
                         } @else {
-                          <span>No later session with seats</span>
+                          <span>No later session with seats{{ laterScope() }}</span>
                         }
                       }
                     </li>
@@ -207,6 +210,15 @@ export class TimePage {
   protected readonly sessions = computed(() => {
     const view = this.view();
     return view.kind === 'ready' ? view.sessions : [];
+  });
+  protected readonly more = computed(() => {
+    const view = this.view();
+    return view.kind === 'ready' && view.more;
+  });
+  /** Under a day filter the search for a later session saw only that weekday, so the line says so. */
+  protected readonly laterScope = computed(() => {
+    const day = DAY_LABELS.find(([key]) => key === this.url().day);
+    return day ? ` on a ${day[1]}` : '';
   });
   protected readonly groups = computed<Group[]>(() => {
     const groups: Group[] = [];
@@ -267,7 +279,7 @@ export class TimePage {
         else params['level'] = url.level;
         if (url.day !== '') params['day'] = url.day;
         params['page_size'] = PAGE_SIZE;
-        return this.api.listSessions(params as SessionListParams).pipe(map((list): View => ({ kind: 'ready', sessions: list.results })));
+        return this.api.listSessions(params as SessionListParams).pipe(map((list): View => ({ kind: 'ready', sessions: list.results, more: list.next !== null })));
       }),
     );
   }

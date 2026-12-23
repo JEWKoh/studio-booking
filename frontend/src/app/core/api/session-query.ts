@@ -10,6 +10,9 @@ export const SESSION_PARAMETERS = ['class', 'date', 'day', 'level', 'available_o
 export const SESSION_ORDERING = 'starts_at';
 export const DEFAULT_SESSION_PAGE_SIZE = 20;
 export const MAX_SESSION_PAGE_SIZE = 100;
+// Same range as backend/booking/catalog.py: years below 100 would be read as 19xx by Date.UTC, and year 9999 overflows the day window.
+const MIN_YEAR = 1000;
+const MAX_YEAR = 9998;
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export interface SessionQuery {
@@ -22,11 +25,12 @@ export interface SessionQuery {
   pageSize: number;
 }
 
-/** True for a day that exists in the calendar, given as YYYY-MM-DD with ASCII digits. */
+/** True for a day that exists in the calendar, in years 1000 to 9998, given as YYYY-MM-DD with ASCII digits. */
 export function isCalendarDate(value: string): boolean {
   const m = DATE.exec(value);
   if (!m) return false;
   const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (year < MIN_YEAR || year > MAX_YEAR) return false;
   const check = new Date(Date.UTC(year, month - 1, day));
   return check.getUTCFullYear() === year && check.getUTCMonth() === month - 1 && check.getUTCDate() === day;
 }
