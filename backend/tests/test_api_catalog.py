@@ -260,3 +260,13 @@ def test_T_SEC_007_json_output_is_json(db, now, api, make_class):
 def test_T_SEC_006_the_api_returns_text_as_typed(db, now, api, make_class):
     make_class(slug="typed", title="<b>Sam</b> & co")
     assert api.get(f"{LIST}typed/").json()["title"] == "<b>Sam</b> & co"
+
+
+@pytest.mark.parametrize("name,value", [
+    ("page", "٢"), ("page_size", "１"), ("min_duration", "٣٠"), ("max_duration", "٣٠"), ("max_price", "٧٠"),
+])
+def test_regression_numbers_are_ascii_digits_only(seeded, api, name, value):
+    response = api.get(LIST, {name: value})
+    assert response.status_code == 400
+    assert response.json()["code"] == "E_VALIDATION"
+    assert response.json()["errors"][0]["field"] == name
