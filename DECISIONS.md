@@ -415,3 +415,10 @@ Bundle size measured here: Bootstrap 5.3.9 `bootstrap.min.css` is 232360 bytes, 
 - Conflict: T-PRICE-050 and the scenario "The manage view shows the snapshot" read a booking by reference, and SPEC.md 4.7 builds `GET /api/v1/bookings/{reference}/` in Part 6. SPEC.md wins: in Part 5 the snapshot is read through the create response, the replay response and the model, and Part 6 repeats the test on the GET.
 - Not verified here: the `MAILERS` dictionary shape (D-20 asks batch 5.2 to read the installed Django documentation first).
 - Why, by FRAMEWORK.md section 6: correctness over a smaller change. Lost: five lines of documents changed before any code.
+
+### D-59 Booking create: fingerprint column, mailers, scenario wording (batch 5.2, K-5.2.2)
+- Idempotency: the booking row stores `request_fingerprint`, the SHA-256 of the canonical create body (sorted keys), so the same key with the same body replays and with another body answers E_IDEMPOTENCY_CONFLICT (D-31). Migration 0004. Seeded rows hold an empty value, so a seeded key never replays.
+- Mail: the installed Django 6.1 documents `MAILERS` (topics/email, "Configuring email"): alias to `{"BACKEND": ..., "OPTIONS": ...}`, default alias `default`. The project uses the console backend only and silences exactly `mail.E001` in `SILENCED_SYSTEM_CHECKS`, with the reason in a comment. The confirmation body holds the reference, class, studio time and SGD total, and no name.
+- The scenario "Snapshot fields are write-once" named a PATCH, which is built in Part 6 (SPEC.md 4.7). In Part 5 it is tested with a total in the create body (E_VALIDATION), a model save (ValueError) and the read-only admin; batch 6.2 repeats it with a PATCH.
+- Every answer of POST bookings, errors too, carries `Cache-Control: no-store` (SPEC.md 5.9 says "booking responses").
+- A session id above 2^63-1 answers E_NOT_FOUND (it can not exist and SQLite can not take it as a parameter), so it is never a 500.
