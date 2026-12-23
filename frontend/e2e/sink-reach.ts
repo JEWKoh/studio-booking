@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseSpecRates } from '../../scripts/check-no-bypass.mjs';
 import { noteRequest, waitForRetryAfter as retryAfter } from './proof-lib.mjs';
+import { loadRegistry } from './sinks.mjs';
 
 export type Entry = { id: string; category: string; value: string; expect: Record<string, unknown> };
 /**
@@ -104,19 +105,52 @@ async function lookUp(page: Page, reference: string, email: string): Promise<voi
 // PAGE_READS (above) is the measured most one page load reads, plus 1 margin, for opening a page and for book() and lookUp().
 
 /** Opens `route` once and waits for `ready`, inside the budget (catalog reads, and quotes when the page asks for one). */
-const openRoute = (route: string, ready: string, quotes = 0): ((page: Page) => Promise<void>) => async (page) => {
+const openRoute = (route: string, ready: string, quotes = 0, reveal?: (page: Page) => Promise<void>): ((page: Page) => Promise<void>) => async (page) => {
   await reserve('catalog_read', PAGE_READS);
   if (quotes > 0) await reserve('quote', quotes);
   await waitForRetryAfter(page, async () => {
     await page.goto(route);
+    // A place that is not there as the page opens (text-sinks.json `reveal`) is shown first, then waited for.
+    if (reveal) await reveal(page);
     await page.locator(ready).waitFor();
   });
+};
+
+/** The open step recorded for a sink in text-sinks.json (`reveal`, by "click"): click the control with that role and name. */
+const clickToOpen = (id: string): ((page: Page) => Promise<void>) => {
+  const reveal = loadRegistry().find((s: { id: string }) => s.id === id)?.reveal as { by: string; role: 'button' | 'link' | 'tab'; name: string } | undefined;
+  if (reveal?.by !== 'click') throw new Error(`text-sinks.json has no click reveal for ${id}`);
+  return async (page) => {
+    await page.getByRole(reveal.role, { name: reveal.name, exact: true }).click();
+  };
 };
 
 /** A text field of a page that stays open: the page is opened once, every value is filled in turn. */
 const fieldOnPage = (selector: string, open: (page: Page) => Promise<void>): Reach => ({
   open,
   enter: (page, value) => page.fill(selector, value),
+});
+
+/**
+ * The discount code field of /book/time. It is inside @if (open()) of price-area.ts: the page is opened once, "Have a code?" is clicked
+ * (clickToOpen), and each value is then filled and applied with the Apply button, so it reaches the server (POST discounts/apply, scope
+ * discount_apply, one reserve per press) and the page (the error text). A hostile value is never a valid code, so the field stays
+ * enabled for the next value. The step waits for the answer (or for the local "Enter a code." of an empty value) and for the error text.
+ */
+const codeField = (id: string, selector: string): Reach => ({
+  open: async (page) => openRoute(`/book/time?${choice(await openSession(page))}`, selector, 1, clickToOpen(id))(page),
+  enter: async (page, value) => {
+    await reserve('discount_apply');
+    await waitForRetryAfter(page, async () => {
+      await page.fill(selector, value);
+      const answered = page
+        .waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/v1/discounts/apply/', { timeout: 3000 })
+        .catch(() => null);
+      await page.getByRole('button', { name: 'Apply', exact: true }).click();
+      await answered;
+      await page.locator('#price-code-error').waitFor();
+    });
+  },
 });
 
 /** A booking page of the class with a free seat: the session is read once for the sink. */
@@ -175,7 +209,7 @@ const classSearch = filterOnPage('#class-search', 'Enter');
 export const reach: Record<string, Reach> = {
   'details-name': bookingPage('/book/details', '#details-name'),
   'details-email': bookingPage('/book/details', '#details-email'),
-  'price-code': bookingPage('/book/time', '#price-code', 1),
+  'price-code': codeField('price-code', '#price-code'),
   'class-search': classSearch,
   'class-max-price': filterOnPage('#class-max-price', 'Tab'),
   'class-max-duration': filterOnPage('#class-max-duration', 'Tab'),
