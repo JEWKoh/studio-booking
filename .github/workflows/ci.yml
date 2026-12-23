@@ -42,6 +42,8 @@ jobs:
       - name: Build the demo frontend
         working-directory: frontend
         run: npm run build:demo
+      - name: SEO check on the demo build
+        run: node scripts/check-seo.mjs frontend/dist/demo/browser --base /studio-booking/
       - name: Install backend packages
         run: |
           python -m venv .venv
