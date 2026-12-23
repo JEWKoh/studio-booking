@@ -108,7 +108,7 @@ describe('F-SESS-02 step 1 route, class choice, sessions grouped by day', () => 
       expect(label?.textContent?.trim().length).toBeGreaterThan(3);
     }
     expect(el.querySelector('fieldset.session-days legend')?.textContent?.trim()).toBe('Choose a time');
-    expect(el.querySelector('input[type="date"], input[type="datetime-local"], [role="grid"], table')).toBeNull();
+    expect(el.querySelector('input[type="date"], input[type="datetime-local"], [role="grid"], table:not(.price-table)')).toBeNull(); // the price breakdown (Part 4) is the one table allowed
   });
 
   it('T-SESS-012: Continue says why it is off', async () => {
