@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { EXPECTED_CONSOLE, SHIFT_SCRIPT, layoutShiftBudget, noteLimited, noteRequest, overLimit, readCorpus, recordProof, recordRequests, recordSurvival, scopeOf, sharedBudget, suiteLog, takeCounts, unexpectedConsole, violationsError, waitForRetryAfter } from './proof-lib.mjs';
 import { GUARD_SCRIPT, corpusProblems, loadCorpus, loadRegistry, runCorpusThroughSinks } from './sinks.mjs';
-import { LIMITS, book, reach, setReserve, type Entry } from './sink-reach';
+import { LIMITS, PAGE_READS, book, reach, setReserve, type Entry } from './sink-reach';
 
 const SLUG = 'wheel-throwing-basics';
 const PLAIN = { name: 'Mei Tan', email: 'mei.tan@example.com' };
@@ -71,7 +71,7 @@ async function collectViolations(page: Page): Promise<string[]> {
 
 /** Goes to a page of the app and waits until it shows its main region. A page load costs a few catalog reads: the budget is spent first. */
 async function visit(page: Page, url: string): Promise<void> {
-  await budget.reserve('catalog_read', 6);
+  await budget.reserve('catalog_read', PAGE_READS);
   await waitForRetryAfter(page, async () => {
     await page.goto(url);
     await page.locator('main').first().waitFor();
@@ -100,7 +100,7 @@ async function bookOne(page: Page): Promise<{ reference: string }> {
 
 async function lookUp(page: Page, reference: string): Promise<void> {
   await budget.reserve('booking_lookup', 1);
-  await budget.reserve('catalog_read', 6);
+  await budget.reserve('catalog_read', PAGE_READS);
   await waitForRetryAfter(page, async () => {
     await page.goto('/manage');
     await page.fill('#manage-reference', reference);
@@ -492,7 +492,7 @@ type FirstFrame = { theme: string; colorScheme: 'light' | 'dark'; token: string;
 /** The background of the first frame: the page is read at `commit`, before the app runs, so only theme-init.js could have set it. */
 async function firstFrame(browser: Browser, { theme, colorScheme, token, waitUntil }: FirstFrame): Promise<{ page: Page; bg: string; expected: string; close: () => Promise<void> }> {
   const { page, close } = await openPage(browser, { colorScheme, theme });
-  await budget.reserve('catalog_read', 6);
+  await budget.reserve('catalog_read', PAGE_READS);
   await page.route('**/main-*.js', (route) => route.abort());
   await page.goto('/', { waitUntil });
   await page.waitForFunction(() => document.body !== null);

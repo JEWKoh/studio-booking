@@ -41,7 +41,7 @@ const reserve = (scope: string, n = 1) => reserveFrom(scope, n);
  * plus 1 POST /api/v1/quotes/ (quote scope, not catalog_read); /book/details 1 GET (sessions page_size=100); /, /about and
  * /manage 0. The most one page load reads is 2, plus 1 as margin = 3. The quote reserves below stay as they are.
  */
-const PAGE_READS = 3;
+export const PAGE_READS = 3;
 
 /** A session of the class with a free seat, read from the API. */
 async function openSession(page: Page): Promise<number> {

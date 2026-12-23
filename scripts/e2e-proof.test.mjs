@@ -399,3 +399,11 @@ test('T-SEC-051: the result of every sink and entry is recorded in proof-report.
   for (const bad of ['passed', '', 7, null, undefined, 'Checked']) assert.throws(() => recordCorpus(dir, { s: { e: bad } }), /result/, String(bad));
   assert.deepEqual(readCorpus(dir), results, 'a refused record leaves the report as it was');
 });
+
+test('T-PROOF-009: every page-load reservation of proof.e2e.ts uses the shared PAGE_READS, no catalog_read page reserve is a literal 6', () => {
+  const reach = readFileSync(join(ROOT, 'frontend/e2e/sink-reach.ts'), 'utf8');
+  assert.match(reach, /^export const PAGE_READS = 3;$/m, 'PAGE_READS is exported from sink-reach.ts');
+  assert.match(E2E, /import \{[^}]*\bPAGE_READS\b[^}]*\} from '\.\/sink-reach'/, 'proof.e2e.ts imports PAGE_READS');
+  assert.equal([...E2E.matchAll(/reserve\('catalog_read', PAGE_READS\)/g)].length, 3, 'visit, lookUp and firstFrame');
+  assert.doesNotMatch(E2E, /reserve\('catalog_read', 6\)/);
+});
