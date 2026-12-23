@@ -88,6 +88,15 @@ describe('DemoBookingApi sessions list', () => {
     expect(error.errors.map((e) => [e.field, e.code])).toEqual([['date', 'invalid_date']]);
   });
 
+  it.each(['9999-12-31', '0050-01-01', '0999-12-31', '0001-01-01'])('T-SESS-005: the date %j is outside years 1000 to 9998 and is refused', async (date) => {
+    const error = await refused(firstValueFrom(demo().listSessions({ date })));
+    expect(error.errors.map((e) => [e.field, e.code])).toEqual([['date', 'invalid_date']]);
+  });
+
+  it.each(['1000-01-01', '9998-12-31'])('T-SESS-005: the date %j is inside the range and is accepted', async (date) => {
+    expect((await sessions({ date })).results).toEqual([]);
+  });
+
   it.each<[Record<string, string>, string]>([
     [{ class: 'Bad Slug' }, 'class'], [{ level: 'expert' }, 'level'], [{ day: 'xyz' }, 'day'], [{ available_only: 'yes' }, 'available_only'],
     [{ ordering: '-starts_at' }, 'ordering'], [{ page: '0' }, 'page'], [{ page_size: '101' }, 'page_size'], [{ nope: '1' }, 'nope'],

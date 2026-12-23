@@ -22,10 +22,11 @@ const item = (id: number, startsAt: string, seatsLeft: number, capacity = 6): Se
 class FakeSessionsApi extends DemoBookingApi {
   static results: SessionListItem[] = [];
   static asked: SessionListParams[] = [];
+  static next: string | null = null;
   override listSessions(params: SessionListParams = {}): Observable<SessionList> {
     FakeSessionsApi.asked.push({ ...params });
     const results = FakeSessionsApi.results;
-    return of({ count: results.length, next: null, previous: null, results, applied: { ordering: 'starts_at', page: 1, page_size: 100 } });
+    return of({ count: results.length, next: FakeSessionsApi.next, previous: null, results, applied: { ordering: 'starts_at', page: 1, page_size: 100 } });
   }
 }
 
@@ -33,6 +34,7 @@ const demo = [{ provide: BookingApi, useClass: DemoBookingApi }];
 const fake = (results: SessionListItem[], zone = 'Asia/Singapore') => {
   FakeSessionsApi.results = results;
   FakeSessionsApi.asked = [];
+  FakeSessionsApi.next = null;
   return [{ provide: BookingApi, useClass: FakeSessionsApi }, { provide: BROWSER_ZONE, useValue: zone }];
 };
 
@@ -191,6 +193,33 @@ describe('F-SESS-04 sold-out sessions stay visible', () => {
     expect(status.textContent).toContain('Sold out');
     expect(status.querySelector('svg.status-icon')).not.toBeNull();
     expect(li.textContent).toContain('No later session with seats');
+  });
+});
+
+describe('review round: honest messages', () => {
+  it('under a day filter the sold-out line says the later search is limited to that weekday', async () => {
+    const { el } = await open('/book/time?class=wheel-throwing-basics&day=sat', fake([item(1, '2027-01-09T02:00:00Z', 0)]));
+    const text = radios(el)[0].closest('li')!.textContent!;
+    expect(text).toContain('No later session with seats on a Saturday');
+  });
+
+  it('without a day filter the sold-out line keeps the plain text', async () => {
+    const { el } = await open('/book/time?class=wheel-throwing-basics', fake([item(1, '2027-01-09T02:00:00Z', 0)]));
+    const text = radios(el)[0].closest('li')!.textContent!;
+    expect(text).toContain('No later session with seats');
+    expect(text).not.toContain('on a');
+  });
+
+  it('when the list has a next page the page says more sessions match', async () => {
+    const results = fake([item(1, '2027-01-05T02:00:00Z', 4)]);
+    FakeSessionsApi.next = '/api/v1/sessions/?class=wheel-throwing-basics&page=2';
+    const { el } = await open('/book/time?class=wheel-throwing-basics', results);
+    expect(el.querySelector('main')!.textContent).toContain('More sessions match. Choose a day to narrow the list.');
+  });
+
+  it('with no next page there is no more-sessions notice', async () => {
+    const { el } = await open('/book/time?class=wheel-throwing-basics', fake([item(1, '2027-01-05T02:00:00Z', 4)]));
+    expect(el.querySelector('main')!.textContent).not.toContain('More sessions match');
   });
 });
 
