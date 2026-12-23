@@ -4,10 +4,16 @@
 // (waitForRetryAfter in proof-lib.mjs), never by a bypass.
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { waitForRetryAfter as retryAfter } from './proof-lib.mjs';
+import { join } from 'node:path';
+import { parseSpecRates } from '../../scripts/check-no-bypass.mjs';
+import { noteRequest, waitForRetryAfter as retryAfter } from './proof-lib.mjs';
 
 export type Entry = { id: string; category: string; value: string; expect: Record<string, unknown> };
-type Reach = (page: Page, value: string, entry: Entry) => Promise<void>;
+/**
+ * How a value reaches a sink. `enter` puts one value in (for a sink that takes a page per value it also navigates). `open` goes to the
+ * page once, for a sink with pages "one" in text-sinks.json: every value is then entered in turn on that page.
+ */
+export type Reach = { open?: (page: Page) => Promise<void>; enter: (page: Page, value: string, entry: Entry) => Promise<void> };
 
 const SLUG = 'wheel-throwing-basics';
 const PLAIN = { name: 'Mei Tan', email: 'mei.tan@example.com' };
@@ -15,20 +21,32 @@ const DRAFT_KEY = '3f2b8c1e-5a47-4d9e-8b21-6c0d9a7e4f10';
 
 const waitForRetryAfter = (page: Page, step: () => Promise<void>) => retryAfter(page, step);
 
+/** The limits of SPEC.md 5.4 in calls per minute, by scope. */
+export const LIMITS: Record<string, number> = Object.fromEntries(
+  Object.entries(parseSpecRates(readFileSync(join(process.cwd(), '..', 'SPEC.md'), 'utf8'))).map(([scope, rate]) => [scope, Number(String(rate).split('/')[0])]),
+);
+
 // The sliding-window budget of the suite (Budget in proof-lib.mjs). proof.e2e.ts hands its budget over with setReserve, so that
-// the reach actions count against the same limits (SPEC.md 5.4). text-sinks.e2e.ts sets none and relies on Retry-After alone (D-28).
+// the reach actions count against the same limits (SPEC.md 5.4). text-sinks.e2e.ts hands over the same shared budget (sharedBudget in
+// proof-lib.mjs), so both files draw from one window; a 429 is still answered by Retry-After alone (D-28).
 type Reserve = (scope: string, n: number) => Promise<void>;
 let reserveFrom: Reserve = async () => {};
 export function setReserve(reserve: Reserve): void {
   reserveFrom = reserve;
 }
 const reserve = (scope: string, n = 1) => reserveFrom(scope, n);
-/** A page load costs a few catalog reads (the same estimate as visit() in proof.e2e.ts). */
-const PAGE_READS = 6;
+/**
+ * Catalog reads reserved for one page load. Measured on the real server in a real browser, fresh context, network idle:
+ * /classes 1 GET (list); /classes/<slug> 1 GET; /book/time?class=<slug> 2 GET (classes page_size=50, sessions page_size=1)
+ * plus 1 POST /api/v1/quotes/ (quote scope, not catalog_read); /book/details 1 GET (sessions page_size=100); /, /about and
+ * /manage 0. The most one page load reads is 2, plus 1 as margin = 3. The quote reserves below stay as they are.
+ */
+export const PAGE_READS = 3;
 
 /** A session of the class with a free seat, read from the API. */
 async function openSession(page: Page): Promise<number> {
   await reserve('catalog_read');
+  noteRequest('catalog_read'); // page.request does not raise the page 'request' event, so it is counted here
   const response = await page.request.get(`/api/v1/sessions/?class=${SLUG}&page_size=100`);
   const body = (await response.json()) as { results: { id: number; seats_left: number; sold_out: boolean }[] };
   const found = body.results.find((s) => s.seats_left >= 1 && !s.sold_out);
@@ -78,83 +96,134 @@ async function lookUp(page: Page, reference: string, email: string): Promise<voi
   });
 }
 
-const fillOn = (url: (session: number) => string, selector: string, then?: (page: Page) => Promise<void>): Reach => async (page, value) => {
-  const session = await openSession(page);
+// What one load of a page really requests (read from the templates and the page classes, not estimated), so the reserves below match:
+//   classes: 1 list read, plus 1 popular-classes read when the list is empty   (one more list read per changed search or filter)
+//   time:    1 classes read + 1 sessions read + 1 quote
+//   review:  1 sessions read + 1 quote (load() of review-page.ts)
+//   details, manage, confirmation: nothing at load
+// PAGE_READS (above) is the measured most one page load reads, plus 1 margin, for opening a page and for book() and lookUp().
+
+/** Opens `route` once and waits for `ready`, inside the budget (catalog reads, and quotes when the page asks for one). */
+const openRoute = (route: string, ready: string, quotes = 0): ((page: Page) => Promise<void>) => async (page) => {
   await reserve('catalog_read', PAGE_READS);
+  if (quotes > 0) await reserve('quote', quotes);
   await waitForRetryAfter(page, async () => {
-    await page.goto(url(session));
-    await page.fill(selector, value);
-    await then?.(page);
+    await page.goto(route);
+    await page.locator(ready).waitFor();
   });
 };
 
-const search: Reach = async (page, value) => {
-  await reserve('catalog_read', PAGE_READS);
-  await waitForRetryAfter(page, async () => {
-    await page.goto('/classes');
-    await page.fill('#class-search', value);
-    await page.press('#class-search', 'Enter');
-    await page.waitForLoadState('networkidle');
-  });
+/** A text field of a page that stays open: the page is opened once, every value is filled in turn. */
+const fieldOnPage = (selector: string, open: (page: Page) => Promise<void>): Reach => ({
+  open,
+  enter: (page, value) => page.fill(selector, value),
+});
+
+/** A booking page of the class with a free seat: the session is read once for the sink. */
+const bookingPage = (path: string, selector: string, quotes = 0): Reach =>
+  fieldOnPage(selector, async (page) => openRoute(`${path}?${choice(await openSession(page))}`, selector, quotes)(page));
+
+/**
+ * A filter of the classes page: the page is opened once, each value is filled and committed (Enter or Tab), and the step waits until
+ * the list shows the result. A value that gives the same search as the one before sends no request, so the wait for the list answer
+ * is allowed to end without one. Reserved per value: the list read and the popular-classes read an empty result makes.
+ */
+const filterOnPage = (selector: string, commit: 'Enter' | 'Tab'): Reach => ({
+  open: openRoute('/classes', '#class-search'),
+  enter: async (page, value) => {
+    await reserve('catalog_read', 2);
+    let attempt = 0;
+    await waitForRetryAfter(page, async () => {
+      attempt += 1;
+      const listed = page.waitForResponse((r) => r.request().method() === 'GET' && new URL(r.url()).pathname === '/api/v1/classes/', { timeout: 3000 }).catch(() => null);
+      const retry = page.locator('.state-box').getByRole('button', { name: 'Retry' });
+      if (attempt > 1 && (await retry.count()) > 0) {
+        // After a 429 the page shows its error state and the same URL state sends no new request: its own Retry button asks again.
+        await retry.click();
+      } else {
+        await page.fill(selector, value);
+        await page.press(selector, commit);
+      }
+      await listed;
+      await page.locator('[data-testid="results"][aria-busy="false"]').waitFor();
+    });
+  },
+});
+
+/** The review page reads the draft from localStorage at load, so it is loaded again for every value. */
+const review = (field: 'name' | 'email'): Reach => {
+  let session = 0;
+  return {
+    enter: async (page, value) => {
+      if (session === 0) session = await openSession(page);
+      const draft = { version: 1, class: SLUG, session, participants: 1, ...PLAIN, [field]: value, key: DRAFT_KEY, quote: null };
+      if (page.url() === 'about:blank') await page.goto('/');
+      await page.evaluate((text) => localStorage.setItem('kc.draft.v1', text), JSON.stringify(draft));
+      await reserve('catalog_read', 2);
+      await reserve('quote', 1);
+      await waitForRetryAfter(page, async () => {
+        await page.goto(`/book/review?${choice(session)}`);
+        await page.locator('main .review-value').first().waitFor();
+      });
+    },
+  };
 };
 
-const review = (field: 'name' | 'email'): Reach => async (page, value) => {
-  const session = await openSession(page);
-  const draft = { version: 1, class: SLUG, session, participants: 1, ...PLAIN, [field]: value, key: DRAFT_KEY, quote: null };
-  await page.goto('/');
-  await page.evaluate((text) => localStorage.setItem('kc.draft.v1', text), JSON.stringify(draft));
-  await reserve('catalog_read', PAGE_READS);
-  await waitForRetryAfter(page, async () => {
-    await page.goto(`/book/review?${choice(session)}`);
-    await page.locator('main .review-value').first().waitFor();
-  });
-};
+/** The search box of /classes feeds four sinks (class-search and the three that share its pass): one reach object, reserved once per pass. */
+const classSearch = filterOnPage('#class-search', 'Enter');
 
 export const reach: Record<string, Reach> = {
-  'details-name': fillOn((s) => `/book/details?${choice(s)}`, '#details-name'),
-  'details-email': fillOn((s) => `/book/details?${choice(s)}`, '#details-email'),
-  'price-code': fillOn((s) => `/book/time?${choice(s)}`, '#price-code'),
-  'class-search': search,
-  'class-max-price': fillOn(() => '/classes', '#class-max-price', (p) => p.press('#class-max-price', 'Tab')),
-  'class-max-duration': fillOn(() => '/classes', '#class-max-duration', (p) => p.press('#class-max-duration', 'Tab')),
-  'manage-reference': fillOn(() => '/manage', '#manage-reference'),
-  'manage-email': fillOn(() => '/manage', '#manage-email'),
+  'details-name': bookingPage('/book/details', '#details-name'),
+  'details-email': bookingPage('/book/details', '#details-email'),
+  'price-code': bookingPage('/book/time', '#price-code', 1),
+  'class-search': classSearch,
+  'class-max-price': filterOnPage('#class-max-price', 'Tab'),
+  'class-max-duration': filterOnPage('#class-max-duration', 'Tab'),
+  'manage-reference': fieldOnPage('#manage-reference', openRoute('/manage', '#manage-reference')),
+  'manage-email': fieldOnPage('#manage-email', openRoute('/manage', '#manage-email')),
   'review-name': review('name'),
   'review-email': review('email'),
-  'confirmation-name': async (page, value) => void (await book(page, { ...PLAIN, name: value })),
-  'confirmation-email': async (page, value) => void (await book(page, { ...PLAIN, email: value })),
-  'manage-name': async (page, _value, entry) => {
-    const { reference, email } = await bookingFor(page, entry, 'name');
-    await lookUp(page, reference, email);
+  'confirmation-name': { enter: async (page, value) => void (await book(page, { ...PLAIN, name: value })) },
+  'confirmation-email': { enter: async (page, value) => void (await book(page, { ...PLAIN, email: value })) },
+  'manage-name': {
+    enter: async (page, _value, entry) => {
+      const { reference, email } = await bookingFor(page, entry, 'name');
+      await lookUp(page, reference, email);
+    },
   },
-  'manage-email-shown': async (page, _value, entry) => {
-    const { reference, email } = await bookingFor(page, entry, 'email');
-    await lookUp(page, reference, email);
+  'manage-email-shown': {
+    enter: async (page, _value, entry) => {
+      const { reference, email } = await bookingFor(page, entry, 'email');
+      await lookUp(page, reference, email);
+    },
   },
-  'search-chip': search,
-  'search-chip-label': search,
-  'search-empty': search,
-  'ics-content': async (page, value) => {
-    await book(page, { ...PLAIN, name: value });
-    const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Add to calendar' }).click();
-    const ics = readFileSync(await (await download).path(), 'utf8');
-    // Visitor text appears only escaped inside DESCRIPTION: no line of the file starts with a property the value tried to add.
-    const lines = ics.split('\r\n');
-    const allowed = /^(BEGIN|END|VERSION|PRODID|CALSCALE|METHOD|UID|DTSTAMP|DTSTART|DTEND|SUMMARY|LOCATION|DESCRIPTION|STATUS| )/;
-    const odd = lines.filter((l) => l !== '' && !allowed.test(l));
-    if (odd.length > 0) throw new Error(`unexpected .ics lines: ${odd.join(' | ')}`);
+  'search-chip': classSearch,
+  'search-chip-label': classSearch,
+  'search-empty': classSearch,
+  'ics-content': {
+    enter: async (page, value) => {
+      await book(page, { ...PLAIN, name: value });
+      const download = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Add to calendar' }).click();
+      const ics = readFileSync(await (await download).path(), 'utf8');
+      // Visitor text appears only escaped inside DESCRIPTION: no line of the file starts with a property the value tried to add.
+      const lines = ics.split('\r\n');
+      const allowed = /^(BEGIN|END|VERSION|PRODID|CALSCALE|METHOD|UID|DTSTAMP|DTSTART|DTEND|SUMMARY|LOCATION|DESCRIPTION|STATUS| )/;
+      const odd = lines.filter((l) => l !== '' && !allowed.test(l));
+      if (odd.length > 0) throw new Error(`unexpected .ics lines: ${odd.join(' | ')}`);
+    },
   },
-  'admin-booking-list': async (page, _value, entry) => {
-    const { reference } = await bookingFor(page, entry, 'name');
-    await page.goto('/admin/login/?next=/admin/booking/booking/');
-    if (await page.locator('#id_username').count()) {
-      await page.fill('#id_username', 'staff');
-      await page.fill('#id_password', process.env['DJANGO_ADMIN_PASSWORD'] ?? '');
-      await page.click('input[type="submit"]');
-    }
-    await page.goto(`/admin/booking/booking/?q=${encodeURIComponent(reference)}`);
-    await page.locator('#result_list').waitFor();
+  'admin-booking-list': {
+    enter: async (page, _value, entry) => {
+      const { reference } = await bookingFor(page, entry, 'name');
+      await page.goto('/admin/login/?next=/admin/booking/booking/');
+      if (await page.locator('#id_username').count()) {
+        await page.fill('#id_username', 'staff');
+        await page.fill('#id_password', process.env['DJANGO_ADMIN_PASSWORD'] ?? '');
+        await page.click('input[type="submit"]');
+      }
+      await page.goto(`/admin/booking/booking/?q=${encodeURIComponent(reference)}`);
+      await page.locator('#result_list').waitFor();
+    },
   },
 };
-

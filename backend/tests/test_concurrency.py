@@ -117,8 +117,8 @@ def prepare_session(server, capacity):
     with server.connect() as db:
         class_id = db.execute("SELECT id FROM booking_classtype WHERE slug = ?", (WHEEL,)).fetchone()[0]
         db.execute("DELETE FROM booking_booking")
-        db.execute("UPDATE booking_session SET capacity = ? WHERE id = (SELECT id FROM booking_session WHERE class_type_id = ? AND starts_at > datetime('now', '+1 day') ORDER BY starts_at LIMIT 1)", (capacity, class_id))
-        row = db.execute("SELECT id FROM booking_session WHERE class_type_id = ? AND capacity = ? ORDER BY starts_at LIMIT 1", (class_id, capacity)).fetchone()
+        row = db.execute("SELECT id FROM booking_session WHERE class_type_id = ? AND starts_at > datetime('now', '+1 day') ORDER BY starts_at LIMIT 1", (class_id,)).fetchone()
+        db.execute("UPDATE booking_session SET capacity = ? WHERE id = ?", (capacity, row[0]))
     return row[0]
 
 

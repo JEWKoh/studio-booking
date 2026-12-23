@@ -511,3 +511,14 @@ Bundle size measured here: Bootstrap 5.3.9 `bootstrap.min.css` is 232360 bytes, 
 - T-PROOF-014 judges the page of its own flow only. The 400 answers the hostile corpus may provoke are not on the expected list and not judged. Unverified whether any sink sends a rejected value.
 - T-PROOF-011 asserts the value is visible in `#result_list`; T-PROOF-001 names the step after which a pointer event came. The report gets an `observed` field on the flows step, filled only from measured layout-shift entries.
 - Not changed: the null layout-shift budget (D-72, owner follow-up in PROGRESS.md), forced-colours checks of text and borders, and the `survival` field of the report.
+
+### D-76 Corpus runs once, PAGE_READS 3 (K-8.7.7 to K-8.7.9)
+- The hostile corpus runs once, in T-SEC-051. T-PROOF-009 asserts from the record of that run in `proof-report.json` and sends no request itself. Reason: both ran the whole corpus through every sink against one shared throttle window (60 catalog reads per minute), about 98 min each in the estimate.
+- One page per sink, and the four search sinks that take the same input are run in one pass.
+- `PAGE_READS` is 3, exported from `sink-reach.ts` and used by `proof.e2e.ts` in `visit()`, `lookUp()` and `firstFrame()`. It comes from counting the real API calls of a page: at most 2 `catalog_read`, plus 1 margin. The literal 6 is gone from the `catalog_read` page reserves; a node test fails if it returns. No limit and no other reservation changed.
+- Estimate from the code, not a run: about 1370 catalog reads for the two specs, 22.8 min at 60 per minute, plus 8 to 10 min setup and restart (assumed), about 31 to 33 min for the e2e job. The first run in Actions measures it.
+
+### D-77 prepare_session picks the far-future session by id (K-8.7.11)
+- Cause: in `backend/tests/test_concurrency.py`, `prepare_session` set the capacity of the first wheel session that starts more than one day from now, then selected the earliest wheel session with that capacity. Seeded sessions already have capacity 6, so the SELECT could return a seed session of today that had started, and the server answered 409 `E_SESSION_CLOSED`. T-CONC-002, T-CONC-004 and T-CONC-005 failed once the seed day had started (21:30 in the studio zone when found), and passed only before that.
+- Fix: select the id of the wheel session with `starts_at > datetime('now', '+1 day')` (earliest first), update that row by id, return that id. No selection by capacity. No assertion, request count, throttle or production code changed.
+- Rule: tests must not depend on the time of day of the seed. A test that needs a session in the future selects it by a future condition, never by "earliest" alone.

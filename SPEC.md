@@ -609,7 +609,7 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | F-PROOF-02 | axe on every step and state at 320, 768, 1280 in both themes | 8 | 8.2 | E2E | proof |
 | F-PROOF-03 | Forced colours emulation, flow still usable | 8 | 8.2 | E2E | proof |
 | F-PROOF-04 | Zoom 200 and 400 percent, reflow at 320, text spacing | 8 | 8.2 | E2E | proof |
-| F-PROOF-05 | Hostile corpus in every place user text appears | 8 | 8.2 | E2E | proof |
+| F-PROOF-05 | Hostile corpus in every place user text appears, run once per sink and entry, one page per sink | 8 | 8.2 | E2E | proof |
 | F-PROOF-06 | Own-origin requests only, clean console, no CSP violation | 8 | 8.2 | E2E | proof |
 | F-PROOF-07 | First-frame theme check (no flash) | 8 | 8.2 | E2E | proof |
 | F-PROOF-08 | End-to-end stays inside the throttle limits by design | 8 | 8.2 | E2E | proof |

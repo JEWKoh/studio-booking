@@ -33,3 +33,25 @@ test('T-PROOF-018: a passed flows step says what it showed, from the measured da
   data.steps[1].observed = 7;
   assert.match(validateReport(data).join(' '), /observed/);
 });
+
+test('T-PROOF-018: the report checks the request counts and the corpus results when they are present', async () => {
+  const { buildReport, validateReport } = await import('./proof-report.mjs');
+  const outcomes = { start: 'success', flows: 'success', restart: 'success' };
+  const good = {
+    requests: { measured: true, per_scope: { catalog_read: 3 }, rate_limited: 0, per_test: { 'T-SEC-051': { per_scope: { catalog_read: 3 }, rate_limited: 0, duration_ms: 10 } } },
+    corpus: { measured: true, sinks: { 'details-name': { 'H-001': 'checked' }, 'review-name': { 'H-001': 'shown as text' } } },
+  };
+  const problems = (base) => validateReport(buildReport(base, outcomes)).filter((p) => /requests|corpus/.test(p));
+  assert.deepEqual(problems(good), []);
+  assert.deepEqual(problems({}), [], 'a report without the sections is still valid');
+  assert.match(problems({ ...good, requests: { ...good.requests, measured: false } }).join(' '), /requests.*measured/);
+  assert.match(problems({ ...good, requests: { ...good.requests, per_scope: { catalog_read: 1.5 } } }).join(' '), /requests.*per_scope/);
+  assert.match(problems({ ...good, requests: { ...good.requests, per_scope: { catalog_read: -1 } } }).join(' '), /requests.*per_scope/);
+  assert.match(problems({ ...good, requests: { ...good.requests, rate_limited: 'x' } }).join(' '), /requests.*rate_limited/);
+  assert.match(problems({ ...good, requests: { ...good.requests, per_test: { 'T-X': { per_scope: {}, rate_limited: 0 } } } }).join(' '), /requests.*T-X/);
+  assert.match(problems({ ...good, corpus: { ...good.corpus, measured: undefined } }).join(' '), /corpus.*measured/);
+  assert.match(problems({ ...good, corpus: { measured: true, sinks: { s: { e: 'passed' } } } }).join(' '), /corpus.*s e/);
+  const failed = problems({ ...good, corpus: { measured: true, sinks: { 'details-name': { 'H-009': 'failed: window.__pwned was set' } } } });
+  assert.equal(failed.length, 1);
+  assert.match(failed[0], /details-name H-009.*failed/);
+});

@@ -62,8 +62,8 @@ Feature: Proof
   @F-PROOF-05 @part8
   Scenario: Corpus in the form and pages
     Given every entry of the corpus
-    When it is entered as the name and shown on review, confirmation and manage
-    Then the text is visible as text and the window flag stays unset
+    When it is entered once per sink (the four search sinks in one pass) and shown on one page per sink
+    Then the text is visible as text and the window flag stays unset, and the result is recorded for T-PROOF-009
 
   @F-PROOF-05 @part8
   Scenario: Corpus in the calendar file

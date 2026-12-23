@@ -170,6 +170,107 @@ export function recordProof(dir, section, entry) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// The state the spec files of one worker share: text-sinks.e2e.ts and proof.e2e.ts run in the same worker (workers: 1), so the request log,
+// the counts and the budget live on globalThis and both files draw from the same sliding window (SPEC.md 5.4, D-28).
+
+const SUITE = Symbol.for('kc.proof.suite');
+const suite = (globalThis[SUITE] ??= { suiteLog: [], counts: { per_scope: {}, rate_limited: 0 }, budget: null });
+
+/** Every throttled request of the worker as { scope, at }: the log T-PROOF-018 checks against the limits. */
+export const suiteLog = suite.suiteLog;
+
+/** Logs one request of `scope` and counts it. */
+export function noteRequest(scope) {
+  suite.suiteLog.push({ scope, at: Date.now() });
+  suite.counts.per_scope[scope] = (suite.counts.per_scope[scope] ?? 0) + 1;
+}
+
+/** Counts one 429 answer. */
+export function noteLimited() {
+  suite.counts.rate_limited += 1;
+}
+
+/** The counts since the last take: { per_scope, rate_limited }. Starts a new count. */
+export function takeCounts() {
+  const taken = suite.counts;
+  suite.counts = { per_scope: {}, rate_limited: 0 };
+  return taken;
+}
+
+/** The one Budget of the worker (the limits of the first call), so that both spec files share one window. */
+export function sharedBudget(limits) {
+  return (suite.budget ??= new Budget(limits));
+}
+
+/** Counts the throttled API requests the page sends and the 429 answers it gets. page.request calls raise no page event: log those by hand. */
+export function watchRequests(page) {
+  page.on('request', (r) => {
+    const scope = scopeOf(r.method(), r.url());
+    if (scope) noteRequest(scope);
+  });
+  page.on('response', (r) => {
+    if (r.status() === 429) noteLimited();
+  });
+}
+
+function readReport(dir) {
+  try {
+    return JSON.parse(readFileSync(join(dir, 'proof-report.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function writeReport(dir, report) {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'proof-report.json'), `${JSON.stringify(report, null, 2)}\n`);
+}
+
+const isCount = (n) => Number.isInteger(n) && n >= 0;
+
+function checkCounts(label, { per_scope: perScope, rate_limited: limited }) {
+  for (const [scope, n] of Object.entries(perScope ?? {})) if (!isCount(n)) throw new Error(`${label}: ${scope} is not a count (a non-negative integer)`);
+  if (!isCount(limited)) throw new Error(`${label}: rate_limited is not a count (a non-negative integer)`);
+}
+
+/**
+ * Adds the counts of one test (`delta` from takeCounts) to `requests` of <dir>/proof-report.json: the totals per scope and the entry
+ * of the test. Refuses a count that is not a non-negative integer and a duration that is not a number.
+ */
+export function recordRequests(dir, testId, delta, durationMs) {
+  checkCounts(`requests of ${testId}`, delta);
+  if (typeof durationMs !== 'number' || !Number.isFinite(durationMs) || durationMs < 0) throw new Error(`requests of ${testId}: the duration is not a number`);
+  const report = readReport(dir) ?? {};
+  const requests = (report.requests ??= { measured: true, per_scope: {}, rate_limited: 0, per_test: {} });
+  for (const [scope, n] of Object.entries(delta.per_scope)) requests.per_scope[scope] = (requests.per_scope[scope] ?? 0) + n;
+  requests.rate_limited += delta.rate_limited;
+  const test = (requests.per_test[testId] ??= { per_scope: {}, rate_limited: 0, duration_ms: 0 });
+  for (const [scope, n] of Object.entries(delta.per_scope)) test.per_scope[scope] = (test.per_scope[scope] ?? 0) + n;
+  test.rate_limited += delta.rate_limited;
+  test.duration_ms += Math.round(durationMs);
+  writeReport(dir, report);
+}
+
+const RESULT_START = /^(shown as text|checked|failed)/;
+
+/** Writes the results of the corpus run (results[sink][entry] from runCorpusThroughSinks) as `corpus` of <dir>/proof-report.json. */
+export function recordCorpus(dir, results) {
+  for (const [sink, entries] of Object.entries(results)) {
+    for (const [entry, result] of Object.entries(entries)) {
+      if (typeof result !== 'string' || !RESULT_START.test(result)) throw new Error(`corpus ${sink} ${entry}: not a result ("shown as text", "checked" or "failed: ...")`);
+    }
+  }
+  const report = readReport(dir) ?? {};
+  report.corpus = { measured: true, sinks: results };
+  writeReport(dir, report);
+}
+
+/** The results T-SEC-051 recorded (`corpus.sinks`), or null when there is no report or no corpus section. */
+export function readCorpus(dir) {
+  return readReport(dir)?.corpus?.sinks ?? null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // F-PROOF-09: the booking that must still be there after the server restarted (read by after-restart.mjs).
 
 /** Writes the reference and the e-mail of one booking made by the run into <dir>/proof-report.json as `survival`. */

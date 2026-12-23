@@ -7,10 +7,9 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Browser, type BrowserContextOptions, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseSpecRates } from '../../scripts/check-no-bypass.mjs';
-import { Budget, EXPECTED_CONSOLE, SHIFT_SCRIPT, layoutShiftBudget, overLimit, recordProof, recordSurvival, scopeOf, unexpectedConsole, violationsError, waitForRetryAfter } from './proof-lib.mjs';
-import { GUARD_SCRIPT, loadCorpus, loadRegistry, runCorpusThroughSinks } from './sinks.mjs';
-import { book, reach, setReserve, type Entry } from './sink-reach';
+import { EXPECTED_CONSOLE, SHIFT_SCRIPT, layoutShiftBudget, noteLimited, noteRequest, overLimit, readCorpus, recordProof, recordRequests, recordSurvival, scopeOf, sharedBudget, suiteLog, takeCounts, unexpectedConsole, violationsError, waitForRetryAfter } from './proof-lib.mjs';
+import { GUARD_SCRIPT, corpusProblems, loadCorpus, loadRegistry, runCorpusThroughSinks } from './sinks.mjs';
+import { LIMITS, PAGE_READS, book, reach, setReserve, type Entry } from './sink-reach';
 
 const SLUG = 'wheel-throwing-basics';
 const PLAIN = { name: 'Mei Tan', email: 'mei.tan@example.com' };
@@ -20,12 +19,11 @@ const THEMES = ['light', 'dark'] as const;
 const ZOOMS = [200, 400];
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const PROOF_DIR = process.env['PROOF_DIR'] ?? join(process.cwd(), 'test-results', 'proof');
-const LIMITS = Object.fromEntries(Object.entries(parseSpecRates(readFileSync(join(process.cwd(), '..', 'SPEC.md'), 'utf8'))).map(([scope, rate]) => [scope, Number(String(rate).split('/')[0])]));
-const budget = new Budget(LIMITS);
+const budget = sharedBudget(LIMITS); // one Budget for the worker: text-sinks.e2e.ts draws from the same window
 setReserve((scope, n) => budget.reserve(scope, n)); // the reach actions of sink-reach.ts count against the same limits
 
 // What every page of the suite reports. Read by the checks of own origin, console and CSP at the end of the file.
-const apiLog: { scope: string; at: number }[] = [];
+const apiLog = suiteLog; // the log of the whole worker, T-SEC-051 included (T-PROOF-018 checks it against the limits)
 const throttled: string[] = [];
 const requests: string[] = [];
 const consoleLog: { type: string; text: string }[] = [];
@@ -33,6 +31,7 @@ const bypassHeaders: string[] = [];
 const cspViolations: string[] = [];
 
 test.describe.configure({ mode: 'serial', timeout: 30 * 60 * 1000 });
+test.afterEach(async ({}, testInfo) => recordRequests(PROOF_DIR, testInfo.title.split(':')[0], takeCounts(), testInfo.duration));
 
 /** A page of a new context with the guard script, the reporting of requests, console messages and 429 answers, and a saved theme. */
 async function openPage(browser: Browser, options: BrowserContextOptions & { theme?: string } = {}): Promise<{ page: Page; close: () => Promise<void> }> {
@@ -51,9 +50,14 @@ function track(page: Page): void {
     requests.push(r.url());
     for (const name of ['x-forwarded-for', 'x-real-ip']) if (name in r.headers()) bypassHeaders.push(`${name} on ${r.url()}`);
     const scope = scopeOf(r.method(), r.url());
-    if (scope) apiLog.push({ scope, at: Date.now() });
+    if (scope) noteRequest(scope);
   });
-  page.on('response', (r) => { if (r.status() === 429) throttled.push(r.url()); });
+  page.on('response', (r) => {
+    if (r.status() === 429) {
+      throttled.push(r.url());
+      noteLimited();
+    }
+  });
   page.on('console', (m) => consoleLog.push({ type: m.type(), text: m.text() }));
   page.on('pageerror', (e) => consoleLog.push({ type: 'error', text: e.message }));
 }
@@ -67,7 +71,7 @@ async function collectViolations(page: Page): Promise<string[]> {
 
 /** Goes to a page of the app and waits until it shows its main region. A page load costs a few catalog reads: the budget is spent first. */
 async function visit(page: Page, url: string): Promise<void> {
-  await budget.reserve('catalog_read', 6);
+  await budget.reserve('catalog_read', PAGE_READS);
   await waitForRetryAfter(page, async () => {
     await page.goto(url);
     await page.locator('main').first().waitFor();
@@ -78,7 +82,7 @@ async function visit(page: Page, url: string): Promise<void> {
 
 async function openSession(page: Page): Promise<number> {
   await budget.reserve('catalog_read', 1);
-  apiLog.push({ scope: 'catalog_read', at: Date.now() }); // page.request does not raise the page 'request' event, so it is logged here
+  noteRequest('catalog_read'); // page.request does not raise the page 'request' event, so it is logged here
   const response = await page.request.get(`/api/v1/sessions/?class=${SLUG}&page_size=100`);
   const body = (await response.json()) as { results: { id: number; seats_left: number; sold_out: boolean }[] };
   const found = body.results.find((s) => s.seats_left >= 1 && !s.sold_out);
@@ -96,7 +100,7 @@ async function bookOne(page: Page): Promise<{ reference: string }> {
 
 async function lookUp(page: Page, reference: string): Promise<void> {
   await budget.reserve('booking_lookup', 1);
-  await budget.reserve('catalog_read', 6);
+  await budget.reserve('catalog_read', PAGE_READS);
   await waitForRetryAfter(page, async () => {
     await page.goto('/manage');
     await page.fill('#manage-reference', reference);
@@ -140,7 +144,7 @@ async function focusProblem(page: Page): Promise<string | null> {
     const shadow = style.boxShadow !== 'none';
     if (!outline && !shadow) return 'no focus indicator (no outline, no box-shadow)';
     const header = document.querySelector('header');
-    if (header && ['sticky', 'fixed'].includes(getComputedStyle(header).position)) {
+    if (header && !header.contains(el) && ['sticky', 'fixed'].includes(getComputedStyle(header).position)) {
       const a = el.getBoundingClientRect();
       const h = header.getBoundingClientRect();
       if (a.top < h.bottom && a.bottom > h.top) return 'covered by the header';
@@ -263,7 +267,7 @@ async function checkStates(page: Page, check: (name: string, url?: string) => Pr
   // loading: the classes answer is held until axe has run on the skeleton.
   let release: () => void = () => {};
   const held = new Promise<void>((resolve) => { release = resolve; });
-  await page.route('**/api/v1/classes/**', async (route) => { await held; await route.continue(); });
+  await page.route('**/api/v1/classes/**', async (route) => { await held; await route.continue().catch(() => undefined); });
   await page.goto('/classes', { waitUntil: 'commit' });
   await page.locator('.skeleton-card').first().waitFor();
   await check('loading state, skeleton');
@@ -388,26 +392,19 @@ test('T-PROOF-008: with the text spacing of WCAG 1.4.12 no element overflows its
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
-// F-PROOF-05: the hostile corpus. The full run through every sink is T-SEC-051 (text-sinks.e2e.ts). These tests run the same sinks with
-// the same code on the form and page sinks, the calendar file and the admin list, and keep the writes to a few categories (booking_create 10/min).
+// F-PROOF-05: the hostile corpus. The full run through every sink is T-SEC-051 (text-sinks.e2e.ts); T-PROOF-009 asserts from its record.
+// T-PROOF-010 and T-PROOF-011 run the calendar file and the admin list again with a small sample (booking_create 10/min).
 
 const entries = loadCorpus() as Entry[];
-const WRITE_CATEGORIES = ['script-tag', 'event-handler', 'svg', 'template', 'javascript-url'];
 /** Partial registries: the scan of the templates is the job of T-SEC-051, which runs the whole registry. */
 const NO_SCAN = null as unknown as string;
 const registry = loadRegistry() as { id: string; kind: string; stored?: boolean }[];
 
-test('T-PROOF-009: every corpus entry is shown as text in the form and on review, and a sample on confirmation and manage; window.__pwned stays unset', async ({ page }) => {
-  track(page);
-  const sinks = registry.filter((s) => (s.kind === 'field' || s.kind === 'shown') && !s.stored);
-  const written = registry.filter((s) => s.kind === 'shown' && s.stored);
-  const corpus = loadCorpus() as Entry[];
-  const first = await runCorpusThroughSinks(page, { registry: sinks, corpus, reach, app: NO_SCAN });
-  const second = await runCorpusThroughSinks(page, { registry: written, corpus: corpus.filter((e) => WRITE_CATEGORIES.includes(e.category)), reach, app: NO_SCAN });
-  expect(first.runs).toBeGreaterThan(0);
-  expect(second.runs).toBeGreaterThan(0);
-  expect([...first.failures, ...second.failures]).toEqual([]);
-  expect(await page.evaluate(() => (window as unknown as { __pwned?: unknown }).__pwned)).toBeUndefined();
+// T-PROOF-009 has no sink run of its own: T-SEC-051 (text-sinks.e2e.ts) already ran every sink with every entry once and recorded
+// each result in proof-report.json. This test asserts from that record, so a sink, an entry or a failure cannot be skipped silently.
+test('T-PROOF-009: every corpus entry is shown as text in the form and on review, and a sample on confirmation and manage; window.__pwned stays unset', async () => {
+  const sinks = registry.filter((s) => s.kind === 'field' || s.kind === 'shown');
+  expect(corpusProblems(readCorpus(PROOF_DIR), { registry: sinks, corpus: loadCorpus() })).toEqual([]);
 });
 
 test('T-PROOF-010: the calendar file of a booking with a hostile name holds only the expected properties', async ({ page }) => {
@@ -495,7 +492,7 @@ type FirstFrame = { theme: string; colorScheme: 'light' | 'dark'; token: string;
 /** The background of the first frame: the page is read at `commit`, before the app runs, so only theme-init.js could have set it. */
 async function firstFrame(browser: Browser, { theme, colorScheme, token, waitUntil }: FirstFrame): Promise<{ page: Page; bg: string; expected: string; close: () => Promise<void> }> {
   const { page, close } = await openPage(browser, { colorScheme, theme });
-  await budget.reserve('catalog_read', 6);
+  await budget.reserve('catalog_read', PAGE_READS);
   await page.route('**/main-*.js', (route) => route.abort());
   await page.goto('/', { waitUntil });
   await page.waitForFunction(() => document.body !== null);

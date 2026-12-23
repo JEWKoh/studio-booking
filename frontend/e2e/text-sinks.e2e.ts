@@ -2,13 +2,29 @@
 // in a real browser against the real server with the enforced CSP. Runs only in GitHub Actions through playwright.config.ts
 // (frontend/package.json script e2e, wired into e2e.yml in batch 8.3); it has not run yet. The logic it uses is tested in Node by
 // scripts/e2e-sinks.test.mjs. The reach actions live in sink-reach.ts, shared with proof.e2e.ts.
+// This is the one full corpus run: it writes the result of every sink and entry into proof-report.json (`corpus`), and T-PROOF-009 of
+// proof.e2e.ts asserts from that record. The project "sinks" of playwright.config.ts therefore runs before the project "proof".
 import { expect, test } from '@playwright/test';
+import { join } from 'node:path';
+import { recordCorpus, recordRequests, sharedBudget, takeCounts, watchRequests } from './proof-lib.mjs';
 import { loadCorpus, loadRegistry, runCorpusThroughSinks } from './sinks.mjs';
-import { reach, type Entry } from './sink-reach';
+import { LIMITS, reach, setReserve, type Entry } from './sink-reach';
+
+const PROOF_DIR = process.env['PROOF_DIR'] ?? join(process.cwd(), 'test-results', 'proof');
+const budget = sharedBudget(LIMITS); // the same window as proof.e2e.ts (one worker), so the full run stays inside SPEC.md 5.4
+setReserve((scope, n) => budget.reserve(scope, n));
+
+test.afterEach(async ({}, testInfo) => recordRequests(PROOF_DIR, testInfo.title.split(':')[0], takeCounts(), testInfo.duration));
 
 test('T-SEC-051: the corpus runs through every sink of the registry', async ({ page }) => {
   test.setTimeout(40 * 60 * 1000);
-  const { failures, runs } = await runCorpusThroughSinks(page, { registry: loadRegistry(), corpus: loadCorpus() as Entry[], reach });
-  expect(runs).toBeGreaterThan(0);
-  expect(failures).toEqual([]);
+  watchRequests(page);
+  let run: Awaited<ReturnType<typeof runCorpusThroughSinks>> | null = null;
+  try {
+    run = await runCorpusThroughSinks(page, { registry: loadRegistry(), corpus: loadCorpus() as Entry[], reach });
+  } finally {
+    if (run) recordCorpus(PROOF_DIR, run.results);
+  }
+  expect(run.runs).toBeGreaterThan(0);
+  expect(run.failures).toEqual([]);
 });

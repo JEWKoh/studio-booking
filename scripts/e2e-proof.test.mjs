@@ -9,8 +9,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { EventEmitter } from 'node:events';
 import {
-  Budget, EXPECTED_CONSOLE, formatViolations, layoutShiftBudget, maxPerMinute, overLimit, recordProof, scopeOf,
-  unexpectedConsole, violationsError, waitForRetryAfter,
+  Budget, EXPECTED_CONSOLE, formatViolations, layoutShiftBudget, maxPerMinute, noteLimited, noteRequest, overLimit, readCorpus, recordCorpus,
+  recordProof, recordRequests, scopeOf, sharedBudget, suiteLog, takeCounts, unexpectedConsole, violationsError, waitForRetryAfter, watchRequests,
 } from '../frontend/e2e/proof-lib.mjs';
 import { checkNoBypass, parseSpecRates } from './check-no-bypass.mjs';
 
@@ -39,6 +39,12 @@ test('T-PROOF-002: the focus check names the header overlap rule and the indicat
   const focus = E2E.slice(E2E.indexOf("'T-PROOF-002:"), E2E.indexOf("'T-PROOF-003:"));
   assert.match(focus, /outline/);
   assert.match(focus, /header/);
+});
+
+test('T-PROOF-002: an element inside the header is not reported as covered by the header', () => {
+  const problem = E2E.slice(E2E.indexOf('function focusProblem'), E2E.indexOf("'T-PROOF-002:"));
+  assert.match(problem, /!header\.contains\(el\)/);
+  assert.match(problem, /covered by the header/);
 });
 
 test('T-PROOF-003: axe runs at 320, 768 and 1280 px over every page and state', () => {
@@ -82,12 +88,31 @@ test('T-PROOF-008: the text spacing test injects the four WCAG 1.4.12 values', (
   assert.match(spacing, /overflow/i);
 });
 
-test('T-PROOF-009: the corpus tests of the form and the pages are the sink run of text-sinks.e2e.ts', () => {
+test('T-PROOF-009: the corpus test of the form and the pages reads what the one full run of T-SEC-051 recorded and runs no sink itself', () => {
   const sinks = readFileSync(join(ROOT, 'frontend/e2e/text-sinks.e2e.ts'), 'utf8');
   assert.match(sinks, /T-SEC-051/);
+  assert.match(sinks, /recordCorpus\(PROOF_DIR, /);
+  assert.match(sinks, /finally/);
   const corpus = E2E.slice(E2E.indexOf("'T-PROOF-009:"), E2E.indexOf("'T-PROOF-010:"));
   assert.match(corpus, /__pwned/);
-  assert.match(corpus, /hostile-inputs\.json|loadCorpus/);
+  assert.match(corpus, /loadCorpus/);
+  assert.match(corpus, /readCorpus\(PROOF_DIR\)/);
+  assert.match(corpus, /corpusProblems\(/);
+  assert.doesNotMatch(corpus, /runCorpusThroughSinks\(/, 'T-SEC-051 already runs every sink');
+  assert.doesNotMatch(corpus, /page\.goto|\{ page \}|\{ browser \}/, 'it needs no browser page');
+});
+
+test('T-PROOF-009: the playwright config runs the sinks project before the proof project, with no dependency between them', () => {
+  const config = readFileSync(join(ROOT, 'frontend/playwright.config.ts'), 'utf8');
+  const sinks = config.indexOf("name: 'sinks'");
+  const proof = config.indexOf("name: 'proof'");
+  assert.ok(sinks > 0 && proof > sinks, 'sinks comes first');
+  assert.match(config, /testMatch: 'text-sinks\.e2e\.ts'/);
+  assert.match(config, /testMatch: 'proof\.e2e\.ts'/);
+  assert.doesNotMatch(config, /dependencies/, 'a failure of the first project must not skip the second');
+  assert.match(config, /workers: 1/);
+  assert.match(config, /fullyParallel: false/);
+  assert.match(config, /retries: 0/);
 });
 
 test('T-PROOF-010: the calendar file test reads the .ics and allows only the expected properties', () => {
@@ -253,11 +278,23 @@ test('T-PROOF-018: the reach actions of the corpus tests reserve from the same b
   assert.match(REACH, /export function setReserve/);
   for (const scope of ['booking_create', 'booking_lookup', 'catalog_read']) assert.match(REACH, new RegExp(`reserve\\('${scope}'`), `sink-reach reserves ${scope}`);
   assert.match(E2E, /setReserve\(\(scope, n\) => budget\.reserve\(scope, n\)\)/);
+  assert.match(E2E, /const budget = sharedBudget\(LIMITS\)/);
+  assert.doesNotMatch(E2E, /new Budget\(/, 'the two spec files draw from one budget');
+  const sinks = readFileSync(join(ROOT, 'frontend/e2e/text-sinks.e2e.ts'), 'utf8');
+  assert.match(sinks, /const budget = sharedBudget\(LIMITS\)/);
+  assert.match(sinks, /setReserve\(\(scope, n\) => budget\.reserve\(scope, n\)\)/);
+  assert.match(sinks, /watchRequests\(page\)/);
+  assert.match(sinks, /recordRequests\(PROOF_DIR, testInfo\.title\.split\(':'\)\[0\], takeCounts\(\), testInfo\.duration\)/);
+  assert.match(E2E, /recordRequests\(PROOF_DIR, testInfo\.title\.split\(':'\)\[0\], takeCounts\(\), testInfo\.duration\)/);
+  assert.match(E2E, /const apiLog = suiteLog/);
+  assert.match(section('T-PROOF-018', 'T-PROOF-019').slice(0, 400), /overLimit\(apiLog, LIMITS\)/);
   // book() reserves itself: callers must not reserve the same booking a second time.
   assert.doesNotMatch(E2E.slice(E2E.indexOf('async function bookOne'), E2E.indexOf('async function lookUp')), /reserve\('booking_create'/);
   assert.doesNotMatch(section('T-PROOF-011', 'T-PROOF-012'), /reserve\('booking_create'/);
   // The catalog read of openSession is a request the page event does not see: it is logged by hand.
-  assert.match(E2E.slice(E2E.indexOf('async function openSession')), /apiLog\.push/);
+  assert.match(E2E.slice(E2E.indexOf('async function openSession')), /noteRequest\('catalog_read'\)/);
+  assert.doesNotMatch(E2E.slice(E2E.indexOf('async function openSession'), E2E.indexOf('const choice')), /apiLog\.push/);
+  assert.match(REACH.slice(REACH.indexOf('async function openSession')), /noteRequest\('catalog_read'\)/);
 });
 
 test('T-PROOF-004: the axe sweep visits the empty, loading, error and full states', () => {
@@ -265,6 +302,11 @@ test('T-PROOF-004: the axe sweep visits the empty, loading, error and full state
   for (const state of ['empty', 'loading', 'error', 'full']) assert.match(sweep, new RegExp(`check\\('${state}`), `state ${state}`);
   assert.match(sweep, /skeleton-card/);
   assert.match(sweep, /sold-out|:disabled|\[disabled\]/);
+});
+
+test('T-PROOF-004: the held loading-state route ignores a request the page already cancelled', () => {
+  const sweep = E2E.slice(E2E.indexOf('async function checkStates'), E2E.indexOf("'T-PROOF-003:"));
+  assert.match(sweep, /await held; await route\.continue\(\)\.catch\(\(\) => undefined\);/);
 });
 
 test('T-PROOF-004: SWEEP_NAMES of the report script lists the same four states', async () => {
@@ -287,4 +329,81 @@ test('T-PROOF-001: a pointer event names the step after which it came', () => {
   const walk = section('T-PROOF-001', 'T-PROOF-002');
   assert.match(walk, /after \$\{last\}/);
   assert.match(walk, /expect\(pointer\(\), 'pointer events sent[^']*'\)\.toEqual\(\[\]\)/);
+});
+
+test('T-PROOF-001: frontend/e2e/package.json makes the e2e sources load as ES modules', () => {
+  assert.deepEqual(JSON.parse(readFileSync(join(ROOT, 'frontend/e2e/package.json'), 'utf8')), { type: 'module' });
+});
+
+test('T-PROOF-018: the suite state is shared by every spec file of the worker: one budget, one log, counts per scope since the last take', async () => {
+  const a = sharedBudget(PERMINUTE);
+  assert.equal(sharedBudget(PERMINUTE), a, 'the same budget instance is returned again');
+  assert.ok(a instanceof Budget);
+  takeCounts();
+  const before = suiteLog.length;
+  noteRequest('catalog_read');
+  noteRequest('catalog_read');
+  noteRequest('quote');
+  noteLimited();
+  assert.equal(suiteLog.length, before + 3);
+  assert.deepEqual(suiteLog.slice(before).map((e) => e.scope), ['catalog_read', 'catalog_read', 'quote']);
+  assert.ok(suiteLog.slice(before).every((e) => typeof e.at === 'number'));
+  assert.deepEqual(takeCounts(), { per_scope: { catalog_read: 2, quote: 1 }, rate_limited: 1 });
+  assert.deepEqual(takeCounts(), { per_scope: {}, rate_limited: 0 }, 'a take starts a new count');
+  assert.equal(globalThis[Symbol.for('kc.proof.suite')].suiteLog, suiteLog);
+});
+
+test('T-PROOF-018: watchRequests counts every throttled API request of the page and every 429, and nothing else', () => {
+  takeCounts();
+  const bus = new EventEmitter();
+  watchRequests({ on: (e, f) => bus.on(e, f) });
+  const request = (method, url) => bus.emit('request', { method: () => method, url: () => url });
+  request('GET', 'http://127.0.0.1:8000/api/v1/classes/');
+  request('POST', 'http://127.0.0.1:8000/api/v1/quotes/');
+  request('GET', 'http://127.0.0.1:8000/classes');
+  request('GET', 'http://127.0.0.1:8000/main.js');
+  bus.emit('response', { status: () => 200 });
+  bus.emit('response', { status: () => 429 });
+  assert.deepEqual(takeCounts(), { per_scope: { catalog_read: 1, quote: 1 }, rate_limited: 1 });
+});
+
+test('T-PROOF-018: the request counts are recorded per scope and per test in proof-report.json and bad numbers are refused', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proof-'));
+  recordRequests(dir, 'T-SEC-051', { per_scope: { catalog_read: 40, quote: 2 }, rate_limited: 0 }, 1200);
+  recordRequests(dir, 'T-PROOF-003', { per_scope: { catalog_read: 5 }, rate_limited: 1 }, 800);
+  const report = JSON.parse(readFileSync(join(dir, 'proof-report.json'), 'utf8'));
+  assert.equal(report.requests.measured, true);
+  assert.deepEqual(report.requests.per_scope, { catalog_read: 45, quote: 2 });
+  assert.equal(report.requests.rate_limited, 1);
+  assert.deepEqual(report.requests.per_test['T-SEC-051'], { per_scope: { catalog_read: 40, quote: 2 }, rate_limited: 0, duration_ms: 1200 });
+  assert.deepEqual(report.requests.per_test['T-PROOF-003'].per_scope, { catalog_read: 5 });
+  assert.throws(() => recordRequests(dir, 'T-X', { per_scope: { catalog_read: 1.5 }, rate_limited: 0 }, 1), /integer/);
+  assert.throws(() => recordRequests(dir, 'T-X', { per_scope: { catalog_read: -1 }, rate_limited: 0 }, 1), /integer/);
+  assert.throws(() => recordRequests(dir, 'T-X', { per_scope: {}, rate_limited: 'no' }, 1), /integer/);
+  assert.throws(() => recordRequests(dir, 'T-X', { per_scope: {}, rate_limited: 0 }, Number.NaN), /number/);
+  assert.equal(JSON.parse(readFileSync(join(dir, 'proof-report.json'), 'utf8')).requests.per_test['T-X'], undefined, 'nothing is written for a refused entry');
+});
+
+test('T-SEC-051: the result of every sink and entry is recorded in proof-report.json as measured, and a value that is no result is refused', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proof-'));
+  assert.equal(readCorpus(dir), null, 'no report yet');
+  recordProof(dir, 'layout_shift', { page: '/', value: 0, measured: true });
+  assert.equal(readCorpus(dir), null, 'a report without a corpus section');
+  const results = { 'details-name': { 'H-001': 'checked', 'H-002': 'failed: window.__pwned was set' }, 'review-name': { 'H-001': 'shown as text' } };
+  recordCorpus(dir, results);
+  const report = JSON.parse(readFileSync(join(dir, 'proof-report.json'), 'utf8'));
+  assert.equal(report.corpus.measured, true);
+  assert.deepEqual(report.corpus.sinks, results);
+  assert.equal(report.layout_shift.length, 1, 'the other sections stay');
+  assert.deepEqual(readCorpus(dir), results);
+  for (const bad of ['passed', '', 7, null, undefined, 'Checked']) assert.throws(() => recordCorpus(dir, { s: { e: bad } }), /result/, String(bad));
+  assert.deepEqual(readCorpus(dir), results, 'a refused record leaves the report as it was');
+});
+
+test('T-PROOF-009: every page-load reservation of proof.e2e.ts uses the shared PAGE_READS, no catalog_read page reserve is a literal 6', () => {
+  const reach = readFileSync(join(ROOT, 'frontend/e2e/sink-reach.ts'), 'utf8');
+  assert.match(reach, /^export const PAGE_READS = 3;$/m, 'PAGE_READS is exported from sink-reach.ts');
+  assert.match(E2E, /import \{[^}]*\bPAGE_READS\b[^}]*\} from '\.\/sink-reach'/, 'proof.e2e.ts imports PAGE_READS');
+  assert.equal([...E2E.matchAll(/reserve\('catalog_read', PAGE_READS\)/g)].length, 3, 'visit, lookUp and firstFrame');
+  assert.doesNotMatch(E2E, /reserve\('catalog_read', 6\)/);
 });
