@@ -156,7 +156,7 @@ class QuoteView(ApiView):
             "With discount_code the code is applied; with display_currency a converted estimate is added; "
             "with shown_total a total that differs from the server's current total answers 409 E_PRICE_CHANGED with the new breakdown."
         ),
-        request=QuoteRequestSerializer,
+        request={"application/json": QuoteRequestSerializer},
         responses={200: QuoteSerializer, **problem(400, 404, 413, 415, 429), (409, PROBLEM_MEDIA_TYPE): PriceChangedProblemSerializer, **PROBLEM_RESPONSES},
     )
     def post(self, request):
@@ -171,7 +171,7 @@ class ApplyDiscountView(ApiView):
         operation_id="discounts_apply",
         summary="The quote with a discount code applied",
         description="Every unusable code (unknown, expired, used up, not applicable, malformed or hostile) answers the same 400 E_DISCOUNT_INVALID. Applying a code does not use it up.",
-        request=ApplyCodeRequestSerializer,
+        request={"application/json": ApplyCodeRequestSerializer},
         responses={200: QuoteSerializer, **problem(400, 404, 413, 415, 429), **PROBLEM_RESPONSES},
     )
     def post(self, request):

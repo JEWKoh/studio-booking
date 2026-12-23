@@ -2,6 +2,7 @@
 
 The views render through these serializers, and drf-spectacular reads them to write contracts/openapi.json (D-15).
 """
+from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 from .models import LEVELS
@@ -126,14 +127,16 @@ class ProblemSerializer(serializers.Serializer):
 
 
 # Pricing (contracts/quotes.*, discounts.*, exchange-rates.list; SPEC.md 5.6). Amounts are strings with the digits of their currency.
+@extend_schema_serializer(component_name="Quote")
 class QuoteRequestSerializer(serializers.Serializer):
     locals().update({"class": serializers.CharField(help_text="Class slug.")})
     participants = serializers.IntegerField(min_value=1, max_value=4)
     discount_code = serializers.CharField(required=False, help_text="Trimmed and upper-cased; an unusable code is E_DISCOUNT_INVALID.")
-    display_currency = serializers.ChoiceField(choices=["SGD", "USD", "EUR", "GBP", "JPY"], required=False)
+    display_currency = serializers.CharField(required=False, help_text="One of SGD, USD, EUR, GBP or JPY.")
     shown_total = serializers.CharField(required=False, help_text="The total the client showed, in SGD with 2 decimals, for example 170.00.")
 
 
+@extend_schema_serializer(component_name="ApplyCode")
 class ApplyCodeRequestSerializer(serializers.Serializer):
     locals().update({"class": serializers.CharField(help_text="Class slug.")})
     participants = serializers.IntegerField(min_value=1, max_value=4)
