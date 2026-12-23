@@ -1,5 +1,5 @@
 import { Observable } from 'rxjs';
-import { ClassDetail, ClassList, Health, SessionList } from './generated';
+import { ApplyCodeRequest, ClassDetail, ClassList, ExchangeRateList, Health, Quote, QuoteRequest, SessionList } from './generated';
 
 /** Query parameters as the URL holds them: text values (SPEC.md 5.5). The server and the demo validate them. */
 export type ClassListParams = Readonly<Record<string, string>>;
@@ -16,5 +16,10 @@ export abstract class BookingApi {
   abstract listClasses(params?: ClassListParams): Observable<ClassList>;
   abstract getClass(slug: string): Observable<ClassDetail>;
   abstract listSessions(params?: SessionListParams): Observable<SessionList>;
+  abstract listExchangeRates(): Observable<ExchangeRateList>;
+  /** The server's price breakdown (F-PRICE-02). A stale `shown_total` fails with E_PRICE_CHANGED and `error.quote` (F-PRICE-07). */
+  abstract quote(request: QuoteRequest): Observable<Quote>;
+  /** The quote with a discount code; every unusable code fails with the same E_DISCOUNT_INVALID (F-PRICE-05). */
+  abstract applyCode(request: ApplyCodeRequest): Observable<Quote>;
   abstract health(): Observable<Health>;
 }

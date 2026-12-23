@@ -26,6 +26,14 @@ export interface AppliedSessionFilters {
   page_size: number;
 }
 
+export interface ApplyCodeRequest {
+  /** Class slug. */
+  class: string;
+  participants: number;
+  /** Trimmed and upper-cased; any unusable code gives the same E_DISCOUNT_INVALID. */
+  code: string;
+}
+
 export interface ClassDetail {
   slug: string;
   title: string;
@@ -69,7 +77,25 @@ export interface ClassListItem {
   next_session: NextSession | null;
 }
 
+export type CurrencyEnum = 'SGD' | 'USD' | 'EUR' | 'GBP' | 'JPY';
+
 export type DayEnum = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+
+export interface ExchangeRate {
+  currency: CurrencyEnum;
+  /** Units of the currency for 1 SGD, 4 decimals. */
+  rate: string;
+  as_of: string;
+  is_sample: boolean;
+}
+
+export interface ExchangeRateList {
+  /** Says the rates are estimates, and SAMPLE RATES when they are sample values. */
+  label: string;
+  /** Always SGD. */
+  base: string;
+  results: ExchangeRate[];
+}
 
 export interface Health {
   /** Always ok when the server answers. */
@@ -84,6 +110,21 @@ export interface NextSession {
   id: number;
   starts_at: string;
   seats_left: number;
+}
+
+/** RFC 9457 problem details with the stable project code (SPEC.md 5.3, D-12). Clients branch on code only. */
+export interface PriceChangedProblem {
+  type: string;
+  title: string;
+  status: number;
+  detail: string;
+  code: string;
+  /** E_VALIDATION only. */
+  errors?: ProblemFieldError[];
+  /** E_RATE_LIMIT only: seconds to wait. */
+  retry_after?: number;
+  /** The new breakdown. */
+  quote: Quote;
 }
 
 /** RFC 9457 problem details with the stable project code (SPEC.md 5.3, D-12). Clients branch on code only. */
@@ -103,6 +144,47 @@ export interface ProblemFieldError {
   field: string;
   code: string;
   message: string;
+}
+
+export interface Quote {
+  class: string;
+  class_title: string;
+  unit_price: string;
+  /** Always SGD. */
+  currency: string;
+  participants: number;
+  subtotal: string;
+  discount_code: string | null;
+  discount_amount: string;
+  total: string;
+  /** ISO 8601 UTC instant, for example 2027-01-04T03:10:00Z. */
+  quoted_at: string;
+  /** Present when display_currency was sent and a rate exists. */
+  display: QuoteDisplay | null;
+}
+
+export interface QuoteDisplay {
+  currency: CurrencyEnum;
+  /** Units of the display currency for 1 SGD, 4 decimals. */
+  rate: string;
+  rate_as_of: string;
+  /** The total converted, an estimate for display only. */
+  converted_total: string;
+  is_sample: boolean;
+  /** Always true. */
+  estimate: boolean;
+}
+
+export interface QuoteRequest {
+  /** Class slug. */
+  class: string;
+  participants: number;
+  /** Trimmed and upper-cased; an unusable code is E_DISCOUNT_INVALID. */
+  discount_code?: string;
+  /** One of SGD, USD, EUR, GBP or JPY. */
+  display_currency?: string;
+  /** The total the client showed, in SGD with 2 decimals, for example 170.00. */
+  shown_total?: string;
 }
 
 export interface SessionClass {

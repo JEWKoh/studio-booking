@@ -1,11 +1,11 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { Observable, catchError, defer, map, throwError } from 'rxjs';
-import { validateClassDetail, validateClassList, validateHealth, validateProblem, validateSessionList } from '../validation/validators';
+import { validateClassDetail, validateClassList, validateExchangeRateList, validateHealth, validateProblem, validateQuote, validateSessionList } from '../validation/validators';
 import { ApiError, badResponse } from './api-error';
 import { BookingApi, ClassListParams, SessionListParams } from './booking-api';
 import { isSlug } from './class-query';
-import { ClassDetail, ClassList, Health, SessionList } from './generated';
+import { ApplyCodeRequest, ClassDetail, ClassList, ExchangeRateList, Health, Quote, QuoteRequest, SessionList } from './generated';
 
 export const API_BASE = new InjectionToken<string>('API_BASE');
 
@@ -29,12 +29,31 @@ export class HttpBookingApi extends BookingApi {
     return this.get('/sessions/', validateSessionList, params);
   }
 
+  listExchangeRates(): Observable<ExchangeRateList> {
+    return this.get('/exchange-rates/', validateExchangeRateList);
+  }
+
+  quote(request: QuoteRequest): Observable<Quote> {
+    return this.post('/quotes/', request, validateQuote);
+  }
+
+  applyCode(request: ApplyCodeRequest): Observable<Quote> {
+    return this.post('/discounts/apply/', request, validateQuote);
+  }
+
   health(): Observable<Health> {
     return this.get('/health/', validateHealth);
   }
 
   private get<T>(path: string, validate: (body: unknown) => T, params: ClassListParams = {}): Observable<T> {
     return this.http.get<unknown>(`${this.base}${path}`, { params: new HttpParams({ fromObject: { ...params } }) }).pipe(
+      map(validate),
+      catchError((error: unknown) => throwError(() => toApiError(error))),
+    );
+  }
+
+  private post<T>(path: string, body: object, validate: (body: unknown) => T): Observable<T> {
+    return this.http.post<unknown>(`${this.base}${path}`, body).pipe(
       map(validate),
       catchError((error: unknown) => throwError(() => toApiError(error))),
     );
@@ -49,7 +68,9 @@ function toApiError(error: unknown): ApiError {
     const problem = validateProblem(error.error);
     const header = Number(error.headers.get('Retry-After'));
     const retry = problem.retry_after ?? (Number.isInteger(header) && header > 0 ? header : null);
-    return new ApiError(problem.code as ApiError['code'], error.status, problem.detail, problem.errors ?? [], retry);
+    // E_PRICE_CHANGED carries the new breakdown; without a valid one the answer is unusable (F-PRICE-07 R1).
+    const quote = problem.code === 'E_PRICE_CHANGED' ? validateQuote((error.error as { quote?: unknown }).quote) : null;
+    return new ApiError(problem.code as ApiError['code'], error.status, problem.detail, problem.errors ?? [], retry, quote);
   } catch {
     return badResponse(error.status);
   }

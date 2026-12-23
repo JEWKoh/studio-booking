@@ -56,3 +56,15 @@ export const capitalise = (text: string): string => text.charAt(0).toUpperCase()
 
 /** "SGD 85.00": Intl writes the code, followed by a no-break space that is replaced by a plain one. */
 export const priceText = (currency: string, amount: string): string => formatMoney(Number(amount), currency, 'code').replace(/\u00a0/g, ' ');
+
+/** Minor units of the display currencies (SPEC.md 5.6). A test checks every entry against Intl.NumberFormat. */
+export const MINOR_UNITS: Record<'SGD' | 'USD' | 'EUR' | 'GBP' | 'JPY', number> = { SGD: 2, USD: 2, EUR: 2, GBP: 2, JPY: 0 };
+
+/** An amount without a currency sign and with the minor units of its currency: "85.00", "18,700" for JPY. */
+export const formatAmount = (amount: string, currency: keyof typeof MINOR_UNITS): string =>
+  new Intl.NumberFormat('en-SG', { minimumFractionDigits: MINOR_UNITS[currency], maximumFractionDigits: MINOR_UNITS[currency] }).format(Number(amount));
+
+const DATE_ONLY = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
+
+/** "1 January 2027" from a date without a time ("2027-01-01"), as a calendar day, not an instant in a zone. */
+export const formatDateOnly = (day: string): string => DATE_ONLY.format(new Date(`${day}T00:00:00Z`));

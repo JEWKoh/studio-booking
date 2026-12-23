@@ -534,3 +534,49 @@ main {
   gap: var(--s-3);
   margin-block: var(--s-4);
 }
+
+/* Price area (F-PRICE-08, F-PRICE-09, UIUX.md 4.7). Colours from tokens only. */
+.price-area {
+  margin-block: var(--s-4);
+  padding: var(--s-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+}
+
+.price-currency {
+  max-inline-size: 14rem;
+  margin-block: var(--s-3);
+}
+
+.price-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  margin-block: var(--s-3);
+}
+
+.price-table caption {
+  text-align: start;
+  font-weight: 600;
+  padding-block-end: var(--s-2);
+}
+
+.price-table th,
+.price-table td {
+  padding: var(--s-2);
+  border-block-end: 1px solid var(--c-border);
+  text-align: end;
+}
+
+.price-table th:first-child,
+.price-table td:first-child {
+  text-align: start;
+}
+
+.price-code-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s-2) var(--s-3);
+  margin-block-start: var(--s-3);
+}

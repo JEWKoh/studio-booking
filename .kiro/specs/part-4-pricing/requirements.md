@@ -54,7 +54,7 @@ Out of scope: anything not listed in the lines above; related behaviour has its 
 ### F-PRICE-07: Stale quote answers E_PRICE_CHANGED with the new breakdown   (Part 4)
 
 - R1. IF a client sends shown_total with a quote and it differs from the server's current total THEN THE system SHALL NOT proceed and SHALL answer 409 E_PRICE_CHANGED with the new breakdown in "quote".
-- R2. WHEN an admin changes a price or a code expires between review and submit THE system SHALL answer E_PRICE_CHANGED.
+- R2. WHEN an admin changes a price or a code expires between review and submit THE system SHALL answer E_PRICE_CHANGED (in Part 4 on the quote endpoint; the booking create path takes the same check in Part 5, SPEC.md 5.3 step 10).
 - R3. WHEN shown_total equals the current total THE system SHALL proceed.
 
 Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.
@@ -83,6 +83,6 @@ Out of scope: anything not listed in the lines above; related behaviour has its 
 
 ### NF-PRICE-02: Converted amounts never feed a stored value   (Part 4)
 
-- R1. WHEN an amount is converted THE system SHALL use the converted value for display only and SHALL NOT use it to calculate or store any price, discount or total.
+- R1. WHEN an amount is converted THE system SHALL use the converted value for display only and SHALL NOT use it to calculate or store any price, discount or total (the booking that stores `converted_total` as shown is built in Part 5).
 
 Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.

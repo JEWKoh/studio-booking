@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { LiveRegionService } from '../core/live-region.service';
+import { CurrencyService } from '../core/currency.service';
 import { STORAGE_KEYS } from '../core/storage';
 import { ThemeService } from '../core/theme.service';
 
@@ -28,9 +29,10 @@ const PURPOSE: Record<keyof typeof STORAGE_KEYS, string> = {
 export class PrivacyPage {
   private readonly live = inject(LiveRegionService);
   private readonly theme = inject(ThemeService);
+  private readonly currency = inject(CurrencyService);
   protected readonly items = (Object.keys(STORAGE_KEYS) as (keyof typeof STORAGE_KEYS)[]).map((name) => ({ key: STORAGE_KEYS[name], purpose: PURPOSE[name] }));
 
-  /** Removes every key of this app and nothing else, then returns the theme to the system choice. */
+  /** Removes every key of this app and nothing else, then returns the theme to the system choice and the display currency to SGD. */
   protected clear(): void {
     try {
       const own = Object.keys(localStorage).filter((key) => key.startsWith('kc.'));
@@ -39,6 +41,7 @@ export class PrivacyPage {
       /* storage is blocked: there is nothing stored to clear */
     }
     this.theme.reset();
+    this.currency.reset();
     this.live.announce('Your data was cleared.');
   }
 }

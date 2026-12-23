@@ -2,6 +2,7 @@
 
 The views render through these serializers, and drf-spectacular reads them to write contracts/openapi.json (D-15).
 """
+from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 from .models import LEVELS
@@ -123,3 +124,60 @@ class ProblemSerializer(serializers.Serializer):
     code = serializers.CharField()
     errors = ProblemFieldErrorSerializer(many=True, required=False, help_text="E_VALIDATION only.")
     retry_after = serializers.IntegerField(required=False, help_text="E_RATE_LIMIT only: seconds to wait.")
+
+
+# Pricing (contracts/quotes.*, discounts.*, exchange-rates.list; SPEC.md 5.6). Amounts are strings with the digits of their currency.
+@extend_schema_serializer(component_name="Quote")
+class QuoteRequestSerializer(serializers.Serializer):
+    locals().update({"class": serializers.CharField(help_text="Class slug.")})
+    participants = serializers.IntegerField(min_value=1, max_value=4)
+    discount_code = serializers.CharField(required=False, help_text="Trimmed and upper-cased; an unusable code is E_DISCOUNT_INVALID.")
+    display_currency = serializers.CharField(required=False, help_text="One of SGD, USD, EUR, GBP or JPY.")
+    shown_total = serializers.CharField(required=False, help_text="The total the client showed, in SGD with 2 decimals, for example 170.00.")
+
+
+@extend_schema_serializer(component_name="ApplyCode")
+class ApplyCodeRequestSerializer(serializers.Serializer):
+    locals().update({"class": serializers.CharField(help_text="Class slug.")})
+    participants = serializers.IntegerField(min_value=1, max_value=4)
+    code = serializers.CharField(help_text="Trimmed and upper-cased; any unusable code gives the same E_DISCOUNT_INVALID.")
+
+
+class QuoteDisplaySerializer(serializers.Serializer):
+    currency = serializers.ChoiceField(choices=["SGD", "USD", "EUR", "GBP", "JPY"])
+    rate = serializers.CharField(help_text="Units of the display currency for 1 SGD, 4 decimals.")
+    rate_as_of = serializers.DateField()
+    converted_total = serializers.CharField(help_text="The total converted, an estimate for display only.")
+    is_sample = serializers.BooleanField()
+    estimate = serializers.BooleanField(help_text="Always true.")
+
+
+class QuoteSerializer(serializers.Serializer):
+    locals().update({"class": serializers.CharField()})
+    class_title = serializers.CharField()
+    unit_price = serializers.CharField()
+    currency = serializers.CharField(help_text="Always SGD.")
+    participants = serializers.IntegerField()
+    subtotal = serializers.CharField()
+    discount_code = serializers.CharField(allow_null=True)
+    discount_amount = serializers.CharField()
+    total = serializers.CharField()
+    quoted_at = serializers.CharField(help_text="ISO 8601 UTC instant, for example 2027-01-04T03:10:00Z.")
+    display = QuoteDisplaySerializer(allow_null=True, help_text="Present when display_currency was sent and a rate exists.")
+
+
+class PriceChangedProblemSerializer(ProblemSerializer):
+    quote = QuoteSerializer(help_text="The new breakdown.")
+
+
+class ExchangeRateSerializer(serializers.Serializer):
+    currency = serializers.ChoiceField(choices=["SGD", "USD", "EUR", "GBP", "JPY"])
+    rate = serializers.CharField(help_text="Units of the currency for 1 SGD, 4 decimals.")
+    as_of = serializers.DateField()
+    is_sample = serializers.BooleanField()
+
+
+class ExchangeRateListSerializer(serializers.Serializer):
+    label = serializers.CharField(help_text="Says the rates are estimates, and SAMPLE RATES when they are sample values.")
+    base = serializers.CharField(help_text="Always SGD.")
+    results = ExchangeRateSerializer(many=True)

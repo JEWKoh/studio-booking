@@ -39,9 +39,11 @@ def test_T_API_014_paths_follow_the_convention():
         assert path.endswith("/"), path
 
 
-def test_T_API_014_only_get_is_offered_for_the_part_2_paths():
+def test_T_API_014_only_the_listed_verbs_are_offered():
+    # Reads offer GET only; since Part 4 the quote and apply-code paths offer POST only (SPEC.md 5.2). No PUT, PATCH or DELETE yet.
+    post_only = {"/api/v1/quotes/", "/api/v1/discounts/apply/"}
     for path, item in read(SCHEMA_FILE)["paths"].items():
-        assert set(item) <= {"get", "parameters"}, path
+        assert set(item) <= ({"post", "parameters"} if path in post_only else {"get", "parameters"}), path
 
 
 def test_T_API_020_examples_match_the_schema():

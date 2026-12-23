@@ -54,7 +54,7 @@ def clean_participants(value):
     if isinstance(value, bool) or not isinstance(value, int):
         fail("participants", "not_an_integer", "Use a whole number.")
     if not 1 <= value <= 4:
-        fail("participants", "out_of_range", "Choose from 1 to 4 people.")
+        fail("participants", "out_of_range", "Choose 1 to 4 people.")
     return value
 
 

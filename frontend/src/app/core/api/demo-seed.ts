@@ -2,7 +2,7 @@
 
 export const DEMO_SEED = {
   "version": 1,
-  "description": "The six fictional classes (SPEC.md 5.7). The seed command and DemoBookingApi both read this file, so the Django database and the demo hold the same content. Original text written for this project; prices and sizes are design values of a fictional studio.",
+  "description": "The six fictional classes (SPEC.md 5.7) and the three sample discount codes (SPEC.md 5.6). The seed command and DemoBookingApi both read this file, so the Django database and the demo hold the same content. Original text written for this project; prices and sizes are design values of a fictional studio.",
   "classes": [
     {
       "slug": "wheel-throwing-basics",
@@ -117,6 +117,38 @@ export const DEMO_SEED = {
       "cancellation_policy": "Cancel in the app up to the session start. Fictional studio: no payment is taken.",
       "tags": "vase advanced",
       "picture": "vase"
+    }
+  ],
+  "discount_codes": [
+    {
+      "code": "SAMPLE10",
+      "kind": "percentage",
+      "value": "10.00",
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_until": "2099-12-31T23:59:59Z",
+      "max_total_uses": 1000,
+      "min_participants": null,
+      "is_sample": true
+    },
+    {
+      "code": "SAMPLE5OFF",
+      "kind": "fixed",
+      "value": "5.00",
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_until": "2099-12-31T23:59:59Z",
+      "max_total_uses": 1000,
+      "min_participants": null,
+      "is_sample": true
+    },
+    {
+      "code": "SAMPLEGROUP",
+      "kind": "percentage",
+      "value": "15.00",
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_until": "2099-12-31T23:59:59Z",
+      "max_total_uses": 1000,
+      "min_participants": 3,
+      "is_sample": true
     }
   ]
 } as const;

@@ -1,5 +1,5 @@
 import { SERVER_CODES, ServerErrorCode, badResponse } from '../api/api-error';
-import { ClassDetail, ClassList, ClassListItem, Health, NextSession, Problem, SessionList, SessionListItem, UpcomingSession } from '../api/generated';
+import { ClassDetail, ClassList, ClassListItem, ExchangeRateList, Health, NextSession, Problem, Quote, SessionList, SessionListItem, UpcomingSession } from '../api/generated';
 
 // One hand-written validator per shape (D-14, NF-SEC-04). A value that does not fit is E_BAD_RESPONSE and is never used.
 // Text is returned exactly as it came: validation never escapes or strips (NF-SEC-02).
@@ -8,6 +8,11 @@ type Obj = Record<string, unknown>;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 const MONEY = /^\d{1,6}\.\d{2}$/;
+const QUOTE_MONEY = /^\d{1,7}\.\d{2}$/;
+const CONVERTED = /^\d{1,12}(\.\d{2})?$/;
+const RATE = /^\d{1,8}\.\d{4}$/;
+const CODE = /^[A-Z0-9_-]{1,32}$/;
+export const CURRENCY_CODES = ['SGD', 'USD', 'EUR', 'GBP', 'JPY'] as const;
 export const LEVELS = ['beginner', 'intermediate', 'advanced'] as const;
 export const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 export const PICTURES = ['wheel', 'bowl', 'glaze', 'kids', 'mug', 'vase'] as const;
@@ -130,6 +135,50 @@ export function validateSessionList(value: unknown): SessionList {
   return o as unknown as SessionList;
 }
 
+function quoteDisplay(value: unknown): void {
+  if (value === null) return;
+  const o = obj(value);
+  oneOf(o, 'currency', CURRENCY_CODES);
+  matching(o, 'rate', RATE);
+  matching(o, 'rate_as_of', DATE_ONLY);
+  matching(o, 'converted_total', CONVERTED);
+  flag(o, 'is_sample');
+  flag(o, 'estimate');
+}
+
+/** A quote or an applied code (F-PRICE-02, F-PRICE-05). Amounts are strings; a number is refused (NF-SEC-04). */
+export function validateQuote(value: unknown): Quote {
+  const o = obj(value);
+  matching(o, 'class', SLUG);
+  text(o, 'class_title');
+  matching(o, 'unit_price', QUOTE_MONEY);
+  text(o, 'currency');
+  whole(o, 'participants', 1);
+  matching(o, 'subtotal', QUOTE_MONEY);
+  if (o['discount_code'] !== null) matching(o, 'discount_code', CODE);
+  matching(o, 'discount_amount', QUOTE_MONEY);
+  matching(o, 'total', QUOTE_MONEY);
+  matching(o, 'quoted_at', INSTANT);
+  if (!('display' in o)) fail();
+  quoteDisplay(o['display']);
+  return o as unknown as Quote;
+}
+
+/** The rates answer (F-PRICE-06). */
+export function validateExchangeRateList(value: unknown): ExchangeRateList {
+  const o = obj(value);
+  text(o, 'label');
+  text(o, 'base');
+  for (const entry of list(o, 'results')) {
+    const r = obj(entry);
+    oneOf(r, 'currency', CURRENCY_CODES);
+    matching(r, 'rate', RATE);
+    matching(r, 'as_of', DATE_ONLY);
+    flag(r, 'is_sample');
+  }
+  return o as unknown as ExchangeRateList;
+}
+
 export function validateClassDetail(value: unknown): ClassDetail {
   const o = obj(value);
   classFacts(o);
@@ -199,6 +248,36 @@ export function validateSeed(value: unknown): readonly SeedClass[] {
     whole(o, 'seats_per_session', 1);
   }
   return classes as SeedClass[];
+}
+
+/** One sample discount code of contracts/seed.json (F-PRICE-04). `class_slug` is optional: no seeded code is restricted. */
+export interface SeedCode {
+  code: string;
+  kind: 'percentage' | 'fixed';
+  value: string;
+  valid_from: string;
+  valid_until: string;
+  max_total_uses: number;
+  min_participants: number | null;
+  is_sample: boolean;
+  class_slug?: string | null;
+}
+
+export function validateSeedCodes(value: unknown): readonly SeedCode[] {
+  const codes = list(obj(value), 'discount_codes');
+  for (const entry of codes) {
+    const o = obj(entry);
+    matching(o, 'code', CODE);
+    oneOf(o, 'kind', ['percentage', 'fixed'] as const);
+    matching(o, 'value', MONEY);
+    matching(o, 'valid_from', INSTANT);
+    matching(o, 'valid_until', INSTANT);
+    whole(o, 'max_total_uses', 1);
+    if (o['min_participants'] !== null) whole(o, 'min_participants', 1);
+    flag(o, 'is_sample');
+    if (o['class_slug'] !== undefined && o['class_slug'] !== null) matching(o, 'class_slug', SLUG);
+  }
+  return codes as SeedCode[];
 }
 
 /** The part of kc.demo.v1 that Part 2 reads: the seats the visitor's demo bookings take (SPEC.md 5.10). */

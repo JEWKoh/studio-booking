@@ -1,16 +1,20 @@
-"""Read endpoints: health, class list, class by slug, sessions list (F-API-01, F-CAT-01, F-CAT-02, F-SESS-01, SPEC.md 5.2)."""
+"""Endpoints: health, class list, class by slug, sessions list, exchange rates, quotes and discount apply (SPEC.md 5.2)."""
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.response import Response
 
 from . import clock
-from .api_base import ApiView
+from .api_base import ApiView, read_json_object
 from .catalog import (
     DAYS, DEFAULT_ORDERING, DEFAULT_PAGE_SIZE, DEFAULT_SESSION_PAGE_SIZE, MAX_PAGE_SIZE, MAX_SESSION_PAGE_SIZE, attach_next_sessions, attach_sessions, filtered_classes,
     filtered_sessions, ordered_classes, page_link, parse_class_query, parse_session_query, session_page_link,
 )
 from .errors import ApiError
 from .models import LEVELS, SLUG_VALIDATOR, ClassType
-from .serializers import ClassDetailSerializer, ClassListItemSerializer, ClassListSerializer, HealthSerializer, ProblemSerializer, SessionListItemSerializer, SessionListSerializer
+from .quote import APPLY_FIELDS, QUOTE_FIELDS, make_quote, parse_request, rates_answer
+from .serializers import (
+    ApplyCodeRequestSerializer, ClassDetailSerializer, ClassListItemSerializer, ClassListSerializer, ExchangeRateListSerializer, HealthSerializer,
+    PriceChangedProblemSerializer, ProblemSerializer, QuoteRequestSerializer, QuoteSerializer, SessionListItemSerializer, SessionListSerializer,
+)
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
 
@@ -128,3 +132,48 @@ class SessionListView(ApiView):
             "results": SessionListItemSerializer(items, many=True).data,
             "applied": query.applied(),
         })
+
+
+class ExchangeRateListView(ApiView):
+    @extend_schema(
+        operation_id="exchange_rates_list",
+        summary="Sample exchange rates with their dates",
+        description="The newest rate of each display currency, for display only. No live rate service exists; the label says so. The studio charges SGD.",
+        responses={200: ExchangeRateListSerializer, **problem(429), **PROBLEM_RESPONSES},
+    )
+    def get(self, request):
+        return Response(rates_answer())
+
+
+class QuoteView(ApiView):
+    http_method_names = ["post"]
+
+    @extend_schema(
+        operation_id="quotes_create",
+        summary="The server's price breakdown for a class and a number of people",
+        description=(
+            "A POST because it takes a body, not because it changes anything: no data is written (D-13). "
+            "With discount_code the code is applied; with display_currency a converted estimate is added; "
+            "with shown_total a total that differs from the server's current total answers 409 E_PRICE_CHANGED with the new breakdown."
+        ),
+        request={"application/json": QuoteRequestSerializer},
+        responses={200: QuoteSerializer, **problem(400, 404, 413, 415, 429), (409, PROBLEM_MEDIA_TYPE): PriceChangedProblemSerializer, **PROBLEM_RESPONSES},
+    )
+    def post(self, request):
+        parsed = parse_request(read_json_object(request), QUOTE_FIELDS)
+        return Response(make_quote(parsed, clock.now()))
+
+
+class ApplyDiscountView(ApiView):
+    http_method_names = ["post"]
+
+    @extend_schema(
+        operation_id="discounts_apply",
+        summary="The quote with a discount code applied",
+        description="Every unusable code (unknown, expired, used up, not applicable, malformed or hostile) answers the same 400 E_DISCOUNT_INVALID. Applying a code does not use it up.",
+        request={"application/json": ApplyCodeRequestSerializer},
+        responses={200: QuoteSerializer, **problem(400, 404, 413, 415, 429), **PROBLEM_RESPONSES},
+    )
+    def post(self, request):
+        parsed = parse_request(read_json_object(request), APPLY_FIELDS)
+        return Response(make_quote(parsed, clock.now()))

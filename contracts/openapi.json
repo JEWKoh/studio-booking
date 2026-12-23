@@ -227,6 +227,160 @@
                 }
             }
         },
+        "/api/v1/discounts/apply/": {
+            "post": {
+                "operationId": "discounts_apply",
+                "description": "Every unusable code (unknown, expired, used up, not applicable, malformed or hostile) answers the same 400 E_DISCOUNT_INVALID. Applying a code does not use it up.",
+                "summary": "The quote with a discount code applied",
+                "tags": [
+                    "discounts"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyCodeRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Quote"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "413": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "415": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "429": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "405": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/exchange-rates/": {
+            "get": {
+                "operationId": "exchange_rates_list",
+                "description": "The newest rate of each display currency, for display only. No live rate service exists; the label says so. The studio charges SGD.",
+                "summary": "Sample exchange rates with their dates",
+                "tags": [
+                    "exchange-rates"
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ExchangeRateList"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "429": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "405": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/health/": {
             "get": {
                 "operationId": "health_retrieve",
@@ -251,6 +405,118 @@
                             "application/problem+json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "405": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/quotes/": {
+            "post": {
+                "operationId": "quotes_create",
+                "description": "A POST because it takes a body, not because it changes anything: no data is written (D-13). With discount_code the code is applied; with display_currency a converted estimate is added; with shown_total a total that differs from the server's current total answers 409 E_PRICE_CHANGED with the new breakdown.",
+                "summary": "The server's price breakdown for a class and a number of people",
+                "tags": [
+                    "quotes"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/QuoteRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Quote"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "413": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "415": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "429": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PriceChangedProblem"
                                 }
                             }
                         },
@@ -511,6 +777,31 @@
                     "page_size"
                 ]
             },
+            "ApplyCodeRequest": {
+                "type": "object",
+                "properties": {
+                    "class": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Class slug."
+                    },
+                    "participants": {
+                        "type": "integer",
+                        "maximum": 4,
+                        "minimum": 1
+                    },
+                    "code": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Trimmed and upper-cased; any unusable code gives the same E_DISCOUNT_INVALID."
+                    }
+                },
+                "required": [
+                    "class",
+                    "code",
+                    "participants"
+                ]
+            },
             "ClassDetail": {
                 "type": "object",
                 "properties": {
@@ -691,6 +982,17 @@
                     "title"
                 ]
             },
+            "CurrencyEnum": {
+                "enum": [
+                    "SGD",
+                    "USD",
+                    "EUR",
+                    "GBP",
+                    "JPY"
+                ],
+                "type": "string",
+                "description": "* `SGD` - SGD\n* `USD` - USD\n* `EUR` - EUR\n* `GBP` - GBP\n* `JPY` - JPY"
+            },
             "DayEnum": {
                 "enum": [
                     "mon",
@@ -703,6 +1005,55 @@
                 ],
                 "type": "string",
                 "description": "* `mon` - mon\n* `tue` - tue\n* `wed` - wed\n* `thu` - thu\n* `fri` - fri\n* `sat` - sat\n* `sun` - sun"
+            },
+            "ExchangeRate": {
+                "type": "object",
+                "properties": {
+                    "currency": {
+                        "$ref": "#/components/schemas/CurrencyEnum"
+                    },
+                    "rate": {
+                        "type": "string",
+                        "description": "Units of the currency for 1 SGD, 4 decimals."
+                    },
+                    "as_of": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "is_sample": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "as_of",
+                    "currency",
+                    "is_sample",
+                    "rate"
+                ]
+            },
+            "ExchangeRateList": {
+                "type": "object",
+                "properties": {
+                    "label": {
+                        "type": "string",
+                        "description": "Says the rates are estimates, and SAMPLE RATES when they are sample values."
+                    },
+                    "base": {
+                        "type": "string",
+                        "description": "Always SGD."
+                    },
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ExchangeRate"
+                        }
+                    }
+                },
+                "required": [
+                    "base",
+                    "label",
+                    "results"
+                ]
             },
             "Health": {
                 "type": "object",
@@ -749,6 +1100,54 @@
                     "id",
                     "seats_left",
                     "starts_at"
+                ]
+            },
+            "PriceChangedProblem": {
+                "type": "object",
+                "description": "RFC 9457 problem details with the stable project code (SPEC.md 5.3, D-12). Clients branch on code only.",
+                "properties": {
+                    "type": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "integer"
+                    },
+                    "detail": {
+                        "type": "string"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "errors": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProblemFieldError"
+                        },
+                        "description": "E_VALIDATION only."
+                    },
+                    "retry_after": {
+                        "type": "integer",
+                        "description": "E_RATE_LIMIT only: seconds to wait."
+                    },
+                    "quote": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Quote"
+                            }
+                        ],
+                        "description": "The new breakdown."
+                    }
+                },
+                "required": [
+                    "code",
+                    "detail",
+                    "quote",
+                    "status",
+                    "title",
+                    "type"
                 ]
             },
             "Problem": {
@@ -807,6 +1206,139 @@
                     "code",
                     "field",
                     "message"
+                ]
+            },
+            "Quote": {
+                "type": "object",
+                "properties": {
+                    "class": {
+                        "type": "string"
+                    },
+                    "class_title": {
+                        "type": "string"
+                    },
+                    "unit_price": {
+                        "type": "string"
+                    },
+                    "currency": {
+                        "type": "string",
+                        "description": "Always SGD."
+                    },
+                    "participants": {
+                        "type": "integer"
+                    },
+                    "subtotal": {
+                        "type": "string"
+                    },
+                    "discount_code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "discount_amount": {
+                        "type": "string"
+                    },
+                    "total": {
+                        "type": "string"
+                    },
+                    "quoted_at": {
+                        "type": "string",
+                        "description": "ISO 8601 UTC instant, for example 2027-01-04T03:10:00Z."
+                    },
+                    "display": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/QuoteDisplay"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "Present when display_currency was sent and a rate exists."
+                    }
+                },
+                "required": [
+                    "class",
+                    "class_title",
+                    "currency",
+                    "discount_amount",
+                    "discount_code",
+                    "display",
+                    "participants",
+                    "quoted_at",
+                    "subtotal",
+                    "total",
+                    "unit_price"
+                ]
+            },
+            "QuoteDisplay": {
+                "type": "object",
+                "properties": {
+                    "currency": {
+                        "$ref": "#/components/schemas/CurrencyEnum"
+                    },
+                    "rate": {
+                        "type": "string",
+                        "description": "Units of the display currency for 1 SGD, 4 decimals."
+                    },
+                    "rate_as_of": {
+                        "type": "string",
+                        "format": "date"
+                    },
+                    "converted_total": {
+                        "type": "string",
+                        "description": "The total converted, an estimate for display only."
+                    },
+                    "is_sample": {
+                        "type": "boolean"
+                    },
+                    "estimate": {
+                        "type": "boolean",
+                        "description": "Always true."
+                    }
+                },
+                "required": [
+                    "converted_total",
+                    "currency",
+                    "estimate",
+                    "is_sample",
+                    "rate",
+                    "rate_as_of"
+                ]
+            },
+            "QuoteRequest": {
+                "type": "object",
+                "properties": {
+                    "class": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Class slug."
+                    },
+                    "participants": {
+                        "type": "integer",
+                        "maximum": 4,
+                        "minimum": 1
+                    },
+                    "discount_code": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Trimmed and upper-cased; an unusable code is E_DISCOUNT_INVALID."
+                    },
+                    "display_currency": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "One of SGD, USD, EUR, GBP or JPY."
+                    },
+                    "shown_total": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "The total the client showed, in SGD with 2 decimals, for example 170.00."
+                    }
+                },
+                "required": [
+                    "class",
+                    "participants"
                 ]
             },
             "SessionClass": {

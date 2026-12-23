@@ -12,6 +12,7 @@ import { count } from '../../core/plural';
 import { DAYS, LEVELS } from '../../core/validation/validators';
 import { Status } from '../../ui/status';
 import { Stepper } from '../../ui/stepper';
+import { PriceArea } from './price-area';
 
 /** One page holds every session of a class: 12 open days of at most 3 slots (SPEC.md 5.7), well under the cap of 100. */
 const PAGE_SIZE = '100';
@@ -57,7 +58,7 @@ function readUrl(map: { get(name: string): string | null }): UrlState {
 /** Step 1 of the booking flow (F-SESS-02 to F-SESS-05, F-TIME-01). The URL holds the class, filters, session and participants. */
 @Component({
   selector: 'app-time-page',
-  imports: [RouterLink, Status, Stepper],
+  imports: [RouterLink, Status, Stepper, PriceArea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<h1>Choose a time</h1>
     <app-stepper [current]="1" />
@@ -177,6 +178,10 @@ function readUrl(map: { get(name: string): string | null }): UrlState {
         }
       }
     </section>
+
+    @if (classSlug() !== '') {
+      <app-price-area [classSlug]="classSlug()" [participants]="url().participants" />
+    }
 
     <div class="continue-row">
       <button type="button" class="btn btn-primary" [disabled]="selected() === null" [attr.aria-describedby]="selected() === null ? 'continue-hint' : null" (click)="next()">Continue</button>
