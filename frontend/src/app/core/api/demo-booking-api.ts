@@ -3,10 +3,11 @@ import { Observable, defer } from 'rxjs';
 import { STORAGE_KEYS } from '../storage';
 import { DemoStore, SeedClass, validateDemoStore, validateSeed } from '../validation/validators';
 import { ApiError } from './api-error';
-import { BookingApi, ClassListParams } from './booking-api';
+import { BookingApi, ClassListParams, SessionListParams } from './booking-api';
 import { ClassQuery, appliedFilters, isSlug, pageLink, parseClassQuery } from './class-query';
 import { DEMO_SEED } from './demo-seed';
-import { ClassDetail, ClassList, ClassListItem, Health, NextSession, UpcomingSession } from './generated';
+import { appliedSessionFilters, parseSessionQuery, sessionPageLink } from './session-query';
+import { ClassDetail, ClassList, ClassListItem, Health, NextSession, SessionList, SessionListItem, UpcomingSession } from './generated';
 
 /** Options for tests and for the demo build; every one has a default. */
 export interface DemoOptions {
@@ -68,6 +69,10 @@ export class DemoBookingApi extends BookingApi {
     return defer(async () => this.classDetail(slug));
   }
 
+  listSessions(params: SessionListParams = {}): Observable<SessionList> {
+    return defer(async () => this.sessionList(params));
+  }
+
   health(): Observable<Health> {
     return defer(async () => ({ status: 'ok', database: 'ok' }));
   }
@@ -120,6 +125,30 @@ export class DemoBookingApi extends BookingApi {
     };
   }
 
+  private sessionList(params: SessionListParams): SessionList {
+    const query = parseSessionQuery(params);
+    const { classes, sessions } = this.data();
+    const wantedDay = query.day ? ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].indexOf(query.day) : -1;
+    const rows = sessions.filter((s) => {
+      const c = classes[s.classIndex];
+      const studioStart = new Date(s.startsAt + STUDIO_OFFSET_MS);
+      if (query.classSlug && c.slug !== query.classSlug) return false;
+      if (query.level && c.level !== query.level) return false;
+      if (query.availableOnly && seatsLeft(s) === 0) return false;
+      if (query.date && studioStart.toISOString().slice(0, 10) !== query.date) return false;
+      return wantedDay < 0 || (studioStart.getUTCDay() + 6) % 7 === wantedDay;
+    }).sort((a, b) => a.startsAt - b.startsAt || a.id - b.id);
+    const start = (query.page - 1) * query.pageSize;
+    const lastPage = Math.max(1, Math.ceil(rows.length / query.pageSize));
+    return {
+      count: rows.length,
+      next: query.page * query.pageSize < rows.length ? sessionPageLink(params, query.page + 1) : null,
+      previous: query.page > 1 ? sessionPageLink(params, Math.min(query.page - 1, lastPage)) : null,
+      results: rows.slice(start, start + query.pageSize).map((s) => sessionItem(s, classes[s.classIndex])),
+      applied: appliedSessionFilters(query),
+    };
+  }
+
   private classDetail(slug: string): ClassDetail {
     const { classes, sessions } = this.data();
     const index = isSlug(slug) ? classes.findIndex((c) => c.slug === slug) : -1;
@@ -160,6 +189,8 @@ const listItem = (c: SeedClass, next: DemoSession | null): ClassListItem => ({ .
 const upcoming = (s: DemoSession): UpcomingSession => ({
   id: s.id, starts_at: instant(s.startsAt), capacity: s.capacity, seats_left: seatsLeft(s), sold_out: seatsLeft(s) === 0,
 });
+
+const sessionItem = (s: DemoSession, c: SeedClass): SessionListItem => ({ ...upcoming(s), class: { slug: c.slug, title: c.title, level: c.level } });
 
 const cents = (price: string): number => Math.round(Number(price) * 100);
 

@@ -11,9 +11,9 @@ export const SEARCH_MAX = 64;
 export const DEFAULT_ORDERING = 'title';
 export const DEFAULT_PAGE_SIZE = 12;
 export const MAX_PAGE_SIZE = 50;
-const SAFE_NAME = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;
+export const SAFE_NAME = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;
 const PRICE = /^\d{1,6}(\.\d{1,2})?$/;
-const WHOLE = /^\d{1,9}$/;
+export const WHOLE = /^\d{1,9}$/;
 
 export const isSlug = (value: string): boolean => value.length <= 60 && SLUG_PATTERN.test(value);
 

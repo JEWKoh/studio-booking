@@ -14,6 +14,18 @@ export interface AppliedClassFilters {
   page_size: number;
 }
 
+export interface AppliedSessionFilters {
+  class?: string;
+  /** A studio day, YYYY-MM-DD. */
+  date?: string;
+  day?: DayEnum;
+  level?: LevelEnum;
+  available_only?: boolean;
+  ordering: string;
+  page: number;
+  page_size: number;
+}
+
 export interface ClassDetail {
   slug: string;
   title: string;
@@ -91,6 +103,31 @@ export interface ProblemFieldError {
   field: string;
   code: string;
   message: string;
+}
+
+export interface SessionClass {
+  slug: string;
+  title: string;
+  level: LevelEnum;
+}
+
+export interface SessionList {
+  count: number;
+  /** A relative URL, or null on the last page. */
+  next: string | null;
+  /** A relative URL, or null on the first page. */
+  previous: string | null;
+  results: SessionListItem[];
+  applied: AppliedSessionFilters;
+}
+
+export interface SessionListItem {
+  id: number;
+  starts_at: string;
+  capacity: number;
+  seats_left: number;
+  sold_out: boolean;
+  class: SessionClass;
 }
 
 export interface UpcomingSession {
