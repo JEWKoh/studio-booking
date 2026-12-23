@@ -119,11 +119,16 @@ def test_T_API_005_content_type_is_checked_before_the_size(db, api):
 
 
 @override_settings(ROOT_URLCONF="urls_body")
-@pytest.mark.parametrize("raw", ["{", "", "not json", "[1, 2]", '"text"', "null", "42", '{"a": NaN}', b"\xff\xfe{}"])
+@pytest.mark.parametrize("raw", ["{", "  ", "not json", "[1, 2]", '"text"', "null", "42", '{"a": NaN}', b"\xff\xfe{}"])
 def test_T_API_006_broken_json(db, api, raw):
     response = api.post("/api/v1/echo/", data=raw, content_type="application/json")
     body = assert_problem(response, 400, "E_MALFORMED_JSON")
     assert body["detail"] == "The request could not be read."
+
+
+@override_settings(ROOT_URLCONF="urls_body")
+def test_T_API_004_a_post_without_a_body_has_no_content_type(db, api):
+    assert_problem(api.post("/api/v1/echo/"), 415, "E_UNSUPPORTED_MEDIA_TYPE")
 
 
 @override_settings(ROOT_URLCONF="urls_body")

@@ -74,7 +74,7 @@ def test_T_SEC_004_text_is_not_stripped_or_escaped():
     assert v.clean_text("name", " <b>Sam</b> & co ", max_length=80) == "<b>Sam</b> & co"
 
 
-@pytest.mark.parametrize("bad", ["kc-abc", "KC-ABCDEFGH", "KC-7QX4M2P", "KC-7QX4M2PDD", "", "KC-7QX4M2P0", None, 12])
+@pytest.mark.parametrize("bad", ["kc-abc", "KC-ABCDEFGI", "KC-7QX4M2P", "KC-7QX4M2PDD", "", "KC-7QX4M2P0", None, 12])
 def test_T_SEC_005_reference_format_is_exact(bad):
     errors = failure(v.clean_reference, bad)
     assert errors[0]["field"] == "reference"
