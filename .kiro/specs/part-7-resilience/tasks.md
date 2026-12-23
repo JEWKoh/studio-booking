@@ -38,13 +38,13 @@ Depends on: 7.1
 
 Checklist:
 
-- [ ] K-7.2.1 test(platform): Review features/ scenarios and write failing tests: No throttle bypass (check script)
-- [ ] K-7.2.2 feat(platform): Implement until the tests pass: No throttle bypass (check script)
-- [ ] K-7.2.3 test(backend): Review features/ scenarios and write failing tests: Scoped throttles trip at the exact number and reset; 429 shape with Retry-After and E_RATE_LIMIT
-- [ ] K-7.2.4 feat(backend): Implement until the tests pass: Scoped throttles trip at the exact number and reset; 429 shape with Retry-After and E_RATE_LIMIT
-- [ ] K-7.2.5 test(frontend): Review features/ scenarios and write failing tests: Client reads Retry-After, waits, disables the action
-- [ ] K-7.2.6 feat(frontend): Implement until the tests pass: Client reads Retry-After, waits, disables the action
-- [ ] K-7.2.7 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-7.2.1 test(platform): Review features/ scenarios and write failing tests: No throttle bypass (check script)
+- [x] K-7.2.2 feat(platform): Implement until the tests pass: No throttle bypass (check script)
+- [x] K-7.2.3 test(backend): Review features/ scenarios and write failing tests: Scoped throttles trip at the exact number and reset; 429 shape with Retry-After and E_RATE_LIMIT
+- [x] K-7.2.4 feat(backend): Implement until the tests pass: Scoped throttles trip at the exact number and reset; 429 shape with Retry-After and E_RATE_LIMIT
+- [x] K-7.2.5 test(frontend): Review features/ scenarios and write failing tests: Client reads Retry-After, waits, disables the action
+- [x] K-7.2.6 feat(frontend): Implement until the tests pass: Client reads Retry-After, waits, disables the action
+- [x] K-7.2.7 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
 
 ## Batch 7.3: Parallel-request tests against the real server      Part 7. Services touched: backend
 
