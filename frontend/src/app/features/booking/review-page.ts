@@ -8,6 +8,7 @@ import { CurrencyService } from '../../core/currency.service';
 import { formatSession, priceText } from '../../core/format';
 import { LiveRegionService } from '../../core/live-region.service';
 import { count } from '../../core/plural';
+import { RateWait } from '../../core/rate-wait';
 import { Status } from '../../ui/status';
 import { Stepper } from '../../ui/stepper';
 import { BookingStore } from './booking-store';
@@ -100,7 +101,7 @@ const CODE_GONE = 'This code can not be used.';
           </div>
         }
         <div class="continue-row">
-          <button type="button" class="btn btn-primary" [attr.aria-busy]="busy() ? 'true' : null" [disabled]="quote() === null" (click)="confirm()">{{ changed() ? 'Confirm booking at the new price' : 'Confirm booking' }}</button>
+          <button type="button" class="btn btn-primary" [attr.aria-busy]="busy() ? 'true' : null" [disabled]="quote() === null || wait.active()" (click)="confirm()">{{ changed() ? 'Confirm booking at the new price' : 'Confirm booking' }}</button>
           @if (busy()) {
             <span>Booking your place</span>
           }
@@ -128,6 +129,8 @@ export class ReviewPage {
   /** True once the server has said the price changed: the button then names the new price. */
   protected readonly changed = signal(false);
   protected readonly busy = signal(false);
+  /** The wait after E_RATE_LIMIT (F-RATE-04): Confirm stays disabled until the time of Retry-After has passed. */
+  protected readonly wait = new RateWait(() => this.problem.set(null));
 
   protected readonly query = computed(() => selectionQuery(this.store));
   protected readonly classTitle = computed(() => this.found()?.class.title ?? '');
@@ -201,7 +204,7 @@ export class ReviewPage {
   protected confirm(): void {
     const quote = this.quote();
     const session = this.store.session();
-    if (this.busy() || quote === null || session === null) return;
+    if (this.busy() || this.wait.active() || quote === null || session === null) return;
     const request: BookingCreateRequest = { session, participants: this.store.participants(), name: this.store.name(), email: this.store.email(), shown_total: quote.total };
     if (quote.discount_code) request.discount_code = quote.discount_code;
     if (quote.display) request.display_currency = quote.display.currency;
@@ -233,6 +236,9 @@ export class ReviewPage {
         break;
       case 'E_SESSION_FULL':
         this.tell({ ...none, alternatives: error.alternatives, message: error.alternatives.length > 0 ? error.message : 'That time is full and no other time has room.', fix: 'time' });
+        break;
+      case 'E_RATE_LIMIT':
+        this.tell({ ...none, message: this.wait.start(error.retryAfter) });
         break;
       case 'E_SESSION_CLOSED':
         this.tell({ ...none, fix: 'time' });
