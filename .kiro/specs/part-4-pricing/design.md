@@ -8,6 +8,8 @@ Builds the price history written by the admin save, the quote endpoint, the Deci
 
 - Owns: PriceHistory, DiscountCode, ExchangeRate models and admin, quote and apply-code services, rates endpoint, price components, CurrencyService.
 - Never does: take a payment, call a rate service, create a booking (Part 5). The client never calculates a price on its own.
+- When the backend is unreachable (SPEC.md 4.5): the price area shows an error with Retry and no figure. The demo build computes the quote in `DemoBookingApi` with the same rules.
+- Booking creation does not exist before Part 5. Where a requirement or T row below speaks of a booking being created or submitted (T-PRICE-032, T-PRICE-046, T-PRICE-047), this Part tests the shared quote and rounding code and the Booking snapshot columns that already exist (`converted_total`, `rate`, `total`); the create path itself is tested in batch 5.2 (D-54).
 
 ## 2. Endpoints
 
@@ -39,7 +41,9 @@ A quote is a POST because it takes a body; it has no side effect (D-13).
 ## 5. Data
 
 - New tables: PriceHistory, DiscountCode, ExchangeRate (docs/DATA-MODEL.md). Money is DecimalField with 2 places; amounts in JSON are strings (SPEC.md 5.6).
-- Rates are sample data labelled SAMPLE RATES with an as-of date; the demo reads contracts/rates.sample.json.
+- Rates are sample data labelled SAMPLE RATES with an as-of date; the demo reads contracts/rates.sample.json (created in K-4.2.5; it holds the same rates as the seed command).
+- Migration 0003 adds the three tables and the `Booking.discount` foreign key (null, SET_NULL) that docs/DATA-MODEL.md 2.3 lists and the Part 1 model lacks.
+- The throttle scopes `quote` and `discount_apply` of SPEC.md 5.4 are declared in Part 7 (batch 7.2); this Part builds no throttle.
 
 ## 6. F table
 
