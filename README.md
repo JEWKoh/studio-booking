@@ -11,7 +11,7 @@ A booking site for a fictional pottery studio, "Kiln and Clay Studio". Angular f
 - The Django backend is not hosted anywhere. GitHub Pages serves static files only.
 - The Pages site will be the demo build (`DemoBookingApi`, which keeps bookings in your browser). It is less protected than the real build and cannot show the server's limits.
 - The real build runs on your machine with `scripts/run-local.sh`, and in GitHub Actions, where the end-to-end run is planned to produce screenshots and a report.
-- Per GitHub's documentation, a project site URL has the form `https://<owner>.github.io/<repository>`, so this site would be `https://jewkoh.github.io/studio-booking/`. Nothing has been deployed, so that address may not work yet.
+- Per GitHub's documentation, a project site URL has the form `https://<owner>.github.io/<repository>`, so this site would be `https://jewkoh.github.io/studio-booking/`. GitHub's Pages settings for this repository list that address (checked with the GitHub API) and publish from a workflow, but no deploy run exists yet, so the address may not work yet.
 
 ## What was tested
 
