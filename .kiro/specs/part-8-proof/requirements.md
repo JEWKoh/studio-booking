@@ -2,7 +2,7 @@
 
 Format: FRAMEWORK.md section 2.1. One F-ID or NF-ID per requirement, one observable behaviour per line, every line testable, an error code named for every failure path. Contracts, error codes, numbers and rules are defined once in SPEC.md and are referred to here, not repeated. Scenarios are in `features/`, tests in the design.md T table, tasks in tasks.md. This file holds 17 requirements.
 
-Status: draft written in the planning task. The build session of this Part reviews and corrects it once against SPEC.md, FRAMEWORK.md and `contracts/` before writing code; SPEC.md wins any conflict.
+Status: reviewed once in batch 8.1 (K-8.1.1) against SPEC.md, FRAMEWORK.md and `contracts/`; no requirement changed (DECISIONS.md D-71).
 
 ### F-PROOF-01: Keyboard-only end-to-end flow   (Part 8)
 
