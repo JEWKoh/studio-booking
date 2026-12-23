@@ -45,8 +45,8 @@ interface Chip {
       <div class="field search-field">
         <label for="class-search">Search classes</label>
         <div class="search-row">
-          <input #box id="class-search" type="search" name="q" autocomplete="off" [value]="box_()" (input)="typed(box.value)" (keydown.enter)="enter($event, box.value)" />
-          @if (box_() !== '') {
+          <input #box id="class-search" type="search" name="q" autocomplete="off" [value]="boxText()" (input)="typed(box.value)" (keydown.enter)="enter($event, box.value)" />
+          @if (boxText() !== '') {
             <button type="button" class="clear-search" (click)="clearSearch(box)">Clear search</button>
           }
         </div>
@@ -183,7 +183,7 @@ export class ClassesPage {
   /** The URL as the page reads it: only its own parameters, q already normalised. */
   protected readonly url = signal<UrlState>(emptyState());
   protected readonly shortened = signal(false);
-  protected readonly box_ = signal('');
+  protected readonly boxText = signal('');
   protected readonly view = signal<View>({ kind: 'loading' });
   protected readonly popular = signal<ClassListItem[]>([]);
 
@@ -194,7 +194,7 @@ export class ClassesPage {
           this.url.set(read.state);
           this.latest = read.state;
           this.shortened.set(read.shortened);
-          if (normaliseSearch(this.box_()).text !== read.state.q) this.box_.set(read.state.q);
+          if (normaliseSearch(this.boxText()).text !== read.state.q) this.boxText.set(read.state.q);
           this.view.set({ kind: 'loading' });
         }),
         switchMap(([read]) => {
@@ -253,7 +253,7 @@ export class ClassesPage {
   }
 
   protected typed(value: string): void {
-    this.box_.set(value);
+    this.boxText.set(value);
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.go({ q: value }), SEARCH_PAUSE_MS);
   }
@@ -266,7 +266,7 @@ export class ClassesPage {
 
   protected clearSearch(box: HTMLInputElement): void {
     clearTimeout(this.timer);
-    this.box_.set('');
+    this.boxText.set('');
     box.value = '';
     box.focus();
     this.go({ q: '' });
@@ -278,7 +278,7 @@ export class ClassesPage {
 
   protected clearAll(): void {
     clearTimeout(this.timer);
-    this.box_.set('');
+    this.boxText.set('');
     this.go({ q: '', level: '', max_price: '', max_duration: '', day: '', ordering: '' });
   }
 

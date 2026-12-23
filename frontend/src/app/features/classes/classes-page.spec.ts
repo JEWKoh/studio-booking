@@ -249,16 +249,16 @@ describe('F-SRCH-03 cards and the announced count', () => {
 
 describe('F-SRCH-04 states', () => {
   it('T-SRCH-016: while loading a skeleton is shown and aria-busy is true', async () => {
-    let open_!: () => void;
+    let release!: () => void;
     const { el, fixture } = await openApp('/classes', [{ provide: BookingApi, useClass: TestApi }]);
-    const held = new Promise<void>((resolve) => (open_ = resolve));
+    const held = new Promise<void>((resolve) => (release = resolve));
     api().gate = held;
     await TestBed.inject(Router).navigateByUrl('/classes?q=bowl');
     await settle(fixture);
     const region = el.querySelector('[data-testid="results"]')!;
     expect(region.getAttribute('aria-busy')).toBe('true');
     expect(region.querySelector('.skeleton-card')).not.toBeNull();
-    open_();
+    release();
     await settle(fixture);
     expect(region.getAttribute('aria-busy')).toBe('false');
     expect(region.querySelector('.skeleton-card')).toBeNull();
