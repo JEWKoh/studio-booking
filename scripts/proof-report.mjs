@@ -65,6 +65,48 @@ export function validateReport(data, { dir } = {}) {
   for (const section of ['layout_shift', 'layout_shift_classes']) {
     for (const entry of data[section] ?? []) if (entry.measured !== true) problems.push(`${section} has an entry that is not marked measured`);
   }
+  problems.push(...validateRequests(data.requests), ...validateCorpus(data.corpus));
+  return problems;
+}
+
+const isCount = (n) => Number.isInteger(n) && n >= 0;
+
+/** Problems of the `requests` section the Playwright run wrote (recordRequests): counts per scope and per test, all measured. Absent is fine. */
+export function validateRequests(requests) {
+  if (requests === undefined) return [];
+  if (requests === null || typeof requests !== 'object') return ['requests is not an object'];
+  const problems = [];
+  const counts = (label, entry) => {
+    for (const [scope, n] of Object.entries(entry?.per_scope ?? {})) if (!isCount(n)) problems.push(`${label} per_scope ${scope} is not a count`);
+    if (entry?.per_scope === null || typeof entry?.per_scope !== 'object') problems.push(`${label} has no per_scope`);
+    if (!isCount(entry?.rate_limited)) problems.push(`${label} rate_limited is not a count`);
+  };
+  if (requests.measured !== true) problems.push('requests is not marked measured');
+  counts('requests', requests);
+  const perTest = requests.per_test;
+  if (perTest === null || typeof perTest !== 'object') problems.push('requests has no per_test');
+  else {
+    for (const [id, entry] of Object.entries(perTest)) {
+      counts(`requests ${id}`, entry);
+      if (typeof entry?.duration_ms !== 'number' || !Number.isFinite(entry.duration_ms) || entry.duration_ms < 0) problems.push(`requests ${id} has no duration_ms`);
+    }
+  }
+  return problems;
+}
+
+/** Problems of the `corpus` section T-SEC-051 wrote (recordCorpus): every result is a known result, and a failed result is a problem. Absent is fine. */
+export function validateCorpus(corpus) {
+  if (corpus === undefined) return [];
+  if (corpus === null || typeof corpus !== 'object') return ['corpus is not an object'];
+  const problems = [];
+  if (corpus.measured !== true) problems.push('corpus is not marked measured');
+  if (corpus.sinks === null || typeof corpus.sinks !== 'object') return [...problems, 'corpus has no sinks'];
+  for (const [sink, entries] of Object.entries(corpus.sinks)) {
+    for (const [entry, result] of Object.entries(entries ?? {})) {
+      if (typeof result !== 'string' || !/^(shown as text|checked|failed)/.test(result)) problems.push(`corpus ${sink} ${entry} has a result that is not "shown as text", "checked" or "failed: ..."`);
+      else if (result.startsWith('failed')) problems.push(`corpus ${sink} ${entry} failed: ${result.replace(/^failed:?\s*/, '')}`);
+    }
+  }
   return problems;
 }
 

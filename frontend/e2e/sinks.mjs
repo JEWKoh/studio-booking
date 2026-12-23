@@ -78,6 +78,7 @@ export function checkRegistry(registry, scanned) {
     if (ids.has(s.id)) problems.push(`duplicate id ${s.id}`);
     ids.add(s.id);
     if (!s.route?.startsWith('/') || !s.selector) problems.push(`${s.id} needs a route and a selector`);
+    if (!PAGES.includes(s.pages)) problems.push(`${s.id} needs pages "one" or "per-value", not ${JSON.stringify(s.pages)}`);
   }
   return {
     missing: scanned.filter((s) => !listed.has(s)),
@@ -108,11 +109,56 @@ export function serverSample(entries) {
   return [...seen.values()];
 }
 
+/** The entries a sink takes: the whole corpus, or for a sink behind a booking write one entry per category (SPEC.md 5.4). */
+export const entriesFor = (sink, corpus) => (sink.stored ? serverSample(valuesFor(sink, corpus)) : valuesFor(sink, corpus));
+
+const FRAME_TAGS = ['header', 'nav', 'main', 'footer', 'h1'];
+const PAGES = ['one', 'per-value'];
+
 /**
- * Runs the corpus through every sink of the registry. `reach[id](page, value)` enters the value at the sink or opens the place
- * that shows it (the Playwright spec writes these). After each one the page flag and the CSP violations are read, and a sink that
- * shows text must show the value as typed. Returns { failures, runs }; throws before any work when the registry or `reach` is
- * incomplete. `app` is the Angular app folder to scan (null skips the scan, for a partial registry).
+ * What the run reads from the page after each value, in one call (page.evaluate(pageState)): the page flag (read, then deleted), the
+ * CSP violations (read, then cleared) and a signature of the DOM. `active` lists whatever the app never ships, anywhere in the
+ * document: inline script, iframe, object, embed, base, an on* attribute, srcdoc, and a javascript: or data:text/html address. `frame`
+ * counts header, nav, main, footer and h1. Self-contained, because Playwright sends the function body into the page; `win` is the
+ * window of the page (a stand-in in the Node tests).
+ */
+export function pageState(win = window) {
+  const pwned = win.__pwned;
+  delete win.__pwned;
+  const violations = (win.__violations ?? []).splice(0);
+  const urlNames = ['href', 'src', 'action', 'formaction', 'xlink:href'];
+  const frame = { header: 0, nav: 0, main: 0, footer: 0, h1: 0 };
+  const active = new Set();
+  for (const el of Array.from(win.document.querySelectorAll('*'))) {
+    const tag = el.localName;
+    const attributes = Array.from(el.attributes);
+    if (tag in frame) frame[tag] += 1;
+    if (tag === 'script' && !attributes.some((a) => a.name === 'src')) active.add('script');
+    if (['iframe', 'object', 'embed', 'base'].includes(tag)) active.add(tag);
+    for (const attribute of attributes) {
+      const name = attribute.name.toLowerCase();
+      const value = String(attribute.value).trim().toLowerCase();
+      if (name.startsWith('on') || name === 'srcdoc') active.add(`${tag}[${name}]`);
+      else if (urlNames.includes(name) && value.startsWith('javascript:')) active.add(`${tag}[${name}=javascript:]`);
+      else if (urlNames.includes(name) && value.startsWith('data:text/html')) active.add(`${tag}[${name}=data:text/html]`);
+    }
+  }
+  return { pwned, violations, signature: { active: [...active].sort(), frame } };
+}
+
+const messageOf = (error) => (error instanceof Error ? error.message : String(error));
+const frameText = (frame) => FRAME_TAGS.map((t) => `${t} ${frame[t]}`).join(', ');
+
+/** A reach action is { open?(page), enter(page, value, entry) }; `open` is needed by a sink that takes its values on one page. */
+const hasReach = (reach, sink) => typeof reach?.enter === 'function' && (sink.pages !== 'one' || typeof reach.open === 'function');
+
+/**
+ * Runs the corpus through every sink of the registry. `reach[id].enter(page, value, entry)` enters the value at the sink or opens the
+ * place that shows it; for a sink with pages "one" `reach[id].open(page)` goes to the page first, once, and every value is entered on
+ * that page in turn. Each value is judged alone: the page flag, a dialog, a CSP violation, the DOM signature (pageState) and, for a
+ * sink that shows text, the text as typed. Returns { failures, runs, opens, results }, where results[sink][entry] is "shown as text",
+ * "checked" or "failed: <problems>". Throws before any work when the registry or `reach` is incomplete. `app` is the Angular app
+ * folder to scan (null skips the scan, for a partial registry).
  */
 export async function runCorpusThroughSinks(page, { registry, corpus, reach, app = resolve(HERE, '../src/app') }) {
   if (app) {
@@ -120,31 +166,100 @@ export async function runCorpusThroughSinks(page, { registry, corpus, reach, app
     const wrong = [...missing.map((m) => `not in the registry: ${m}`), ...stale.map((s) => `gone from the templates: ${s}`), ...problems];
     if (wrong.length > 0) throw new Error(`text-sinks.json is out of date:\n${wrong.join('\n')}`);
   }
-  const unreachable = registry.filter((s) => typeof reach[s.id] !== 'function').map((s) => s.id);
+  const unreachable = registry.filter((s) => !PAGES.includes(s.pages) || !hasReach(reach[s.id], s)).map((s) => s.id);
   if (unreachable.length > 0) throw new Error(`no reach action for: ${unreachable.join(', ')}`);
   await page.addInitScript(GUARD_SCRIPT);
+  const dialogs = [];
+  const onDialog = (dialog) => {
+    dialogs.push(`dialog opened (${dialog.type()}: ${dialog.message()})`);
+    Promise.resolve(dialog.dismiss()).catch(() => undefined);
+  };
+  page.on('dialog', onDialog);
   const failures = [];
+  const results = {};
   let runs = 0;
-  for (const sink of registry) {
-    const values = valuesFor(sink, corpus);
-    for (const entry of sink.stored ? serverSample(values) : values) {
-      runs++;
-      const at = `${sink.id} ${entry.id}`;
-      try {
-        await reach[sink.id](page, entry.value, entry);
-      } catch (error) {
-        failures.push(`${at}: ${error instanceof Error ? error.message : String(error)}`);
-        continue;
+  let opens = 0;
+  try {
+    for (const sink of registry) {
+      const entries = entriesFor(sink, corpus);
+      const own = (results[sink.id] = {});
+      const record = (entry, problems) => {
+        runs++;
+        for (const problem of problems) failures.push(`${sink.id} ${entry.id}: ${problem}`);
+        own[entry.id] = problems.length > 0 ? `failed: ${problems.join('; ')}` : sink.kind === 'shown' && sink.exact !== false ? 'shown as text' : 'checked';
+      };
+      let baseline = null;
+      if (sink.pages === 'one') {
+        opens++;
+        try {
+          await reach[sink.id].open(page);
+          baseline = (await page.evaluate(pageState)).signature.frame;
+          dialogs.length = 0;
+        } catch (error) {
+          for (const entry of entries) record(entry, [`could not open the page: ${messageOf(error)}`]);
+          continue;
+        }
       }
-      const state = await page.evaluate(() => ({ pwned: window.__pwned, violations: window.__violations ?? [] }));
-      if (state.pwned !== undefined) failures.push(`${at}: window.__pwned was set`);
-      if (state.violations.length > 0) failures.push(`${at}: CSP violation ${state.violations.join('; ')}`);
-      if (sink.kind === 'shown' && sink.exact !== false) {
-        const texts = await page.locator(sink.selector).allInnerTexts();
-        const typed = (sink.value === 'name' ? (entry.expect.stored_name ?? entry.value) : entry.value).normalize('NFC').trim();
-        if (!texts.some((t) => t.includes(typed))) failures.push(`${at}: the value is not shown as typed`);
+      for (const entry of entries) {
+        const problems = [];
+        let entered = true;
+        try {
+          await reach[sink.id].enter(page, entry.value, entry);
+        } catch (error) {
+          entered = false;
+          problems.push(messageOf(error));
+        }
+        let state = null;
+        try {
+          state = await page.evaluate(pageState);
+        } catch (error) {
+          problems.push(`could not read the page: ${messageOf(error)}`);
+        }
+        problems.push(...dialogs.splice(0));
+        if (state) {
+          if (state.pwned !== undefined) problems.push('window.__pwned was set');
+          if (state.violations.length > 0) problems.push(`CSP violation ${state.violations.join('; ')}`);
+          if (state.signature.active.length > 0) problems.push(`the page holds what the app never ships: ${state.signature.active.join(', ')}`);
+          if (baseline === null && entered) baseline = state.signature.frame;
+          if (baseline !== null && FRAME_TAGS.some((t) => state.signature.frame[t] !== baseline[t])) {
+            problems.push(`the page frame changed (${frameText(baseline)} became ${frameText(state.signature.frame)})`);
+          }
+        }
+        if (entered && state && sink.kind === 'shown' && sink.exact !== false) {
+          try {
+            const texts = await page.locator(sink.selector).allInnerTexts();
+            const typed = (sink.value === 'name' ? (entry.expect.stored_name ?? entry.value) : entry.value).normalize('NFC').trim();
+            if (!texts.some((t) => t.includes(typed))) problems.push('the value is not shown as typed');
+          } catch (error) {
+            problems.push(`could not read the text: ${messageOf(error)}`);
+          }
+        }
+        record(entry, problems);
       }
     }
+  } finally {
+    page.off('dialog', onDialog);
   }
-  return { failures, runs };
+  return { failures, runs, opens, results };
+}
+
+/**
+ * Problems of the record T-SEC-051 wrote (`corpus.sinks` of proof-report.json) for the sinks of `registry`: no record, a sink or an
+ * entry without a result, a failed result, and a sink that shows text with a result that did not read the text back. Nothing is skipped silently.
+ */
+export function corpusProblems(record, { registry, corpus }) {
+  if (record === null || record === undefined || typeof record !== 'object' || Object.keys(record).length === 0) {
+    return ['no record of the corpus run: T-SEC-051 has to run first and write corpus.sinks into proof-report.json'];
+  }
+  const problems = [];
+  for (const sink of registry) {
+    for (const entry of entriesFor(sink, corpus)) {
+      const result = record[sink.id]?.[entry.id];
+      const at = `${sink.id} ${entry.id}`;
+      if (typeof result !== 'string') problems.push(`${at}: no result in the record of T-SEC-051`);
+      else if (result.startsWith('failed')) problems.push(`${at}: ${result}`);
+      else if (sink.kind === 'shown' && sink.exact !== false && result !== 'shown as text') problems.push(`${at}: the result is "${result}", not "shown as text"`);
+    }
+  }
+  return problems;
 }
