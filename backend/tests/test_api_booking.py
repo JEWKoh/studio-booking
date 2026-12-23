@@ -7,7 +7,7 @@ import logging
 import re
 import unicodedata
 import uuid
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -693,3 +693,10 @@ def test_T_PRICE_050_the_booking_shows_the_frozen_price(open_session, api):
     replay = book(api, payload(open_session), key=key)
     assert created.json()["price_snapshot"]["unit_price"] == replay.json()["price_snapshot"]["unit_price"] == "85.00"
     assert Booking.objects.get(reference=created.json()["reference"]).total == Decimal("170.00")
+
+
+def test_T_BOOK_018_the_sample_rate_flag_is_write_once(open_session, make_booking):
+    row = make_booking(open_session, display_currency="USD", rate=Decimal("0.7400"), rate_as_of=date(2027, 1, 1), converted_total=Decimal("125.80"), rate_is_sample=True)
+    row.rate_is_sample = False
+    with pytest.raises(ValueError):
+        row.save()
