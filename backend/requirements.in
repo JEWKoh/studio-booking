@@ -1,9 +1,10 @@
 # Direct Python packages, exact pins (DECISIONS.md D-01, D-02, D-19).
 # Compile with: pip-compile --generate-hashes --allow-unsafe -o requirements.txt requirements.in
-# Only the packages used so far. djangorestframework and drf-spectacular arrive with batch 2.2 (D-01, D-14, D-15); whitenoise is added by the batch that first uses it.
+# Only the packages used so far. djangorestframework and drf-spectacular arrive with batch 2.2 (D-01, D-14, D-15); whitenoise arrives with batch 2.5 (D-01, D-24).
 Django==6.1.4
 djangorestframework==3.18.3
 drf-spectacular==0.30.0
+whitenoise==6.12.0
 pytest==9.2.0
 pytest-django==4.14.0
 pytest-cov==7.1.0
