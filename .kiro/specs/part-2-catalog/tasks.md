@@ -106,13 +106,13 @@ Depends on: 2.4
 
 Checklist:
 
-- [ ] K-2.5.1 test(platform): Review features/ scenarios and write failing tests: Demo build on GitHub Pages with the demo banner; run-local.sh with run, down and reset; Bundle size measured in Actions and a budget set from it
-- [ ] K-2.5.2 feat(platform): Implement until the tests pass: Demo build on GitHub Pages with the demo banner; run-local.sh with run, down and reset; Bundle size measured in Actions and a budget set from it
-- [ ] K-2.5.3 test(backend): Review features/ scenarios and write failing tests: Django serves the Angular build with the strict policy and nonce
-- [ ] K-2.5.4 feat(backend): Implement until the tests pass: Django serves the Angular build with the strict policy and nonce
-- [ ] K-2.5.5 test(frontend): Review features/ scenarios and write failing tests: Pages build meta CSP with supported directives only; Lazy-loaded routes
-- [ ] K-2.5.6 feat(frontend): Implement until the tests pass: Pages build meta CSP with supported directives only; Lazy-loaded routes
-- [ ] K-2.5.7 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-2.5.1 test(platform): Review features/ scenarios and write failing tests: Demo build on GitHub Pages with the demo banner; run-local.sh with run, down and reset; Bundle size measured in Actions and a budget set from it
+- [x] K-2.5.2 feat(platform): Implement until the tests pass: Demo build on GitHub Pages with the demo banner; run-local.sh with run, down and reset; Bundle size measured in Actions and a budget set from it
+- [x] K-2.5.3 test(backend): Review features/ scenarios and write failing tests: Django serves the Angular build with the strict policy and nonce
+- [x] K-2.5.4 feat(backend): Implement until the tests pass: Django serves the Angular build with the strict policy and nonce
+- [x] K-2.5.5 test(frontend): Review features/ scenarios and write failing tests: Pages build meta CSP with supported directives only; Lazy-loaded routes
+- [x] K-2.5.6 feat(frontend): Implement until the tests pass: Pages build meta CSP with supported directives only; Lazy-loaded routes
+- [x] K-2.5.7 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
 
 ## Batch 2.6: Part 2 coverage report      Part 2. Services touched: platform
 
@@ -126,5 +126,5 @@ Depends on: 2.5
 
 Checklist:
 
-- [ ] K-2.6.1 chore(platform): Run the coverage report for the packages Part 2 touched, compare to the targets of FRAMEWORK.md section 5, record the measured numbers in PROGRESS.md; where a target is missed, list the package (NF-TST-02 rollout, no new requirement)
-- [ ] K-2.6.2 test(backend): Add the missing tests for any package below its target, or record a decision in DECISIONS.md with the reason (only if the report shows a gap)
+- [x] K-2.6.1 chore(platform): Run the coverage report for the packages Part 2 touched, compare to the targets of FRAMEWORK.md section 5, record the measured numbers in PROGRESS.md; where a target is missed, list the package (NF-TST-02 rollout, no new requirement)
+- [x] K-2.6.2 test(backend): Add the missing tests for any package below its target, or record a decision in DECISIONS.md with the reason (only if the report shows a gap)
