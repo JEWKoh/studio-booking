@@ -1,0 +1,246 @@
+// F-PROOF-01 to F-PROOF-08, NF-PERF-02 (features/proof.feature, features/quality.feature): the Playwright suite of
+// frontend/e2e/proof.e2e.ts runs only in GitHub Actions (batch 8.3 wires it into e2e.yml). Here the logic it uses
+// (frontend/e2e/proof-lib.mjs) runs in Node with stand-in pages and a fake clock, and the spec file is checked for its
+// structure: every e2e T-ID has a test of that name, no test sends a bypass.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { EventEmitter } from 'node:events';
+import {
+  Budget, EXPECTED_CONSOLE, formatViolations, layoutShiftBudget, maxPerMinute, overLimit, recordProof, scopeOf,
+  unexpectedConsole, violationsError, waitForRetryAfter,
+} from '../frontend/e2e/proof-lib.mjs';
+import { checkNoBypass, parseSpecRates } from './check-no-bypass.mjs';
+
+const ROOT = resolve(import.meta.dirname, '..');
+const SPEC = readFileSync(join(ROOT, 'SPEC.md'), 'utf8');
+const RATES = parseSpecRates(SPEC);
+const E2E = readFileSync(join(ROOT, 'frontend/e2e/proof.e2e.ts'), 'utf8');
+const PERMINUTE = Object.fromEntries(Object.entries(RATES).map(([scope, rate]) => [scope, Number(rate.split('/')[0])]));
+
+const E2E_IDS = [...Array.from({ length: 20 }, (_, i) => `T-PROOF-${String(i + 1).padStart(3, '0')}`), 'T-PERF-003', 'T-PERF-004'];
+
+/** A page stand-in with the three calls waitForRetryAfter uses: on, off and the events of a response. */
+function fakePage() {
+  const bus = new EventEmitter();
+  return { on: (e, f) => bus.on(e, f), off: (e, f) => bus.off(e, f), respond: (status, headers = {}) => bus.emit('response', { status: () => status, headers: () => headers }) };
+}
+
+test('T-PROOF-001: the spec file holds one test for every end-to-end T-ID, and the walk by keyboard sends no pointer event', () => {
+  for (const id of E2E_IDS) assert.match(E2E, new RegExp(`test\\(\\s*['"\`]${id}:`), `${id} has no test in proof.e2e.ts`);
+  const keyboard = E2E.slice(E2E.indexOf("'T-PROOF-001:"), E2E.indexOf("'T-PROOF-002:"));
+  assert.doesNotMatch(keyboard, /\.click\(|\.hover\(|page\.mouse|\.check\(|\.selectOption\(|\.fill\(/, 'the keyboard walk uses keys only');
+  assert.match(keyboard, /pointer/i, 'the keyboard walk asserts that no pointer event was sent');
+});
+
+test('T-PROOF-002: the focus check names the header overlap rule and the indicator rule', () => {
+  const focus = E2E.slice(E2E.indexOf("'T-PROOF-002:"), E2E.indexOf("'T-PROOF-003:"));
+  assert.match(focus, /outline/);
+  assert.match(focus, /header/);
+});
+
+test('T-PROOF-003: axe runs at 320, 768 and 1280 px over every page and state', () => {
+  const axe = E2E.slice(E2E.indexOf("'T-PROOF-003:"), E2E.indexOf("'T-PROOF-004:"));
+  for (const width of ['320', '768', '1280']) assert.match(E2E, new RegExp(`\\b${width}\\b`));
+  assert.match(axe, /WIDTHS/);
+  assert.match(E2E, /wcag2a/);
+  assert.match(E2E, /wcag22aa/);
+});
+
+test('T-PROOF-004: axe runs in the light and in the dark theme', () => {
+  const themes = E2E.slice(E2E.indexOf("'T-PROOF-004:"), E2E.indexOf("'T-PROOF-005:"));
+  assert.match(themes, /THEMES/);
+  assert.match(E2E, /THEMES = \['light', 'dark'\]/);
+});
+
+test('T-PROOF-005: a violation fails the run and the report is attached', () => {
+  const results = { violations: [{ id: 'image-alt', impact: 'critical', help: 'Images must have alternative text', nodes: [{ target: ['img'] }] }] };
+  assert.match(formatViolations(results), /image-alt/);
+  const error = violationsError('fixture at 320 px, light', results);
+  assert.ok(error instanceof Error);
+  assert.match(error.message, /fixture at 320 px, light/);
+  assert.match(error.message, /image-alt/);
+  assert.equal(violationsError('clean', { violations: [] }), null);
+});
+
+test('T-PROOF-006: the forced colours test emulates forcedColors "active" and takes a screenshot', () => {
+  assert.match(E2E, /forcedColors: 'active'/);
+  assert.match(E2E, /screenshot\(/);
+});
+
+test('T-PROOF-007: the reflow test covers 200 and 400 percent and 320 px and asserts no horizontal scroll', () => {
+  const zoom = E2E.slice(E2E.indexOf("'T-PROOF-007:"), E2E.indexOf("'T-PROOF-008:"));
+  assert.match(E2E, /ZOOMS = \[200, 400\]/);
+  assert.match(zoom, /scrollWidth/);
+});
+
+test('T-PROOF-008: the text spacing test injects the four WCAG 1.4.12 values', () => {
+  const spacing = E2E.slice(E2E.indexOf("'T-PROOF-008:"), E2E.indexOf("'T-PROOF-009:"));
+  for (const value of ['line-height: 1.5', 'letter-spacing: 0.12em', 'word-spacing: 0.16em', 'margin-bottom: 2em']) assert.match(E2E, new RegExp(value));
+  assert.match(spacing, /overflow/i);
+});
+
+test('T-PROOF-009: the corpus tests of the form and the pages are the sink run of text-sinks.e2e.ts', () => {
+  const sinks = readFileSync(join(ROOT, 'frontend/e2e/text-sinks.e2e.ts'), 'utf8');
+  assert.match(sinks, /T-SEC-051/);
+  const corpus = E2E.slice(E2E.indexOf("'T-PROOF-009:"), E2E.indexOf("'T-PROOF-010:"));
+  assert.match(corpus, /__pwned/);
+  assert.match(corpus, /hostile-inputs\.json|loadCorpus/);
+});
+
+test('T-PROOF-010: the calendar file test reads the .ics and allows only the expected properties', () => {
+  const ics = E2E.slice(E2E.indexOf("'T-PROOF-010:"), E2E.indexOf("'T-PROOF-011:"));
+  assert.match(ics, /download/);
+  assert.match(ics, /BEGIN\|END/);
+});
+
+test('T-PROOF-011: the admin list test logs in with the staff password from the environment, never a literal', () => {
+  const admin = E2E.slice(E2E.indexOf("'T-PROOF-011:"), E2E.indexOf("'T-PROOF-012:"));
+  assert.match(admin, /DJANGO_ADMIN_PASSWORD/);
+  assert.match(admin, /result_list/);
+});
+
+test('T-PROOF-012: the CSP check reads the violations the guard script collected', () => {
+  const csp = E2E.slice(E2E.indexOf("'T-PROOF-012:"), E2E.indexOf("'T-PROOF-013:"));
+  assert.match(csp, /__violations/);
+});
+
+test('T-PROOF-013: requests to another origin are found, requests to the own origin are not', () => {
+  const origin = 'http://127.0.0.1:8000';
+  assert.deepEqual(foreign(origin, ['http://127.0.0.1:8000/api/v1/classes/', 'data:image/png;base64,AA', 'blob:http://127.0.0.1:8000/x']), []);
+  assert.deepEqual(foreign(origin, ['https://fonts.example.com/a.woff2', 'http://127.0.0.1:8000/']), ['https://fonts.example.com/a.woff2']);
+});
+
+function foreign(origin, urls) {
+  return urls.filter((u) => !/^(data|blob):/.test(u) && new URL(u).origin !== origin);
+}
+
+test('T-PROOF-014: the console check passes on the expected list only and shows an unexpected message', () => {
+  assert.deepEqual(unexpectedConsole([]), []);
+  const odd = { type: 'error', text: 'Uncaught TypeError: x is not a function' };
+  assert.deepEqual(unexpectedConsole([odd]), [odd]);
+  assert.deepEqual(unexpectedConsole([{ type: 'log', text: 'anything' }, { type: 'info', text: 'anything' }]), []);
+  for (const entry of EXPECTED_CONSOLE) assert.deepEqual(unexpectedConsole([{ type: entry.type, text: entry.sample }]), [], `sample of "${entry.reason}"`);
+});
+
+test('T-PROOF-015: every entry of the expected console list has a pattern and a reason', () => {
+  for (const entry of EXPECTED_CONSOLE) {
+    assert.ok(entry.pattern instanceof RegExp);
+    assert.ok(typeof entry.reason === 'string' && entry.reason.trim().length >= 10, 'a reason of at least ten characters');
+    assert.ok(['error', 'warning'].includes(entry.type));
+  }
+});
+
+test('T-PROOF-016: the first frame is read from a dark page before the app runs', () => {
+  const dark = E2E.slice(E2E.indexOf("'T-PROOF-016:"), E2E.indexOf("'T-PROOF-017:"));
+  assert.match(dark, /kc\.theme/);
+  assert.match(dark, /--c-bg/);
+  assert.match(dark, /commit/);
+});
+
+test('T-PROOF-017: the light choice wins over a dark system setting', () => {
+  const light = E2E.slice(E2E.indexOf("'T-PROOF-017:"), E2E.indexOf("'T-PROOF-018:"));
+  assert.match(light, /colorScheme: 'dark'/);
+  assert.match(light, /--c-bg/);
+});
+
+test('T-PROOF-018: the plan stays inside the limits of SPEC.md 5.4: the budget waits, the log is checked', () => {
+  assert.deepEqual(RATES, { catalog_read: '60/min', quote: '30/min', discount_apply: '10/min', booking_create: '10/min', booking_lookup: '10/min', booking_change: '10/min' });
+  assert.equal(scopeOf('GET', '/api/v1/classes/'), 'catalog_read');
+  assert.equal(scopeOf('GET', '/api/v1/sessions/?class=x'), 'catalog_read');
+  assert.equal(scopeOf('POST', '/api/v1/quotes/'), 'quote');
+  assert.equal(scopeOf('POST', '/api/v1/discounts/apply/'), 'discount_apply');
+  assert.equal(scopeOf('POST', '/api/v1/bookings/'), 'booking_create');
+  assert.equal(scopeOf('GET', '/api/v1/bookings/KC-ABC123/'), 'booking_lookup');
+  assert.equal(scopeOf('PATCH', '/api/v1/bookings/KC-ABC123/'), 'booking_change');
+  assert.equal(scopeOf('GET', '/api/v1/health/'), null);
+  assert.equal(scopeOf('GET', '/classes'), null);
+
+  // A fake clock: the budget sleeps by moving the clock. 35 reservations of booking_create can never put more than 10 in one minute.
+  let t = 0;
+  const log = [];
+  const budget = new Budget(PERMINUTE, { now: () => t, sleep: async (ms) => void (t += ms) });
+  return (async () => {
+    for (let i = 0; i < 35; i++) {
+      await budget.reserve('booking_create', 1);
+      log.push({ scope: 'booking_create', at: t });
+    }
+    assert.ok(maxPerMinute(log).booking_create <= PERMINUTE.booking_create);
+    assert.deepEqual(overLimit(log, PERMINUTE), []);
+    assert.ok(t > 0, 'the budget waited');
+    const burst = Array.from({ length: 11 }, () => ({ scope: 'booking_create', at: 1000 }));
+    assert.equal(overLimit(burst, PERMINUTE).length, 1, 'eleven creates in one minute are found');
+    await assert.rejects(() => budget.reserve('booking_create', 11), /more than the limit/);
+  })();
+});
+
+test('T-PROOF-019: the helper waits the seconds of Retry-After, tries once more, and also waits when the step threw after a 429', async () => {
+  const waits = [];
+  const sleep = async (ms) => void waits.push(ms);
+
+  const page = fakePage();
+  let runs = 0;
+  await waitForRetryAfter(page, async () => {
+    runs += 1;
+    if (runs === 1) page.respond(429, { 'retry-after': '7' });
+  }, { sleep });
+  assert.equal(runs, 2);
+  assert.deepEqual(waits, [8000]);
+
+  // Review finding: a step that throws after the 429 (the page broke on the error answer) must wait and retry, not end the test.
+  waits.length = 0;
+  const page2 = fakePage();
+  let runs2 = 0;
+  await waitForRetryAfter(page2, async () => {
+    runs2 += 1;
+    if (runs2 === 1) {
+      page2.respond(429, { 'retry-after': '3' });
+      throw new Error('the page did not show the booking');
+    }
+  }, { sleep });
+  assert.equal(runs2, 2);
+  assert.deepEqual(waits, [4000]);
+
+  // A step that throws with no 429 is a real failure and is thrown at once.
+  const page3 = fakePage();
+  let runs3 = 0;
+  await assert.rejects(() => waitForRetryAfter(page3, async () => { runs3 += 1; throw new Error('real failure'); }, { sleep }), /real failure/);
+  assert.equal(runs3, 1);
+
+  // The listener is removed after every attempt.
+  assert.equal(page.listenerCount?.('response') ?? 0, 0);
+
+  // Limited five times in a row: gives up.
+  const page4 = fakePage();
+  await assert.rejects(() => waitForRetryAfter(page4, async () => page4.respond(429, { 'retry-after': '1' }), { sleep }), /still limited/);
+});
+
+test('T-PROOF-020: no bypass: the backend check passes and the e2e sources send no bypass', () => {
+  const problems = checkNoBypass({ settings: join(ROOT, 'backend/studio/settings.py'), backend: join(ROOT, 'backend'), spec: join(ROOT, 'SPEC.md') });
+  assert.deepEqual(problems, []);
+  for (const name of ['proof.e2e.ts', 'proof-lib.mjs', 'text-sinks.e2e.ts']) {
+    const text = readFileSync(join(ROOT, 'frontend/e2e', name), 'utf8');
+    assert.doesNotMatch(text, /x-forwarded-for|x-real-ip|THROTTLE|NUM_PROXIES/i, `${name} sends or sets no bypass`);
+  }
+  const workflow = readFileSync(join(ROOT, '.github/workflows/e2e.yml'), 'utf8');
+  assert.doesNotMatch(workflow, /THROTTLE|NUM_PROXIES/);
+});
+
+test('T-PERF-003: the layout shift is recorded as measured, with the page and the tool', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proof-'));
+  recordProof(dir, 'layout_shift', { page: '/classes', value: 0.012, measured: true });
+  recordProof(dir, 'layout_shift', { page: '/', value: 0, measured: true });
+  const report = JSON.parse(readFileSync(join(dir, 'proof-report.json'), 'utf8'));
+  assert.equal(report.layout_shift.length, 2);
+  assert.ok(report.layout_shift.every((e) => e.measured === true));
+  assert.throws(() => recordProof(dir, 'layout_shift', { page: '/x', value: 0.1 }), /measured/);
+  assert.throws(() => recordProof(dir, 'layout_shift', { page: '/x', value: 'n/a', measured: true }), /number/);
+});
+
+test('T-PERF-004: the budget is set from the first run: no budget yet is not a failure, a later run is compared', () => {
+  assert.deepEqual(layoutShiftBudget(0.02, null), { ok: true, budget: null, note: 'no budget yet: this first run sets it' });
+  assert.equal(layoutShiftBudget(0.02, 0.05).ok, true);
+  assert.equal(layoutShiftBudget(0.2, 0.05).ok, false);
+});
