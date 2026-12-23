@@ -22,8 +22,14 @@ describe('NF-DM-07 pictures and icons', () => {
     fixture.detectChanges();
     const svg = (fixture.nativeElement as HTMLElement).querySelector('svg')!;
     expect(svg).not.toBeNull();
-    for (const value of paints(svg.outerHTML)) expect(value).toMatch(/^(none|currentColor|var\(--c-[a-z0-9-]+\))$/);
-    expect(svg.outerHTML).not.toMatch(/style=/);
+    const painted = Array.from(svg.querySelectorAll('[fill], [stroke]'));
+    expect(painted.length).toBeGreaterThan(0);
+    for (const shape of painted) {
+      for (const value of [shape.getAttribute('fill'), shape.getAttribute('stroke')]) {
+        if (value !== null) expect(value).toMatch(/^(none|currentColor|var\(--c-[a-z0-9-]+\))$/);
+      }
+    }
+    expect(svg.querySelector('[style]')).toBeNull();
   });
 
   it('T-DM-016: every token the pictures use exists in the light and in the dark theme', () => {

@@ -7,7 +7,7 @@ const step = (slug: string, n: number, heading: string) => ({ path: `book/${slug
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', component: StaticPage, title: 'Home', data: { heading: 'Studio booking', body: 'A fictional pottery studio. No real bookings and no real payments.' } },
-  page('classes', 'Classes'),
+  { path: 'classes', title: 'Classes', loadComponent: () => import('./features/classes/classes-page').then((m) => m.ClassesPage) },
   page('about', 'About'),
   page('manage', 'Manage a booking'),
   page('accessibility', 'Accessibility'),
