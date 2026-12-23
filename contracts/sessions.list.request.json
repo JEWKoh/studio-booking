@@ -1,5 +1,5 @@
 {
-  "description": "Upcoming sessions of one class with seats left",
+  "description": "Upcoming sessions of one class on one studio day with seats left",
   "method": "GET",
   "path": "/api/v1/sessions/",
   "query": {

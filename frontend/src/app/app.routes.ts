@@ -27,7 +27,7 @@ export const routes: Routes = [
   { path: 'accessibility', title: 'Accessibility', loadComponent: () => import('./pages/accessibility-page').then((m) => m.AccessibilityPage), data: pub('The accessibility statement: what is checked automatically, what is not tested, and no conformance claim.') },
   { path: 'privacy', title: 'Privacy', loadComponent: () => import('./pages/privacy-page').then((m) => m.PrivacyPage), data: pub('What this demo site keeps in your browser, that it sets no cookies of its own, and how to clear it.') },
   { path: 'book', pathMatch: 'full', redirectTo: 'book/time' },
-  step('time', 1, 'Choose a time'),
+  { path: 'book/time', loadComponent: () => import('./features/booking/time-page').then((m) => m.TimePage), title: 'Choose a time', data: noindex },
   step('details', 2, 'Your details'),
   step('review', 3, 'Review'),
   step('confirmation', 4, 'Confirmation'),

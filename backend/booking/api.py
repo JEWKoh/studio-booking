@@ -1,16 +1,16 @@
-"""Read endpoints: health, class list, class by slug (F-API-01, F-CAT-01, F-CAT-02, SPEC.md 5.2)."""
+"""Read endpoints: health, class list, class by slug, sessions list (F-API-01, F-CAT-01, F-CAT-02, F-SESS-01, SPEC.md 5.2)."""
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.response import Response
 
 from . import clock
 from .api_base import ApiView
 from .catalog import (
-    DAYS, DEFAULT_ORDERING, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, attach_next_sessions, attach_sessions, filtered_classes,
-    ordered_classes, page_link, parse_class_query,
+    DAYS, DEFAULT_ORDERING, DEFAULT_PAGE_SIZE, DEFAULT_SESSION_PAGE_SIZE, MAX_PAGE_SIZE, MAX_SESSION_PAGE_SIZE, attach_next_sessions, attach_sessions, filtered_classes,
+    filtered_sessions, ordered_classes, page_link, parse_class_query, parse_session_query, session_page_link,
 )
 from .errors import ApiError
 from .models import LEVELS, SLUG_VALIDATOR, ClassType
-from .serializers import ClassDetailSerializer, ClassListItemSerializer, ClassListSerializer, HealthSerializer, ProblemSerializer
+from .serializers import ClassDetailSerializer, ClassListItemSerializer, ClassListSerializer, HealthSerializer, ProblemSerializer, SessionListItemSerializer, SessionListSerializer
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
 
@@ -93,3 +93,38 @@ class ClassDetailView(ApiView):
             raise ApiError("E_NOT_FOUND")
         attach_sessions(class_type, clock.now())
         return Response(ClassDetailSerializer(class_type).data)
+
+
+class SessionListView(ApiView):
+    @extend_schema(
+        operation_id="sessions_list",
+        summary="List upcoming sessions with seats left, filters and pages",
+        description="Started sessions are not listed. date and day use the studio zone. Unknown and repeated query parameters are refused with E_VALIDATION.",
+        parameters=[
+            OpenApiParameter("class", str, description="Class slug."),
+            OpenApiParameter("date", str, description="A studio day, YYYY-MM-DD."),
+            OpenApiParameter("day", str, enum=list(DAYS), description="Weekday in the studio zone."),
+            OpenApiParameter("level", str, enum=[v for v, _ in LEVELS]),
+            OpenApiParameter("available_only", str, enum=["true", "false"], description="true hides sold-out sessions."),
+            OpenApiParameter("ordering", str, enum=["starts_at"], description="Only starts_at, which is also the default."),
+            OpenApiParameter("page", int, description="From 1."),
+            OpenApiParameter("page_size", int, description=f"1 to {MAX_SESSION_PAGE_SIZE}. Default {DEFAULT_SESSION_PAGE_SIZE}."),
+        ],
+        responses={200: SessionListSerializer, **problem(400, 429), **PROBLEM_RESPONSES},
+    )
+    def get(self, request):
+        query = parse_session_query(request.query_params)
+        sessions = filtered_sessions(query, clock.now())
+        count = sessions.count()
+        start = (query.page - 1) * query.page_size
+        items = list(sessions[start:start + query.page_size])
+        for item in items:
+            item.sold_out = item.seats_left == 0
+        last_page = max(1, -(-count // query.page_size))
+        return Response({
+            "count": count,
+            "next": session_page_link(request.query_params, query.page + 1) if query.page * query.page_size < count else None,
+            "previous": session_page_link(request.query_params, min(query.page - 1, last_page)) if query.page > 1 else None,
+            "results": SessionListItemSerializer(items, many=True).data,
+            "applied": query.applied(),
+        })

@@ -479,3 +479,58 @@ main {
     opacity: 0.15;
   }
 }
+
+/* Step 1, choose a time (F-SESS-02 to F-SESS-05). Colours from tokens only. */
+.time-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--s-3);
+  margin-block: var(--s-4);
+}
+
+.session-days {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.session-days > legend {
+  font-weight: 600;
+}
+
+.session-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: 0;
+  list-style: none;
+}
+
+.session {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  padding: var(--s-3);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+}
+
+.session label {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 14rem;
+}
+
+.session-local {
+  color: var(--c-text-muted);
+}
+
+.continue-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  margin-block: var(--s-4);
+}

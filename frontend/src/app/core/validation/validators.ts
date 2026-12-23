@@ -1,5 +1,5 @@
 import { SERVER_CODES, ServerErrorCode, badResponse } from '../api/api-error';
-import { ClassDetail, ClassList, ClassListItem, Health, NextSession, Problem, UpcomingSession } from '../api/generated';
+import { ClassDetail, ClassList, ClassListItem, Health, NextSession, Problem, SessionList, SessionListItem, UpcomingSession } from '../api/generated';
 
 // One hand-written validator per shape (D-14, NF-SEC-04). A value that does not fit is E_BAD_RESPONSE and is never used.
 // Text is returned exactly as it came: validation never escapes or strips (NF-SEC-02).
@@ -93,6 +93,41 @@ function upcomingSession(value: unknown): UpcomingSession {
   whole(o, 'seats_left');
   flag(o, 'sold_out');
   return o as unknown as UpcomingSession;
+}
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+export function validateSessionListItem(value: unknown): SessionListItem {
+  const o = obj(value);
+  upcomingSession(o);
+  const c = obj(o['class']);
+  matching(c, 'slug', SLUG);
+  text(c, 'title');
+  oneOf(c, 'level', LEVELS);
+  return o as unknown as SessionListItem;
+}
+
+function appliedSessionFilters(value: unknown): void {
+  const o = obj(value);
+  if ('class' in o) matching(o, 'class', SLUG);
+  if ('date' in o) matching(o, 'date', DATE_ONLY);
+  if ('day' in o) oneOf(o, 'day', DAYS);
+  if ('level' in o) oneOf(o, 'level', LEVELS);
+  if ('available_only' in o) flag(o, 'available_only');
+  text(o, 'ordering');
+  whole(o, 'page', 1);
+  whole(o, 'page_size', 1);
+}
+
+export function validateSessionList(value: unknown): SessionList {
+  const o = obj(value);
+  whole(o, 'count');
+  link(o, 'next');
+  link(o, 'previous');
+  if (!('next' in o) || !('previous' in o)) fail();
+  list(o, 'results').forEach(validateSessionListItem);
+  appliedSessionFilters(o['applied']);
+  return o as unknown as SessionList;
 }
 
 export function validateClassDetail(value: unknown): ClassDetail {

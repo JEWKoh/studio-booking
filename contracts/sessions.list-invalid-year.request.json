@@ -1,0 +1,8 @@
+{
+  "description": "A date outside the years 1000 to 9998 is refused",
+  "method": "GET",
+  "path": "/api/v1/sessions/",
+  "query": {
+    "date": "9999-12-31"
+  }
+}

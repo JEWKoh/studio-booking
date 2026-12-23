@@ -1,11 +1,11 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { Observable, catchError, defer, map, throwError } from 'rxjs';
-import { validateClassDetail, validateClassList, validateHealth, validateProblem } from '../validation/validators';
+import { validateClassDetail, validateClassList, validateHealth, validateProblem, validateSessionList } from '../validation/validators';
 import { ApiError, badResponse } from './api-error';
-import { BookingApi, ClassListParams } from './booking-api';
+import { BookingApi, ClassListParams, SessionListParams } from './booking-api';
 import { isSlug } from './class-query';
-import { ClassDetail, ClassList, Health } from './generated';
+import { ClassDetail, ClassList, Health, SessionList } from './generated';
 
 export const API_BASE = new InjectionToken<string>('API_BASE');
 
@@ -23,6 +23,10 @@ export class HttpBookingApi extends BookingApi {
     // A route parameter is checked against its pattern before it is used in a URL (NF-SEC-12).
     if (!isSlug(slug)) return defer(() => throwError(() => new ApiError('E_NOT_FOUND', 404, 'We could not find that.')));
     return this.get(`/classes/${slug}/`, validateClassDetail);
+  }
+
+  listSessions(params: SessionListParams = {}): Observable<SessionList> {
+    return this.get('/sessions/', validateSessionList, params);
   }
 
   health(): Observable<Health> {
