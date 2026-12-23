@@ -13,9 +13,9 @@ Builds scoped throttles with exact-limit tests, the 429 shape and the no-bypass 
 
 | Method | Path | Caller roles | Request schema | Response schema | Errors | F-IDs |
 |---|---|---|---|---|---|---|
-| all of the above | every /api/v1/ endpoint | any client | as in Parts 2 to 6 | errors.rate-limit.response (429, header Retry-After) | E_RATE_LIMIT, E_BUSY | F-RATE-01, F-RATE-02 |
+| all of the above | every /api/v1/ endpoint that has a scope in SPEC.md 5.2 (not health) | any client | as in Parts 2 to 6 | errors.rate-limit.response (429, header Retry-After) | E_RATE_LIMIT, E_BUSY | F-RATE-01, F-RATE-02 |
 
-Scope per endpoint is the table in SPEC.md 5.2; the numbers are in SPEC.md 5.4.
+Scope per endpoint is the table in SPEC.md 5.2; the numbers are in SPEC.md 5.4. The throttle is check 2 of SPEC.md 5.3: after route and method, before content type, size, JSON and fields. The 429 body and header follow `contracts/errors.rate-limit.response.json`; the 503 follows `contracts/errors.busy.response.json`. Unthrottled endpoints of Parts 2 to 6 get their scope here (D-34).
 
 ## 3. Errors
 

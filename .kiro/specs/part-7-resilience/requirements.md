@@ -2,11 +2,11 @@
 
 Format: FRAMEWORK.md section 2.1. One F-ID or NF-ID per requirement, one observable behaviour per line, every line testable, an error code named for every failure path. Contracts, error codes, numbers and rules are defined once in SPEC.md and are referred to here, not repeated. Scenarios are in `features/`, tests in the design.md T table, tasks in tasks.md. This file holds 15 requirements.
 
-Status: draft written in the planning task. The build session of this Part reviews and corrects it once against SPEC.md, FRAMEWORK.md and `contracts/` before writing code; SPEC.md wins any conflict.
+Status: reviewed once against SPEC.md, FRAMEWORK.md and `contracts/` in K-7.1.1; SPEC.md wins any conflict.
 
 ### F-RATE-01: Scoped throttles trip at the exact number and reset   (Part 7)
 
-- R1. WHEN requests of one scope exceed the number of SPEC.md 5.4 within the window THE system SHALL answer the next request with 429 and SHALL allow requests again after the window.
+- R1. WHEN requests of one scope exceed the number of SPEC.md 5.4 within the window THE system SHALL answer the next request with 429 and SHALL allow requests again after the window. The health endpoint has no scope (SPEC.md 5.2) and is never throttled.
 - R2. WHEN the client address is read THE system SHALL use REMOTE_ADDR only (NUM_PROXIES 0), so a changing X-Forwarded-For does not avoid a limit.
 
 Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.

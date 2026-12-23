@@ -7,6 +7,7 @@ import { BookingApi } from '../../core/api/booking-api';
 import { Booking, SessionListItem } from '../../core/api/generated';
 import { formatSession, priceText } from '../../core/format';
 import { LiveRegionService } from '../../core/live-region.service';
+import { RateWait } from '../../core/rate-wait';
 import { useNoIndex } from '../../core/no-index';
 import { count } from '../../core/plural';
 import { Status } from '../../ui/status';
@@ -45,7 +46,7 @@ const NOT_FOUND = 'We could not find a booking with those details. Check the ref
           <input id="manage-email" name="email" type="email" autocomplete="email" inputmode="email" spellcheck="false" autocapitalize="none" aria-describedby="manage-email-hint" [value]="email()" (input)="email.set($any($event.target).value)" />
         </div>
         <div class="continue-row">
-          <button type="submit" class="btn btn-primary" [disabled]="busy()">Find my booking</button>
+          <button type="submit" class="btn btn-primary" [disabled]="blocked()">Find my booking</button>
         </div>
       </form>
       @if (problem()) {
@@ -78,13 +79,13 @@ const NOT_FOUND = 'We could not find a booking with those details. Check the ref
           </dl>
           @if (b.status === 'confirmed') {
             <div class="confirmation-actions">
-              <button #changeButton type="button" [disabled]="busy()" [attr.aria-expanded]="changing()" (click)="openChange()">Change time</button>
-              <button #cancelButton type="button" [disabled]="busy()" (click)="openDialog()">Cancel booking</button>
+              <button #changeButton type="button" [disabled]="blocked()" [attr.aria-expanded]="changing()" (click)="openChange()">Change time</button>
+              <button #cancelButton type="button" [disabled]="blocked()" (click)="openDialog()">Cancel booking</button>
             </div>
           } @else {
             @if (canRestore()) {
               <div class="confirmation-actions">
-                <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="restore()">Restore booking</button>
+                <button type="button" class="btn btn-primary" [disabled]="blocked()" (click)="restore()">Restore booking</button>
               </div>
             } @else {
               <p id="manage-no-room">{{ noRoomReason() }} <a [routerLink]="['/book/time']" [queryParams]="{ class: b.session.class_slug }">Book again</a></p>
@@ -105,7 +106,7 @@ const NOT_FOUND = 'We could not find a booking with those details. Check the ref
                 }
               </fieldset>
               <div class="confirmation-actions">
-                <button type="submit" class="btn btn-primary" [disabled]="busy()">Confirm new time</button>
+                <button type="submit" class="btn btn-primary" [disabled]="blocked()">Confirm new time</button>
                 <button type="button" (click)="closeChange()">Close</button>
               </div>
             </form>
@@ -116,7 +117,7 @@ const NOT_FOUND = 'We could not find a booking with those details. Check the ref
         <section class="toast" aria-label="Booking cancelled">
           <p>Booking {{ t }} was cancelled.</p>
           <div class="confirmation-actions">
-            <button #undoButton type="button" class="btn btn-primary" [disabled]="busy()" (click)="restore()">Undo</button>
+            <button #undoButton type="button" class="btn btn-primary" [disabled]="blocked()" (click)="restore()">Undo</button>
             <button type="button" (click)="toast.set(null)">Dismiss</button>
           </div>
         </section>
@@ -132,7 +133,7 @@ const NOT_FOUND = 'We could not find a booking with those details. Check the ref
           </p>
           <div class="confirmation-actions">
             <button type="button" (click)="closeDialog()">Keep booking</button>
-            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="cancel()">Yes, cancel booking</button>
+            <button type="button" class="btn btn-primary" [disabled]="blocked()" (click)="cancel()">Yes, cancel booking</button>
           </div>
         </div>
       </div>
@@ -198,6 +199,9 @@ export class ManagePage {
   protected readonly email = signal('');
   protected readonly booking = signal<Booking | null>(null);
   protected readonly busy = signal(false);
+  /** The wait after E_RATE_LIMIT (F-RATE-04): every action that calls the server stays disabled until Retry-After has passed. */
+  protected readonly wait = new RateWait(() => this.problem.set(''));
+  protected readonly blocked = computed(() => this.busy() || this.wait.active());
   protected readonly problem = signal('');
   protected readonly note = signal('');
   protected readonly dialogOpen = signal(false);
@@ -380,6 +384,7 @@ export class ManagePage {
   }
 
   private run(call: Observable<Booking>, done: (b: Booking) => void, message: (e: ApiError) => string, failed?: () => void): void {
+    if (this.wait.active()) return; // no blind retry: the visitor acts again after the wait (F-RATE-04 R2)
     this.busy.set(true);
     call.subscribe({
       next: (b) => {
@@ -388,7 +393,8 @@ export class ManagePage {
       },
       error: (e: unknown) => {
         this.busy.set(false);
-        const text = message(e instanceof ApiError ? e : new ApiError('E_NETWORK'));
+        const error = e instanceof ApiError ? e : new ApiError('E_NETWORK');
+        const text = error.code === 'E_RATE_LIMIT' ? this.wait.start(error.retryAfter) : message(error);
         this.problem.set(text);
         if (text) this.live.announce(text);
         failed?.();

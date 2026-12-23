@@ -84,8 +84,8 @@ def test_T_SEC_019_headers_are_on_an_error_page_too(db):
 def test_T_SEC_020_clickjacking_is_blocked(db):
     response = https_client(raise_request_exception=False).get("/admin/login/")
     assert response["X-Frame-Options"] == "DENY"
-    assert "frame-ancestors 'none'" in response["Content-Security-Policy-Report-Only"]
-    assert "frame-ancestors 'none'" in https_client(raise_request_exception=False).get("/no-such-file.js")["Content-Security-Policy-Report-Only"]
+    assert "frame-ancestors 'none'" in response["Content-Security-Policy"]
+    assert "frame-ancestors 'none'" in https_client(raise_request_exception=False).get("/no-such-file.js")["Content-Security-Policy"]
 
 
 def test_T_SEC_021_hsts_is_on_for_https_runs():
@@ -134,15 +134,15 @@ def test_T_SEC_022_no_stack_trace_in_a_500(db, settings):
         assert leaked not in body
 
 
-def test_T_SEC_023_report_only_header_on_a_response(db):
+def test_T_SEC_023_the_policy_is_enforced_not_report_only(db):
     response = https_client(raise_request_exception=False).get("/api/v1/health/")
-    assert "Content-Security-Policy-Report-Only" in response
-    assert "Content-Security-Policy" not in response
+    assert "Content-Security-Policy" in response
+    assert "Content-Security-Policy-Report-Only" not in response
 
 
 def test_T_SEC_024_header_has_no_inline_allowance(db):
     for path in ["/api/v1/health/", "/admin/login/"]:
-        policy = https_client(raise_request_exception=False).get(path)["Content-Security-Policy-Report-Only"]
+        policy = https_client(raise_request_exception=False).get(path)["Content-Security-Policy"]
         script = [d for d in policy.split(";") if d.strip().startswith("script-src")]
         assert script, policy
         assert "unsafe-inline" not in script[0]

@@ -15,7 +15,7 @@ INDEX = (
     '<script src="theme-init.js"></script><link rel="stylesheet" href="styles-AAAA1111.css"></head>'
     '<body><app-root></app-root><script src="main-BBBB2222.js" type="module"></script></body></html>'
 )
-HEADER = "Content-Security-Policy-Report-Only"
+HEADER = "Content-Security-Policy"
 
 
 @pytest.fixture
@@ -113,9 +113,9 @@ def test_T_SEC_029_a_missing_build_is_a_404_that_names_no_path(tmp_path):
     assert str(tmp_path) not in response.content.decode()
 
 
-def test_T_SEC_030_the_policy_is_the_strict_one_in_the_report_only_header(client):
+def test_T_SEC_030_the_policy_is_the_strict_one_in_the_enforced_header(client):
     response = client.get("/")
-    assert "Content-Security-Policy" not in response  # enforced from batch 7.4 (SPEC.md 5.9)
+    assert "Content-Security-Policy-Report-Only" not in response  # enforced from batch 7.4 (SPEC.md 5.9)
     d = directives(response)
     assert d["script-src"] == ["'self'"]
     assert d["default-src"] == ["'self'"]

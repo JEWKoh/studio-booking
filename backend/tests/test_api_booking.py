@@ -181,10 +181,13 @@ def test_T_BOOK_006_a_session_in_the_past(seeded, api, now, make_session):
 
 
 def test_T_BOOK_007_references_are_unique(open_session, api, make_session):
+    from django.core.cache import cache
+
     from booking.models import Booking
 
     big = make_session(open_session.class_type, starts_at=open_session.starts_at + timedelta(days=60), capacity=1000)
     for _ in range(500):
+        cache.clear()  # 500 bookings are far over the booking_create scope; this test is about references, not the window (SPEC.md 5.4 is unchanged)
         assert book(api, payload(big, participants=1)).status_code == 201
     references = list(Booking.objects.filter(session=big).values_list("reference", flat=True))
     assert len(references) == 500 and len(set(references)) == 500

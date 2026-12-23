@@ -10,6 +10,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from django.core.cache import cache
 
 BOOKINGS = "/api/v1/bookings/"
 WHEEL = "wheel-throwing-basics"
@@ -121,6 +122,7 @@ def test_T_MAN_003_a_missing_email_header(api, booked):
 
 def test_T_MAN_004_a_malformed_reference_is_not_found(api, booked):
     for reference in ("kc-1", "KC-7QX4M2P", "KC-7QX4M2PDD", "KC-7QX4M2PI", "xyz", "%3Cb%3E"):
+        cache.clear()  # two reads per reference are more than the booking_lookup scope allows; SPEC.md 5.4 is unchanged
         response = read(api, reference)
         assert response.status_code == 404 and code(response) == "E_NOT_FOUND", reference
         assert response.content == read(api, "KC-AAAAAAAA").content

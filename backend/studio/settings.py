@@ -1,7 +1,7 @@
 """Settings for the studio project (SPEC.md section 9, DECISIONS.md D-08, D-21).
 
 Secrets come from the environment only and there is no default secret (NF-SEC-05). Security headers, the
-report-only CSP and the HTTPS settings are defined here (NF-SEC-06, NF-SEC-07, DECISIONS.md D-38).
+CSP (enforced from batch 7.4) and the HTTPS settings are defined here (NF-SEC-06, NF-SEC-07, DECISIONS.md D-38).
 """
 import os
 from pathlib import Path
@@ -82,8 +82,8 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
-SECURE_CSP = {}
-SECURE_CSP_REPORT_ONLY = REAL_BUILD_POLICY
+SECURE_CSP = REAL_BUILD_POLICY  # enforced from batch 7.4 (NF-SEC-08)
+SECURE_CSP_REPORT_ONLY = {}
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
@@ -128,6 +128,17 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DATETIME_FORMAT": "%Y-%m-%dT%H:%M:%SZ",
     "UNAUTHENTICATED_USER": None,
+    # SPEC.md 5.4. The client address is REMOTE_ADDR only (D-16). Literal numbers: no environment variable, switch or test helper
+    # changes them (F-RATE-03, checked by scripts/check-no-bypass.mjs).
+    "NUM_PROXIES": 0,
+    "DEFAULT_THROTTLE_RATES": {
+        "catalog_read": "60/min",
+        "quote": "30/min",
+        "discount_apply": "10/min",
+        "booking_create": "10/min",
+        "booking_lookup": "10/min",
+        "booking_change": "10/min",
+    },
 }
 SPECTACULAR_SETTINGS = {
     "TITLE": "Studio booking API",

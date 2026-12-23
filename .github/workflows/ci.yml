@@ -95,15 +95,18 @@ jobs:
         run: node scripts/check-no-raw-sql.mjs
       - name: No float in money code (check-no-float)
         run: node scripts/check-no-float.mjs
+      - name: No throttle bypass (check-no-bypass)
+        run: node scripts/check-no-bypass.mjs
       - name: Test names carry a T-ID (check-test-names)
         run: node scripts/check-test-names.mjs --backend backend --frontend frontend/src --scripts scripts
       - name: Colour contrast of the tokens (check-contrast)
         run: node scripts/check-contrast.mjs frontend/src/styles/tokens.css
-      - name: Frontend tests
+      - name: Frontend tests, run in a fixed and in a different time zone (NF-TIME-01, D-68)
         working-directory: frontend
         run: |
           npm ci --ignore-scripts
-          npm test
+          TZ=Asia/Singapore npm test
+          TZ=America/New_York npm test
       - name: Backend tests
         env:
           DJANGO_DEBUG: '0'

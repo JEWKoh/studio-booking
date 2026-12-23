@@ -4,12 +4,14 @@ Check order of SPEC.md 5.3: route and method first, then for a body the content 
 """
 import json
 import logging
+import math
 
 from django.db import OperationalError
 from django.http import Http404
 from django.views.defaults import page_not_found, server_error
-from rest_framework.exceptions import MethodNotAllowed, NotFound
+from rest_framework.exceptions import MethodNotAllowed, NotFound, Throttled
 from rest_framework.negotiation import DefaultContentNegotiation
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from .errors import ApiError, problem_response
@@ -35,12 +37,27 @@ class ApiView(APIView):
     parser_classes = []
     content_negotiation_class = AlwaysJson
     http_method_names = ["get", "head"]
+    # Scoped throttle of SPEC.md 5.4 (the rates are in settings). None means no scope, so the health endpoint is never throttled.
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = None
+    throttle_scopes = {}  # a scope per HTTP method, for a URL whose methods have different scopes
+
+    def check_throttles(self, request):
+        """Check 2 of SPEC.md 5.3: after route and method (a verb the view does not have answers 405 and is not counted), before the body."""
+        method = request.method.lower()
+        if method not in self.http_method_names or not hasattr(self, method):
+            return
+        self.throttle_scope = self.throttle_scopes.get(method, self.throttle_scope)
+        super().check_throttles(request)
 
     def handle_exception(self, exc):
         if isinstance(exc, ApiError):
             return exc.response()
         if isinstance(exc, ValidationFailure):
             return problem_response("E_VALIDATION", errors=exc.errors)
+        if isinstance(exc, Throttled):
+            wait = max(1, math.ceil(exc.wait or 1))
+            return problem_response("E_RATE_LIMIT", headers={"Retry-After": str(wait)}, extras={"retry_after": wait})
         if isinstance(exc, MethodNotAllowed):
             return problem_response("E_METHOD_NOT_ALLOWED", headers={"Allow": ", ".join(self.allowed_methods)})
         if isinstance(exc, (NotFound, Http404)):

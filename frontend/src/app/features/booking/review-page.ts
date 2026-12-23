@@ -8,6 +8,7 @@ import { CurrencyService } from '../../core/currency.service';
 import { formatSession, priceText } from '../../core/format';
 import { LiveRegionService } from '../../core/live-region.service';
 import { count } from '../../core/plural';
+import { RateWait } from '../../core/rate-wait';
 import { Status } from '../../ui/status';
 import { Stepper } from '../../ui/stepper';
 import { BookingStore } from './booking-store';
@@ -21,9 +22,21 @@ interface Problem {
   alternatives: readonly AlternativeSession[];
   /** A link to the step that can fix it. */
   fix: 'time' | 'details' | null;
+  /** The request may not have reached the server: Retry sends it again with the same idempotency key (F-REC-02). */
+  retry?: boolean;
 }
 
 const CODE_GONE = 'This code can not be used.';
+
+/** F-REC-02 and the safe messages of the Part 7 design: answers after which the same booking request can be sent again. */
+const SAME_KEY = 'Retry sends the same booking request, so nothing is booked twice.';
+const RETRY_TEXT: Partial<Record<ApiError['code'], string>> = {
+  E_NETWORK: 'The request did not reach the server. Nothing was booked yet.',
+  E_OFFLINE: 'You are offline. Nothing was booked yet.',
+  E_TIMEOUT: 'The server took too long. Nothing was booked yet.',
+  E_INTERNAL: '',
+  E_BUSY: '',
+};
 
 /**
  * Step 3 (F-BOOK-09): what the visitor chose and typed, as text, with an edit link per section, and a fresh server quote. Confirm sends the
@@ -92,6 +105,9 @@ const CODE_GONE = 'This code can not be used.';
                 }
               </ul>
             }
+            @if (p.retry) {
+              <p><button type="button" [disabled]="busy() || wait.active()" (click)="confirm()">Retry</button></p>
+            }
             @if (p.fix === 'time') {
               <p><a [routerLink]="'/book/time'" [queryParams]="query()">Choose another time</a></p>
             } @else if (p.fix === 'details') {
@@ -100,7 +116,7 @@ const CODE_GONE = 'This code can not be used.';
           </div>
         }
         <div class="continue-row">
-          <button type="button" class="btn btn-primary" [attr.aria-busy]="busy() ? 'true' : null" [disabled]="quote() === null" (click)="confirm()">{{ changed() ? 'Confirm booking at the new price' : 'Confirm booking' }}</button>
+          <button type="button" class="btn btn-primary" [attr.aria-busy]="busy() ? 'true' : null" [disabled]="busy() || quote() === null || wait.active()" (click)="confirm()">{{ changed() ? 'Confirm booking at the new price' : 'Confirm booking' }}</button>
           @if (busy()) {
             <span>Booking your place</span>
           }
@@ -128,6 +144,8 @@ export class ReviewPage {
   /** True once the server has said the price changed: the button then names the new price. */
   protected readonly changed = signal(false);
   protected readonly busy = signal(false);
+  /** The wait after E_RATE_LIMIT (F-RATE-04): Confirm stays disabled until the time of Retry-After has passed. */
+  protected readonly wait = new RateWait(() => this.problem.set(null));
 
   protected readonly query = computed(() => selectionQuery(this.store));
   protected readonly classTitle = computed(() => this.found()?.class.title ?? '');
@@ -201,7 +219,7 @@ export class ReviewPage {
   protected confirm(): void {
     const quote = this.quote();
     const session = this.store.session();
-    if (this.busy() || quote === null || session === null) return;
+    if (this.busy() || this.wait.active() || quote === null || session === null) return;
     const request: BookingCreateRequest = { session, participants: this.store.participants(), name: this.store.name(), email: this.store.email(), shown_total: quote.total };
     if (quote.discount_code) request.discount_code = quote.discount_code;
     if (quote.display) request.display_currency = quote.display.currency;
@@ -234,6 +252,9 @@ export class ReviewPage {
       case 'E_SESSION_FULL':
         this.tell({ ...none, alternatives: error.alternatives, message: error.alternatives.length > 0 ? error.message : 'That time is full and no other time has room.', fix: 'time' });
         break;
+      case 'E_RATE_LIMIT':
+        this.tell({ ...none, message: this.wait.start(error.retryAfter) });
+        break;
       case 'E_SESSION_CLOSED':
         this.tell({ ...none, fix: 'time' });
         break;
@@ -246,6 +267,13 @@ export class ReviewPage {
         break;
       case 'E_VALIDATION':
         this.tell({ ...none, fix: 'details' });
+        break;
+      case 'E_NETWORK':
+      case 'E_OFFLINE':
+      case 'E_TIMEOUT':
+      case 'E_INTERNAL':
+      case 'E_BUSY':
+        this.tell({ ...none, message: `${RETRY_TEXT[error.code] || error.message} ${SAME_KEY}`, retry: true });
         break;
       default:
         this.tell(none);

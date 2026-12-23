@@ -96,6 +96,16 @@
                         },
                         "description": ""
                     },
+                    "429": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
                     "503": {
                         "content": {
                             "application/problem+json": {
@@ -188,6 +198,16 @@
                         "description": ""
                     },
                     "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "429": {
                         "content": {
                             "application/problem+json": {
                                 "schema": {
@@ -325,6 +345,16 @@
                         "description": ""
                     },
                     "428": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "429": {
                         "content": {
                             "application/problem+json": {
                                 "schema": {
