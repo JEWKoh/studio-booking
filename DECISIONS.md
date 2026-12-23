@@ -297,3 +297,19 @@ Bundle size measured here: Bootstrap 5.3.9 `bootstrap.min.css` is 232360 bytes, 
 - Choice: (b). `push:` is removed from `on:`, with the step "Pull request description for a push event (check-pr-body)" and the `pull-requests: read` permission and comment that only it used (K-1.5.4). `pull_request:` stays without `types:`, so the default types apply (opened, synchronize, reopened); editing the description alone does not rerun the check, the next push does. Wording in requirements R2, SPEC.md and docs/BUILD-PROMPT.md names the pull_request event (K-1.5.5). T-CI-008 is unchanged, it tests the script.
 - Why, by FRAMEWORK.md section 6: smaller change and no duplicate runs. Lost: nothing for the description, the pull_request event carries it. A push to a branch without a pull request is no longer checked until the pull request is opened. `e2e.yml` and `pages.yml` are unchanged.
 
+
+### D-42 Part 2 body-rule tests run on shared validators; unknown query parameters are refused
+- Cause: the review of Part 2 (K-2.1.1) found that T-SEC-002, T-SEC-003 and T-SEC-005 describe a posted body, participants and a booking reference, but Part 2 has only two read endpoints (classes list and class by slug) and the health endpoint. SPEC.md 5.5 says unknown fields are refused but names no rule for unknown query parameters (docs/SECURITY.md says "not specified").
+- Options: (a) move the three tests to Parts 4 and 5; (b) test the rules on the shared validator functions in Part 2 and again at the endpoints later; (c) invent a throw-away endpoint.
+- Choice: (b). T-SEC-003 and T-SEC-005 are unit tests of the shared validators; T-SEC-002 tests an unknown query parameter on the classes list (E_VALIDATION naming the parameter) and an unknown field on the body validator. Requirement F-CAT-01 R3 and the NF-SEC-01 out-of-scope line say so.
+- Why, by FRAMEWORK.md section 6: security (unknown input is refused, not ignored) over smaller change; (c) is rejected as scope creep. Lost: the endpoint-level tests of these rules arrive later (Parts 4 and 5). The wording of the three scenarios in features/security.feature is adjusted in K-2.2.1, which already reviews the scenarios.
+
+### D-43 check-review-note.mjs already exists; K-2.1.2 tests the gaps found in review
+- Cause: scripts/check-review-note.mjs and its tests (T-PRC-001, T-PRC-002) came with K-0.3.1 and pass, so a failing test commit for a missing script is not possible. Review found that a label is matched with a prefix test, so "Criticality: ..." and "Nitpick: ..." pass as labels.
+- Options: (a) skip K-2.1.2; (b) rewrite the script to get a red test; (c) add failing tests for the real gaps, then fix the script.
+- Choice: (c). K-2.1.2 adds tests that require a label to be a whole word and that run the command line (exit code), and they fail first; K-2.1.3 fixes the script. No existing test is changed.
+- Why, by FRAMEWORK.md section 6: correctness (a gate must not accept a made-up label) over smaller change. Lost: nothing.
+
+### D-44 Part 2 sends the strict policy as report-only
+- Cause: requirement NF-SEC-09 R2 of Part 2 said index.html is sent "with the strict policy", while SPEC.md 5.9 says the Content-Security-Policy header is enforced from batch 7.4 and report-only before (D-24; batch 1.2 already sends the report-only header).
+- Choice: SPEC.md wins. NF-SEC-09 R2 now names the header "that SPEC.md 5.9 gives for this stage (report-only until batch 7.4)". Priority: correctness over a literal reading; no security setting is weakened because the stage is the one SPEC.md already fixed.

@@ -2,13 +2,13 @@
 
 Format: FRAMEWORK.md section 2.1. One F-ID or NF-ID per requirement, one observable behaviour per line, every line testable, an error code named for every failure path. Contracts, error codes, numbers and rules are defined once in SPEC.md and are referred to here, not repeated. Scenarios are in `features/`, tests in the design.md T table, tasks in tasks.md. This file holds 42 requirements.
 
-Status: draft written in the planning task. The build session of this Part reviews and corrects it once against SPEC.md, FRAMEWORK.md and `contracts/` before writing code; SPEC.md wins any conflict.
+Status: reviewed and corrected once in batch 2.1 (K-2.1.1) against SPEC.md, FRAMEWORK.md and `contracts/`; SPEC.md wins any conflict. Corrections are recorded in D-42, D-43 and D-44 of DECISIONS.md.
 
 ### F-CAT-01: Class list API with search, filters, ordering, pagination   (Part 2)
 
 - R1. WHEN a client sends GET /api/v1/classes/ with q, level, max_price, min_duration, max_duration, day, ordering, page and page_size THE system SHALL return a paginated list in the envelope of SPEC.md 5.8 with only matching classes and the normalised filters in "applied".
 - R2. WHEN q is given THE system SHALL match title, summary, tags and description through the ORM with parameters only, and "%" and "_" SHALL match literally.
-- R3. IF a parameter breaks a rule of SPEC.md 5.5 THEN THE system SHALL answer 400 E_VALIDATION naming the parameter.
+- R3. IF a parameter breaks a rule of SPEC.md 5.5 or is not one of the parameters of SPEC.md 5.2 THEN THE system SHALL answer 400 E_VALIDATION naming the parameter.
 - R4. IF q is longer than the cap THEN THE system SHALL cut it, answer 200 and set applied.q_truncated to true.
 - R5. WHEN ordering is title, price or next_session, with an optional minus THE system SHALL sort accordingly, and any other ordering SHALL give E_VALIDATION.
 
@@ -175,7 +175,7 @@ Out of scope: anything not listed in the lines above; related behaviour has its 
 - R1. WHEN a request arrives THE system SHALL validate every field by the rules of SPEC.md 5.5: type, length caps, range, NFC, trimming, control characters, bidirectional and zero-width characters, size, content type and unknown fields.
 - R2. IF a field fails THEN THE system SHALL answer 400 E_VALIDATION with the field name and a rule code and SHALL NOT echo the raw input.
 
-Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.
+Out of scope: endpoints that accept a body (quotes in Part 4, bookings in Part 5) get their endpoint tests in those Parts. In Part 2 the body rules are tested on the shared validators and the query rules on the classes list (D-42).
 
 ### NF-SEC-02: Store text as typed, escape on output, no stripping   (Part 2)
 
@@ -194,7 +194,7 @@ Out of scope: anything not listed in the lines above; related behaviour has its 
 ### NF-SEC-09: Django serves the Angular build with the strict policy and nonce   (Part 2)
 
 - R1. WHEN the real build is served THE system SHALL serve the built Angular app from Django on one origin, with WhiteNoise for hashed files and a view for index.html that puts a per-response nonce in the policy and in the root element.
-- R2. WHEN index.html is served THE system SHALL send the strict policy of docs/SECURITY.md (script-src self, no unsafe-inline, no unsafe-eval).
+- R2. WHEN index.html is served THE system SHALL send the strict policy of docs/SECURITY.md (script-src self, no unsafe-inline, no unsafe-eval) in the header that SPEC.md 5.9 gives for this stage (report-only until batch 7.4).
 
 Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.
 

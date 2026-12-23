@@ -8,6 +8,7 @@ What each batch covers is in SPEC.md section 4 and section 11; IDs below match t
 
 Covers: NF-PRC-01 (first batch; later N.1 batches repeat it as a task)
 Depends on: Part 1 pull request merged
+Note (D-43): scripts/check-review-note.mjs and its tests exist since K-0.3.1, so K-2.1.2 adds failing tests only for the gaps found in review (a label must be a whole word) and K-2.1.3 closes them.
 
 | Task | Commit type | Description | F-IDs | T-IDs |
 |---|---|---|---|---|
@@ -18,7 +19,7 @@ Depends on: Part 1 pull request merged
 
 Checklist:
 
-- [ ] K-2.1.1 docs(docs): Review and correct Part 2's requirements.md, design.md and tasks.md once against SPEC.md, FRAMEWORK.md and contracts/ (agent rule 1) (no test)
+- [x] K-2.1.1 docs(docs): Review and correct Part 2's requirements.md, design.md and tasks.md once against SPEC.md, FRAMEWORK.md and contracts/ (agent rule 1) (no test)
 - [ ] K-2.1.2 test(platform): Failing tests for the review-note check (scripts/check-review-note.mjs): a label and a file and line on every finding
 - [ ] K-2.1.3 feat(platform): Implement scripts/check-review-note.mjs, then run the senior review of Part 1 with /code-review-and-quality (or the same labels Critical, Required, Optional, Nit if the command is missing) and check the note with the script
 - [ ] K-2.1.4 fix(repo): Fix the Critical and Required findings in one round (one side per commit, each with its tests); record Optional and Nit in PROGRESS.md (no new requirement)

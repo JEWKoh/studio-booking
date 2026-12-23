@@ -14,7 +14,7 @@ Builds the read API for classes, the problem error body and health endpoint, the
 | Method | Path | Caller roles | Request schema | Response schema | Errors | F-IDs |
 |---|---|---|---|---|---|---|
 | GET | /api/v1/health/ | any client | none | health.ok.response | E_BUSY | F-API-01 |
-| GET | /api/v1/classes/ | visitor (anonymous) | query rules of SPEC.md 5.5; classes.list.request | classes.list.response (envelope of SPEC.md 5.8) | E_VALIDATION | F-CAT-01, NF-SEC-01, NF-SEC-15 |
+| GET | /api/v1/classes/ | visitor (anonymous) | query rules of SPEC.md 5.5, unknown parameters refused; classes.list.request | classes.list.response (envelope of SPEC.md 5.8) | E_VALIDATION | F-CAT-01, NF-SEC-01, NF-SEC-15 |
 | GET | /api/v1/classes/{slug}/ | visitor (anonymous) | slug rule of SPEC.md 5.5; classes.detail.request | classes.detail.response | E_NOT_FOUND | F-CAT-02 |
 | GET | / | visitor (browser) | none | index.html with CSP nonce (real build) | none | NF-SEC-09 |
 
@@ -31,7 +31,7 @@ Method and path rules for every endpoint are in SPEC.md 5.2. Wrong verbs answer 
 | E_PAYLOAD_TOO_LARGE | 413 | body over the cap | The request is too large. |
 | E_UNSUPPORTED_MEDIA_TYPE | 415 | content type is not application/json | Only JSON is accepted. |
 | E_INTERNAL | 500 | unexpected error | Something went wrong on our side. Nothing was booked. |
-| E_BUSY | 503 | database lock timeout | The studio system is busy. Please try again. |
+| E_BUSY | 503 | database lock timeout, or database not reachable on the health endpoint | The studio system is busy. Please try again. |
 | E_BAD_RESPONSE | client only | response failed the client validator (client only) | The server answer could not be used. |
 
 E_BAD_RESPONSE is a client-only code (SPEC.md 5.3).
@@ -184,10 +184,10 @@ Each T-ID covers exactly one F-ID or NF-ID. A test name carries its T-ID (FRAMEW
 | T-API-021 | NF-API-04 | API | Client types are up to date |
 | T-API-022 | NF-API-04 | API | A drifted example is caught |
 | T-SEC-001 | NF-SEC-01 | API | Control characters are refused |
-| T-SEC-002 | NF-SEC-01 | API | Unknown fields are refused |
-| T-SEC-003 | NF-SEC-01 | API | Participants must be an integer |
+| T-SEC-002 | NF-SEC-01 | API | Unknown fields are refused (an unknown query parameter on the classes list, and an unknown body field on the shared body validator) |
+| T-SEC-003 | NF-SEC-01 | unit | Participants must be an integer (shared validator; no Part 2 endpoint takes participants) |
 | T-SEC-004 | NF-SEC-01 | API | Text is normalised and trimmed |
-| T-SEC-005 | NF-SEC-01 | API | The reference format is exact |
+| T-SEC-005 | NF-SEC-01 | unit | The reference format is exact (shared validator; the lookup endpoint arrives in Part 6) |
 | T-SEC-006 | NF-SEC-02 | API | Text with markup is stored as typed |
 | T-SEC-007 | NF-SEC-02 | API | JSON output is JSON |
 | T-SEC-008 | NF-SEC-02 | API | Components render text |
