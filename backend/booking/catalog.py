@@ -215,6 +215,9 @@ def page_link(request_query, applied_q, number):
 SESSION_PARAMETERS = ("class", "date", "day", "level", "available_only", "ordering", "page", "page_size")
 DEFAULT_SESSION_PAGE_SIZE = 20
 MAX_SESSION_PAGE_SIZE = 100
+# The day window adds one day, so year 9999 would overflow; years below 1000 are refused so the demo (JavaScript Date) agrees.
+MIN_SESSION_YEAR = 1000
+MAX_SESSION_YEAR = 9998
 SESSION_ORDERING = "starts_at"
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$", re.ASCII)
 
@@ -272,7 +275,10 @@ def parse_session_query(query):
         try:
             if not DATE.fullmatch(v):
                 raise ValueError
-            return date.fromisoformat(v)
+            day = date.fromisoformat(v)
+            if not MIN_SESSION_YEAR <= day.year <= MAX_SESSION_YEAR:
+                raise ValueError
+            return day
         except ValueError:
             refuse("invalid_date", "Use the form YYYY-MM-DD.")
 
