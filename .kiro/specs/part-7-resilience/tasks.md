@@ -59,9 +59,9 @@ Depends on: 7.2
 
 Checklist:
 
-- [ ] K-7.3.1 test(backend): Review features/ scenarios and write failing tests: Parallel bookings never exceed capacity (real server); Parallel bookings never exceed a code's last use (real server)
-- [ ] K-7.3.2 feat(backend): Implement until the tests pass: Parallel bookings never exceed capacity (real server); Parallel bookings never exceed a code's last use (real server)
-- [ ] K-7.3.3 refactor(backend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-7.3.1 test(backend): Review features/ scenarios and write failing tests: Parallel bookings never exceed capacity (real server); Parallel bookings never exceed a code's last use (real server)
+- [x] K-7.3.2 feat(backend): Implement until the tests pass: Parallel bookings never exceed capacity (real server); Parallel bookings never exceed a code's last use (real server)
+- [x] K-7.3.3 refactor(backend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
 
 ## Batch 7.4: Recovery, interceptor, CSP enforced      Part 7. Services touched: frontend, backend (CSP switch), e2e helpers (one per commit)
 
