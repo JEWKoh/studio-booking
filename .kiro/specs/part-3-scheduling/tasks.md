@@ -59,9 +59,9 @@ Depends on: 3.2
 
 Checklist:
 
-- [ ] K-3.3.1 test(frontend): Review features/ scenarios and write failing tests: Step 1 route, class choice, sessions grouped by day; Session filters by level and day; Sold-out sessions stay visible with reason and next available; Participants control 1 to 4; Studio time with zone named plus visitor time; Dates and money through Intl
-- [ ] K-3.3.2 feat(frontend): Implement until the tests pass: Step 1 route, class choice, sessions grouped by day; Session filters by level and day; Sold-out sessions stay visible with reason and next available; Participants control 1 to 4; Studio time with zone named plus visitor time; Dates and money through Intl
-- [ ] K-3.3.3 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-3.3.1 test(frontend): Review features/ scenarios and write failing tests: Step 1 route, class choice, sessions grouped by day; Session filters by level and day; Sold-out sessions stay visible with reason and next available; Participants control 1 to 4; Studio time with zone named plus visitor time; Dates and money through Intl
+- [x] K-3.3.2 feat(frontend): Implement until the tests pass: Step 1 route, class choice, sessions grouped by day; Session filters by level and day; Sold-out sessions stay visible with reason and next available; Participants control 1 to 4; Studio time with zone named plus visitor time; Dates and money through Intl
+- [x] K-3.3.3 refactor(frontend): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
 
 ## Batch 3.4: Part 3 coverage report      Part 3. Services touched: platform
 
