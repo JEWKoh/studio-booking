@@ -183,7 +183,25 @@ The proof tests (`proof.e2e.ts`) count the calls of their `reserve()` lines (axe
 | proof.e2e.ts | catalog_read 593, booking_create 20, booking_lookup 11, booking_change 6 | 9.88 |
 | Total of the e2e job | | 34.70 |
 
-The estimate of D-76 counted `catalog_read` alone. Caution: `price-code` fills the code field but, as far as the code shows, does not open the panel or press Apply; its `discount_apply` cost in the table is the measured behaviour reported by the owner, not something this repository checked.
+The estimate of D-76 counted `catalog_read` alone. Since K-8.9.1 the `price-code` reach action opens the page once, clicks "Have a code?" and then, for each entry, fills `#price-code` and presses Apply, so the 16 `discount_apply` calls of the table are made by the action itself (one `reserve('discount_apply')` per press). The table did not change.
+
+### 10.2 Where each sink is when the page opens (K-8.9.1, D-80)
+
+Read from the templates named in `text-sinks.json`. "after" means an `@if`, `@case`, `@default` or a closed panel hides the place first; the `reveal` record of the sink in `text-sinks.json` names what shows it, and `scripts/e2e-sinks.test.mjs` fails while a hidden place has no record. Only `price-code` needed a new open step (a click); the others are shown by the page's own load or by an action the reach action makes anyway.
+
+| Sink | Selector | When it is there |
+|---|---|---|
+| details-name, details-email | `#details-name`, `#details-email` | always there |
+| price-code | `#price-code` | after a click on "Have a code?" (inside `@if (open())`); the error text after Apply |
+| class-search, class-max-price, class-max-duration | `#class-search`, `#class-max-price`, `#class-max-duration` | always there |
+| manage-reference, manage-email | `#manage-reference`, `#manage-email` | always there |
+| review-name, review-email | `main .review-value` | after the page's load (`@default` of its `@switch`) |
+| confirmation-name, confirmation-email | `main .review-value` | after the booking is confirmed (`@if (store.booking())`) |
+| manage-name, manage-email-shown | `main .review-value` | after Find my booking (`@if (booking())`) |
+| search-chip, search-chip-label | `.chips .chip span`, `.chips .chip button` | after the search is committed (`@if (chips().length > 0)`) |
+| search-empty | `main .state-box p` | after a search with no result (`@default` of the results `@switch`) |
+| ics-content | `main` (download) | after the booking is confirmed and Add to calendar is pressed |
+| admin-booking-list | `#result_list` | after the staff login and the list page (Django admin, not a template) |
 
 ## 11. Third parties and browser storage (NF-SEC-19, NF-SEC-04, NF-PRIV-01)
 
