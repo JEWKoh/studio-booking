@@ -20,8 +20,8 @@ Note (D-43): scripts/check-review-note.mjs and its tests exist since K-0.3.1, so
 Checklist:
 
 - [x] K-2.1.1 docs(docs): Review and correct Part 2's requirements.md, design.md and tasks.md once against SPEC.md, FRAMEWORK.md and contracts/ (agent rule 1) (no test)
-- [ ] K-2.1.2 test(platform): Failing tests for the review-note check (scripts/check-review-note.mjs): a label and a file and line on every finding
-- [ ] K-2.1.3 feat(platform): Implement scripts/check-review-note.mjs, then run the senior review of Part 1 with /code-review-and-quality (or the same labels Critical, Required, Optional, Nit if the command is missing) and check the note with the script
+- [x] K-2.1.2 test(platform): Failing tests for the review-note check (scripts/check-review-note.mjs): a label and a file and line on every finding
+- [x] K-2.1.3 feat(platform): Implement scripts/check-review-note.mjs, then run the senior review of Part 1 with /code-review-and-quality (or the same labels Critical, Required, Optional, Nit if the command is missing) and check the note with the script
 - [ ] K-2.1.4 fix(repo): Fix the Critical and Required findings in one round (one side per commit, each with its tests); record Optional and Nit in PROGRESS.md (no new requirement)
 
 ## Batch 2.2: Read API, error body, BookingApi, validators      Part 2. Services touched: backend, contracts, frontend (one per commit)
