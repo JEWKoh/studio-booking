@@ -19,6 +19,7 @@ PROBLEMS = {
     "E_PAYLOAD_TOO_LARGE": (413, "payload-too-large", "Payload too large", "The request is too large."),
     "E_UNSUPPORTED_MEDIA_TYPE": (415, "unsupported-media-type", "Unsupported media type", "Only JSON is accepted."),
     "E_PRECONDITION_REQUIRED": (428, "precondition-required", "Version required", "The booking version is required."),
+    "E_RATE_LIMIT": (429, "rate-limit", "Too many requests", "Too many requests. Please wait and try again."),
     "E_INTERNAL": (500, "internal", "Internal error", "Something went wrong on our side. Nothing was booked."),
     "E_BUSY": (503, "busy", "Busy", "The studio system is busy. Please try again."),
 }

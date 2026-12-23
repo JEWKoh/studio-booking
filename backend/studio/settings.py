@@ -128,6 +128,17 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DATETIME_FORMAT": "%Y-%m-%dT%H:%M:%SZ",
     "UNAUTHENTICATED_USER": None,
+    # SPEC.md 5.4. The client address is REMOTE_ADDR only (D-16). Literal numbers: no environment variable, switch or test helper
+    # changes them (F-RATE-03, checked by scripts/check-no-bypass.mjs).
+    "NUM_PROXIES": 0,
+    "DEFAULT_THROTTLE_RATES": {
+        "catalog_read": "60/min",
+        "quote": "30/min",
+        "discount_apply": "10/min",
+        "booking_create": "10/min",
+        "booking_lookup": "10/min",
+        "booking_change": "10/min",
+    },
 }
 SPECTACULAR_SETTINGS = {
     "TITLE": "Studio booking API",

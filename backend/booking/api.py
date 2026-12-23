@@ -31,7 +31,7 @@ def problem(*statuses):
     return {(status, PROBLEM_MEDIA_TYPE): ProblemSerializer for status in statuses}
 
 
-# 429 is part of the contract of every catalog_read endpoint (SPEC.md 5.4); the throttle itself is built in Part 7.
+# 429 is part of the contract of every endpoint that has a throttle scope (SPEC.md 5.4, built in batch 7.2).
 PROBLEM_RESPONSES = problem(405, 500)
 
 
@@ -54,6 +54,7 @@ class HealthView(ApiView):
 
 
 class ClassListView(ApiView):
+    throttle_scope = "catalog_read"
     @extend_schema(
         operation_id="classes_list",
         summary="List classes with search, filters, ordering and pages",
@@ -89,6 +90,7 @@ class ClassListView(ApiView):
 
 
 class ClassDetailView(ApiView):
+    throttle_scope = "catalog_read"
     @extend_schema(
         operation_id="classes_retrieve",
         summary="One class with its upcoming sessions and seats left",
@@ -107,6 +109,7 @@ class ClassDetailView(ApiView):
 
 
 class SessionListView(ApiView):
+    throttle_scope = "catalog_read"
     @extend_schema(
         operation_id="sessions_list",
         summary="List upcoming sessions with seats left, filters and pages",
@@ -142,6 +145,7 @@ class SessionListView(ApiView):
 
 
 class ExchangeRateListView(ApiView):
+    throttle_scope = "catalog_read"
     @extend_schema(
         operation_id="exchange_rates_list",
         summary="Sample exchange rates with their dates",
@@ -153,6 +157,7 @@ class ExchangeRateListView(ApiView):
 
 
 class QuoteView(ApiView):
+    throttle_scope = "quote"
     http_method_names = ["post"]
 
     @extend_schema(
@@ -172,6 +177,7 @@ class QuoteView(ApiView):
 
 
 class ApplyDiscountView(ApiView):
+    throttle_scope = "discount_apply"
     http_method_names = ["post"]
 
     @extend_schema(
@@ -195,6 +201,7 @@ class BookingView(ApiView):
 
 
 class BookingCreateView(BookingView):
+    throttle_scope = "booking_create"
     http_method_names = ["post"]
 
     @extend_schema(
@@ -211,7 +218,7 @@ class BookingCreateView(BookingView):
         responses={
             201: OpenApiResponse(BookingSerializer, description="Created. Headers Location, ETag and Cache-Control: no-store."),
             200: OpenApiResponse(BookingSerializer, description="The same key and body again: the original booking, header Idempotency-Replayed: true."),
-            **problem(400, 404, 413, 415, 503),
+            **problem(400, 404, 413, 415, 429, 503),
             (409, PROBLEM_MEDIA_TYPE): BookingConflictProblemSerializer,
             **PROBLEM_RESPONSES,
         },
@@ -245,6 +252,7 @@ EMAIL_PARAMETER = OpenApiParameter(EMAIL_HEADER, str, OpenApiParameter.HEADER, r
 
 class BookingDetailView(BookingView):
     http_method_names = ["get", "patch"]
+    throttle_scopes = {"get": "booking_lookup", "patch": "booking_change"}
 
     @extend_schema(
         operation_id="bookings_retrieve",
@@ -254,7 +262,7 @@ class BookingDetailView(BookingView):
             "so references can not be guessed. No data is changed. The answer carries ETag (the quoted version) and Cache-Control: no-store."
         ),
         parameters=[EMAIL_PARAMETER],
-        responses={200: OpenApiResponse(BookingSerializer, description="The booking. Headers ETag and Cache-Control: no-store."), **problem(400, 404), **PROBLEM_RESPONSES},
+        responses={200: OpenApiResponse(BookingSerializer, description="The booking. Headers ETag and Cache-Control: no-store."), **problem(400, 404, 429), **PROBLEM_RESPONSES},
     )
     def get(self, request, reference):
         email = clean_proof_email(request.META.get("HTTP_X_BOOKING_EMAIL"))  # 3
@@ -276,7 +284,7 @@ class BookingDetailView(BookingView):
         request={"application/json": BookingChangeRequestSerializer},
         responses={
             200: OpenApiResponse(BookingSerializer, description="The changed booking with its new ETag. Header Cache-Control: no-store."),
-            **problem(400, 404, 412, 413, 415, 428),
+            **problem(400, 404, 412, 413, 415, 428, 429),
             (409, PROBLEM_MEDIA_TYPE): BookingConflictProblemSerializer,
             **PROBLEM_RESPONSES,
         },
