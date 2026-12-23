@@ -1,4 +1,5 @@
 """F-DATA-01 and F-DATA-02: constraints, protection, UTC storage, migrations (features/data.feature)."""
+import os
 import shutil
 import subprocess
 import sys
@@ -102,3 +103,19 @@ def test_T_DATA_008_model_change_without_migration_is_caught(tmp_path):
         timeout=120,
     )
     assert result.returncode != 0
+
+
+def test_T_DATA_006_migrate_works_on_a_fresh_checkout_without_the_local_folder(tmp_path):
+    work = tmp_path / "backend"
+    shutil.copytree(BACKEND, work, ignore=shutil.ignore_patterns(".local", ".pytest_cache", "__pycache__", "tests"))
+    assert not (work / ".local").exists()
+    result = subprocess.run(
+        [sys.executable, "manage.py", "migrate", "--noinput"],
+        cwd=work,
+        env=dict(os.environ),
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stderr[-500:]
+    assert (work / ".local" / "db.sqlite3").is_file()

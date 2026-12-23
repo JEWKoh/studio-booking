@@ -95,10 +95,14 @@ SECURE_HSTS_PRELOAD = not LOCAL_HTTP
 ROOT_URLCONF = "studio.urls"
 WSGI_APPLICATION = "studio.wsgi.application"
 
+# SQLite creates the file but not its folder, so a fresh checkout would fail at the first migrate.
+DATABASE_DIR = BASE_DIR / ".local"
+DATABASE_DIR.mkdir(exist_ok=True)
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / ".local" / "db.sqlite3",
+        "NAME": DATABASE_DIR / "db.sqlite3",
         "OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 20},
     }
 }
