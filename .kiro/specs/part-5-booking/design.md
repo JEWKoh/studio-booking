@@ -8,12 +8,15 @@ Builds booking creation with a capacity check, idempotency, the write-once price
 
 - Owns: Booking creation service, snapshot fields, console mailer, BookingStore, draft storage, steps 2 to 4, .ics builder.
 - Never does: take a payment, send a real e-mail, change or cancel a booking (Part 6), throttle (Part 7).
+- Handed over from Part 4 (PROGRESS.md, D-54): the create-path versions of T-PRICE-032 (race between review and submit), T-PRICE-046 and T-PRICE-047 (converted amount only as shown), the discount use count and the order 9 and 10 of SPEC.md 5.3 for bookings. They are tested in batch 5.2 together with the T-BOOK rows.
+- T-PRICE-050 ("the manage view shows the snapshot"): `GET /api/v1/bookings/{reference}/` is built in Part 6 (batch 6.2). In Part 5 the test reads the snapshot through the create response, the replay response and the model; Part 6 repeats it on the GET (D-58).
+- The mail setting: DECISIONS.md D-20 says to read `topics/email.txt`, section "Configuring mailers", of the installed Django before writing the `MAILERS` entry; batch 5.2 does that and does not guess the dictionary shape.
 
 ## 2. Endpoints
 
 | Method | Path | Caller roles | Request schema | Response schema | Errors | F-IDs |
 |---|---|---|---|---|---|---|
-| POST | /api/v1/bookings/ | visitor (anonymous, guest) | bookings.create.request (header Idempotency-Key) | bookings.create.response (201), bookings.create-replay.response (200), bookings.create-full.response, bookings.create-price-changed.response | E_VALIDATION, E_NOT_FOUND, E_SESSION_CLOSED, E_DISCOUNT_INVALID, E_PRICE_CHANGED, E_SESSION_FULL, E_IDEMPOTENCY_CONFLICT, E_BUSY | F-BOOK-01 to F-BOOK-05 |
+| POST | /api/v1/bookings/ | visitor (anonymous, guest) | bookings.create.request (header Idempotency-Key) | bookings.create.response (201), bookings.create-replay.response (200), bookings.create-full.response, bookings.create-price-changed.response | E_MALFORMED_JSON, E_VALIDATION, E_NOT_FOUND, E_SESSION_CLOSED, E_DISCOUNT_INVALID, E_PRICE_CHANGED, E_SESSION_FULL, E_IDEMPOTENCY_CONFLICT, E_PAYLOAD_TOO_LARGE, E_UNSUPPORTED_MEDIA_TYPE, E_BUSY (E_RATE_LIMIT arrives with the throttle in Part 7) | F-BOOK-01 to F-BOOK-05 |
 
 Check order for this endpoint is in SPEC.md 5.3.
 
@@ -21,6 +24,7 @@ Check order for this endpoint is in SPEC.md 5.3.
 
 | Code | HTTP | When | Safe message |
 |---|---|---|---|
+| E_MALFORMED_JSON | 400 | body is not valid JSON or not an object | The request could not be read. |
 | E_VALIDATION | 400 | a field breaks a rule of SPEC.md 5.5 | Some details need fixing. |
 | E_NOT_FOUND | 404 | unknown route, slug, session or booking (wrong e-mail looks the same) | We could not find that. |
 | E_SESSION_CLOSED | 409 | session has started | That session has already started. |
@@ -28,7 +32,9 @@ Check order for this endpoint is in SPEC.md 5.3.
 | E_PRICE_CHANGED | 409 | shown_total differs; new quote in the body | The price changed. Please check the new price. |
 | E_SESSION_FULL | 409 | not enough seats; alternatives in the body | That time is full. Here are the nearest times with room. |
 | E_IDEMPOTENCY_CONFLICT | 409 | same key, different body | This request was already used for a different booking. |
-| E_BUSY | 503 | database lock timeout | The studio system is busy. Please try again. |
+| E_PAYLOAD_TOO_LARGE | 413 | body over 16384 bytes | The request is too large. |
+| E_UNSUPPORTED_MEDIA_TYPE | 415 | content type is not application/json | Only JSON is accepted. |
+| E_BUSY | 503 | database lock timeout (header Retry-After 1) | The studio system is busy. Please try again. |
 | E_INTERNAL | 500 | unexpected error | Something went wrong on our side. Nothing was booked. |
 | E_DRAFT_INVALID | client only | stored draft failed its schema (client only) | Your saved draft could not be used and was removed. |
 

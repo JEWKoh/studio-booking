@@ -580,3 +580,107 @@ main {
   gap: var(--s-2) var(--s-3);
   margin-block-start: var(--s-3);
 }
+
+/* Steps 2 to 4 (F-BOOK-08 to F-BOOK-10, UIUX.md 4.2). Colours from tokens only. */
+.hint {
+  color: var(--c-text-muted);
+  font-size: var(--text-sm);
+}
+
+form .field {
+  max-inline-size: 32rem;
+  margin-block-end: var(--s-4);
+}
+
+.field-error {
+  margin: 0;
+  color: var(--c-error);
+}
+
+.error-summary {
+  margin-block: var(--s-4);
+  padding: var(--s-4);
+  border: 2px solid var(--c-error);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.error-summary h2 {
+  margin-block-start: 0;
+  font-size: var(--text-lg);
+}
+
+.review-section {
+  margin-block: var(--s-4);
+  padding: var(--s-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+}
+
+.review-section h2 {
+  margin-block-start: 0;
+}
+
+.review-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--s-2) var(--s-4);
+  margin-block: var(--s-3);
+}
+
+.review-list dt {
+  font-weight: 600;
+}
+
+.review-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.problem-box {
+  margin-block: var(--s-4);
+  padding: var(--s-4);
+  border: 2px solid var(--c-error);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.reference-box {
+  font-size: var(--text-lg);
+}
+
+.reference {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  letter-spacing: 0.04em;
+}
+
+.confirmation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  margin-block: var(--s-4);
+}
+
+/* Print (F-BOOK-10 R2, UIUX.md 7): one page, no header, footer, stepper or buttons. The light colours are in tokens.css. */
+@media print {
+  .site-header,
+  .site-footer,
+  .stepper-nav,
+  .skip-link,
+  .no-print {
+    display: none;
+  }
+
+  main {
+    max-inline-size: none;
+    padding: 0;
+  }
+
+  .confirmation,
+  .review-list {
+    break-inside: avoid;
+  }
+}

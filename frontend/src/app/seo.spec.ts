@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
-import { openApp, resetBrowserState } from '../testing/harness';
+import { openApp, resetBrowserState, seedDraft } from '../testing/harness';
 import { readContract } from '../testing/contract';
 import { readSrc } from '../testing/files';
 import { DEMO_SEED } from './core/api/demo-seed';
@@ -83,6 +83,7 @@ describe('NF-SEO-02 social tags', () => {
 
 describe('NF-SEO-04 private pages', () => {
   it.each(PRIVATE)('T-SEO-007: %s is noindex and has no canonical URL', async (url: string) => {
+    if (url.startsWith('/book/')) seedDraft(); // steps 2 and 3 open only with a draft (F-BOOK-06); step 4 then goes to step 3
     await openApp(url);
     expect(content('meta[name="robots"]')).toBe('noindex');
     expect(head('link[rel="canonical"]')).toBeNull();

@@ -46,3 +46,17 @@ export function mediaBlock(css: string, condition: RegExp): string {
   }
   return '';
 }
+
+/** Text of every @media block whose condition matches, joined (a rule set may be split over several files). */
+export function mediaBlocks(css: string, condition: RegExp): string {
+  const found: string[] = [];
+  const m = /@media([^{]*)\{/g;
+  let hit: RegExpExecArray | null;
+  while ((hit = m.exec(css))) {
+    let depth = 1;
+    let i = m.lastIndex;
+    while (i < css.length && depth > 0) depth += css[i] === '{' ? 1 : css[i] === '}' ? -1 : 0, i++;
+    if (condition.test(hit[1])) found.push(css.slice(m.lastIndex, i - 1));
+  }
+  return found.join('\n');
+}

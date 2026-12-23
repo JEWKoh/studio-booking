@@ -5,7 +5,8 @@ import { validateClassDetail, validateClassList, validateExchangeRateList, valid
 import { ApiError, badResponse } from './api-error';
 import { BookingApi, ClassListParams, SessionListParams } from './booking-api';
 import { isSlug } from './class-query';
-import { ApplyCodeRequest, ClassDetail, ClassList, ExchangeRateList, Health, Quote, QuoteRequest, SessionList } from './generated';
+import { validateAlternatives, validateBooking } from '../validation/booking-validators';
+import { AlternativeSession, ApplyCodeRequest, Booking, BookingCreateRequest, ClassDetail, ClassList, ExchangeRateList, Health, Quote, QuoteRequest, SessionList } from './generated';
 
 export const API_BASE = new InjectionToken<string>('API_BASE');
 
@@ -41,6 +42,13 @@ export class HttpBookingApi extends BookingApi {
     return this.post('/discounts/apply/', request, validateQuote);
   }
 
+  createBooking(request: BookingCreateRequest, idempotencyKey: string): Observable<Booking> {
+    return this.http.post<unknown>(`${this.base}/bookings/`, request, { headers: { 'Idempotency-Key': idempotencyKey } }).pipe(
+      map(validateBooking),
+      catchError((error: unknown) => throwError(() => toApiError(error))),
+    );
+  }
+
   health(): Observable<Health> {
     return this.get('/health/', validateHealth);
   }
@@ -70,7 +78,9 @@ function toApiError(error: unknown): ApiError {
     const retry = problem.retry_after ?? (Number.isInteger(header) && header > 0 ? header : null);
     // E_PRICE_CHANGED carries the new breakdown; without a valid one the answer is unusable (F-PRICE-07 R1).
     const quote = problem.code === 'E_PRICE_CHANGED' ? validateQuote((error.error as { quote?: unknown }).quote) : null;
-    return new ApiError(problem.code as ApiError['code'], error.status, problem.detail, problem.errors ?? [], retry, quote);
+    // E_SESSION_FULL carries up to 3 alternatives; a malformed list makes the answer unusable (NF-SEC-04).
+    const alternatives: AlternativeSession[] = problem.code === 'E_SESSION_FULL' ? validateAlternatives((error.error as { alternatives?: unknown }).alternatives) : [];
+    return new ApiError(problem.code as ApiError['code'], error.status, problem.detail, problem.errors ?? [], retry, quote, alternatives);
   } catch {
     return badResponse(error.status);
   }

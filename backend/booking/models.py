@@ -167,6 +167,8 @@ class Booking(models.Model):
     session = models.ForeignKey(Session, on_delete=models.PROTECT, related_name="bookings")
     version = models.PositiveIntegerField(default=1)
     idempotency_key = models.UUIDField(unique=True)
+    # SHA-256 of the canonical create body, so a retry with the same key and body is told from a different body (F-BOOK-02).
+    request_fingerprint = models.CharField(max_length=64, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     discount = models.ForeignKey("DiscountCode", null=True, blank=True, on_delete=models.SET_NULL, related_name="bookings")

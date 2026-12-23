@@ -2,7 +2,7 @@ import { ApplicationRef, Component, ErrorHandler } from '@angular/core';
 import { Router } from '@angular/router';
 import { Location, ViewportScroller } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
-import { openApp, resetBrowserState } from '../testing/harness';
+import { openApp, resetBrowserState, seedDraft } from '../testing/harness';
 import { App } from './app';
 import { appConfig } from './app.config';
 import { LiveRegionService } from './core/live-region.service';
@@ -64,6 +64,7 @@ describe('F-SHELL-01 banner, landmarks and footer', () => {
 
 describe('F-SHELL-02 stepper', () => {
   it('T-SHELL-004: the stepper marks the current step', async () => {
+    seedDraft(); // step 2 opens only with a choice (F-BOOK-06)
     const { el } = await openApp('/book/details');
     expect(el.querySelector('.stepper-summary')?.textContent?.trim()).toBe('Step 2 of 4: Your details');
     const current = el.querySelectorAll('[aria-current="step"]');
@@ -82,6 +83,7 @@ describe('F-SHELL-02 stepper', () => {
   });
 
   it('T-SHELL-005: done steps say done and link back', async () => {
+    seedDraft(); // step 3 opens only with a choice and details (F-BOOK-06)
     const { el } = await openApp('/book/review');
     const items = Array.from(el.querySelectorAll('ol.stepper li'));
     expect(items[0].textContent).toContain('done');

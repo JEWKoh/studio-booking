@@ -6,6 +6,139 @@
         "description": "Read API of a fictional pottery studio (docs/API.md). Errors are application/problem+json with a stable code."
     },
     "paths": {
+        "/api/v1/bookings/": {
+            "post": {
+                "operationId": "bookings_create",
+                "description": "Header Idempotency-Key (a UUID version 4 in lower case) is required. The checks run in the order of SPEC.md 5.3 inside one transaction: an earlier answer for the same key (200 with Idempotency-Replayed: true, or 409 E_IDEMPOTENCY_CONFLICT for a different body), the session (404, 409 E_SESSION_CLOSED), the code (400 E_DISCOUNT_INVALID), the price (409 E_PRICE_CHANGED), the seats (409 E_SESSION_FULL with alternatives). The price is calculated on the server and frozen in price_snapshot. A confirmation message is printed by the console mailer and nothing is sent anywhere.",
+                "summary": "Create a booking",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "UUID version 4, lower case, canonical form.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "bookings"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BookingCreateRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Booking"
+                                }
+                            }
+                        },
+                        "description": "Created. Headers Location, ETag and Cache-Control: no-store."
+                    },
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Booking"
+                                }
+                            }
+                        },
+                        "description": "The same key and body again: the original booking, header Idempotency-Replayed: true."
+                    },
+                    "400": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "413": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "415": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BookingConflictProblem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "405": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/classes/": {
             "get": {
                 "operationId": "classes_list",
@@ -696,6 +829,35 @@
     },
     "components": {
         "schemas": {
+            "AlternativeSession": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "class_slug": {
+                        "type": "string"
+                    },
+                    "class_title": {
+                        "type": "string"
+                    },
+                    "seats_left": {
+                        "type": "integer",
+                        "minimum": 0
+                    }
+                },
+                "required": [
+                    "class_slug",
+                    "class_title",
+                    "id",
+                    "seats_left",
+                    "starts_at"
+                ]
+            },
             "AppliedClassFilters": {
                 "type": "object",
                 "properties": {
@@ -800,6 +962,192 @@
                     "class",
                     "code",
                     "participants"
+                ]
+            },
+            "Booking": {
+                "type": "object",
+                "properties": {
+                    "reference": {
+                        "type": "string",
+                        "description": "KC- and 8 characters, for example KC-7QX4M2PD."
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/StatusEnum"
+                    },
+                    "version": {
+                        "type": "integer",
+                        "description": "The ETag without quotes."
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "participants": {
+                        "type": "integer"
+                    },
+                    "session": {
+                        "$ref": "#/components/schemas/BookingSession"
+                    },
+                    "price_snapshot": {
+                        "$ref": "#/components/schemas/PriceSnapshot"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "created_at",
+                    "email",
+                    "name",
+                    "participants",
+                    "price_snapshot",
+                    "reference",
+                    "session",
+                    "status",
+                    "updated_at",
+                    "version"
+                ]
+            },
+            "BookingConflictProblem": {
+                "type": "object",
+                "description": "The 409 answers of POST bookings: E_SESSION_CLOSED and E_IDEMPOTENCY_CONFLICT (no extras), E_PRICE_CHANGED, E_SESSION_FULL.",
+                "properties": {
+                    "type": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "integer"
+                    },
+                    "detail": {
+                        "type": "string"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "errors": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProblemFieldError"
+                        },
+                        "description": "E_VALIDATION only."
+                    },
+                    "retry_after": {
+                        "type": "integer",
+                        "description": "E_RATE_LIMIT only: seconds to wait."
+                    },
+                    "quote": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Quote"
+                            }
+                        ],
+                        "description": "E_PRICE_CHANGED only: the new breakdown."
+                    },
+                    "alternatives": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AlternativeSession"
+                        },
+                        "description": "E_SESSION_FULL only: up to 3 nearest sessions of the same class with enough seats."
+                    }
+                },
+                "required": [
+                    "code",
+                    "detail",
+                    "status",
+                    "title",
+                    "type"
+                ]
+            },
+            "BookingCreateRequest": {
+                "type": "object",
+                "properties": {
+                    "session": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Session id."
+                    },
+                    "participants": {
+                        "type": "integer",
+                        "maximum": 4,
+                        "minimum": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "1 to 80 characters after trim; no control, bidirectional or zero-width characters.",
+                        "maxLength": 80
+                    },
+                    "email": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "One @, a dot in the domain, no spaces. Stored as typed.",
+                        "maxLength": 254
+                    },
+                    "discount_code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "minLength": 1,
+                        "description": "Trimmed and upper-cased; an unusable code is E_DISCOUNT_INVALID."
+                    },
+                    "shown_total": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "minLength": 1,
+                        "description": "The total the client showed, in SGD with 2 decimals, for example 153.00."
+                    },
+                    "display_currency": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "minLength": 1,
+                        "description": "One of SGD, USD, EUR, GBP or JPY."
+                    }
+                },
+                "required": [
+                    "email",
+                    "name",
+                    "participants",
+                    "session"
+                ]
+            },
+            "BookingSession": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "class_slug": {
+                        "type": "string"
+                    },
+                    "class_title": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "class_slug",
+                    "class_title",
+                    "id",
+                    "starts_at"
                 ]
             },
             "ClassDetail": {
@@ -1150,6 +1498,88 @@
                     "type"
                 ]
             },
+            "PriceSnapshot": {
+                "type": "object",
+                "description": "Write-once (SPEC.md 5.6). The display fields are null when no display currency was shown.",
+                "properties": {
+                    "class_title": {
+                        "type": "string"
+                    },
+                    "unit_price": {
+                        "type": "string"
+                    },
+                    "currency": {
+                        "type": "string",
+                        "description": "Always SGD."
+                    },
+                    "participants": {
+                        "type": "integer"
+                    },
+                    "subtotal": {
+                        "type": "string"
+                    },
+                    "discount_code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "discount_amount": {
+                        "type": "string"
+                    },
+                    "total": {
+                        "type": "string"
+                    },
+                    "display_currency": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "rate": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Units of the display currency for 1 SGD, 4 decimals."
+                    },
+                    "rate_as_of": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
+                    "converted_total": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "An estimate for display only, with the digits of the display currency."
+                    },
+                    "rate_is_sample": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "class_title",
+                    "converted_total",
+                    "currency",
+                    "discount_amount",
+                    "discount_code",
+                    "display_currency",
+                    "participants",
+                    "rate",
+                    "rate_as_of",
+                    "rate_is_sample",
+                    "subtotal",
+                    "total",
+                    "unit_price"
+                ]
+            },
             "Problem": {
                 "type": "object",
                 "description": "RFC 9457 problem details with the stable project code (SPEC.md 5.3, D-12). Clients branch on code only.",
@@ -1431,6 +1861,14 @@
                     "sold_out",
                     "starts_at"
                 ]
+            },
+            "StatusEnum": {
+                "enum": [
+                    "confirmed",
+                    "cancelled"
+                ],
+                "type": "string",
+                "description": "* `confirmed` - confirmed\n* `cancelled` - cancelled"
             },
             "UpcomingSession": {
                 "type": "object",

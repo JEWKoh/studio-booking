@@ -104,7 +104,11 @@ Headers: `Content-Type: application/json`, `Idempotency-Key` (UUID v4, required)
 
 - 201 with `Location: /api/v1/bookings/{reference}/`, `ETag` (the quoted version) and `Cache-Control: no-store`. Body: `reference`, `status`, `version`, `name`, `email`, `participants`, `session` (`id`, `starts_at`, `class_slug`, `class_title`), `price_snapshot`, `created_at`, `updated_at`.
 - 200 with `Idempotency-Replayed: true` and the original booking when the same key and body are sent again. A double click or a retry never books twice.
-- Errors: `E_VALIDATION`, `E_NOT_FOUND`, `E_SESSION_CLOSED`, `E_DISCOUNT_INVALID`, `E_PRICE_CHANGED`, `E_SESSION_FULL` (with `alternatives`), `E_IDEMPOTENCY_CONFLICT`, `E_BUSY`.
+- Errors: `E_VALIDATION`, `E_MALFORMED_JSON`, `E_NOT_FOUND`, `E_SESSION_CLOSED`, `E_DISCOUNT_INVALID`, `E_PRICE_CHANGED` (with `quote`), `E_SESSION_FULL` (with `alternatives`), `E_IDEMPOTENCY_CONFLICT`, `E_PAYLOAD_TOO_LARGE`, `E_UNSUPPORTED_MEDIA_TYPE`, `E_BUSY` (header `Retry-After: 1`). `E_RATE_LIMIT` arrives with the throttle in Part 7.
+- Every answer of this endpoint, an error too, carries `Cache-Control: no-store`.
+- A missing or malformed `Idempotency-Key` (lower case UUID v4, canonical form) is `E_VALIDATION` with the field name `Idempotency-Key`. Two bodies are the same when their fields are equal, whatever the order of the keys. A retry is answered before the session is checked (check order 7), so it still returns the original booking after the session has started or filled up.
+- `E_SESSION_FULL` lists up to 3 sessions of the same class that have not started and have at least as many seats as `participants`, the nearest in time to the full session, in start order. The list is empty when there are none.
+- The discount use is taken at the end of the same transaction by one conditional update, so two bookings can not both take the last use.
 
 `price_snapshot` holds `class_title`, `unit_price`, `currency`, `participants`, `subtotal`, `discount_code`, `discount_amount`, `total`, and when a display currency was shown `display_currency`, `rate`, `rate_as_of`, `converted_total`, `rate_is_sample`. It is write-once (docs/PRICING.md). A confirmation message is printed by the console mailer; nothing is sent anywhere.
 

@@ -1,5 +1,5 @@
 import { Observable } from 'rxjs';
-import { ApplyCodeRequest, ClassDetail, ClassList, ExchangeRateList, Health, Quote, QuoteRequest, SessionList } from './generated';
+import { ApplyCodeRequest, Booking, BookingCreateRequest, ClassDetail, ClassList, ExchangeRateList, Health, Quote, QuoteRequest, SessionList } from './generated';
 
 /** Query parameters as the URL holds them: text values (SPEC.md 5.5). The server and the demo validate them. */
 export type ClassListParams = Readonly<Record<string, string>>;
@@ -21,5 +21,11 @@ export abstract class BookingApi {
   abstract quote(request: QuoteRequest): Observable<Quote>;
   /** The quote with a discount code; every unusable code fails with the same E_DISCOUNT_INVALID (F-PRICE-05). */
   abstract applyCode(request: ApplyCodeRequest): Observable<Quote>;
+  /**
+   * Creates a booking (F-BOOK-01). The same idempotency key with the same request returns the same booking, so a retry after a
+   * lost answer books once (F-BOOK-02). A stale `shown_total` is E_PRICE_CHANGED with `error.quote` (F-BOOK-03); a full session is
+   * E_SESSION_FULL with `error.alternatives` (F-BOOK-04).
+   */
+  abstract createBooking(request: BookingCreateRequest, idempotencyKey: string): Observable<Booking>;
   abstract health(): Observable<Health>;
 }

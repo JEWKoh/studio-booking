@@ -5,13 +5,14 @@ import { BehaviorSubject, catchError, combineLatest, distinctUntilChanged, final
 import { ApiError } from '../../core/api/api-error';
 import { BookingApi, SessionListParams } from '../../core/api/booking-api';
 import { WHOLE, isSlug } from '../../core/api/class-query';
-import { ClassListItem, SessionListItem } from '../../core/api/generated';
+import { ClassListItem, Quote, SessionListItem } from '../../core/api/generated';
 import { BROWSER_ZONE, STUDIO_ZONE, formatSession, formatStudioDay, formatStudioTime, formatVisitorTime, studioDayKey } from '../../core/format';
 import { LiveRegionService } from '../../core/live-region.service';
 import { count } from '../../core/plural';
 import { DAYS, LEVELS } from '../../core/validation/validators';
 import { Status } from '../../ui/status';
 import { Stepper } from '../../ui/stepper';
+import { BookingStore } from './booking-store';
 import { PriceArea } from './price-area';
 
 /** One page holds every session of a class: 12 open days of at most 3 slots (SPEC.md 5.7), well under the cap of 100. */
@@ -180,7 +181,7 @@ function readUrl(map: { get(name: string): string | null }): UrlState {
     </section>
 
     @if (classSlug() !== '') {
-      <app-price-area [classSlug]="classSlug()" [participants]="url().participants" />
+      <app-price-area [classSlug]="classSlug()" [participants]="url().participants" (quoted)="quoted.set($event)" />
     }
 
     <div class="continue-row">
@@ -195,6 +196,7 @@ export class TimePage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly live = inject(LiveRegionService);
+  private readonly store = inject(BookingStore);
   private readonly pending = inject(PendingTasks);
   private readonly zone = inject(BROWSER_ZONE);
   private readonly again = new BehaviorSubject(0);
@@ -208,6 +210,8 @@ export class TimePage {
   protected readonly url = signal<UrlState>(readUrl({ get: () => null }));
   protected readonly classes = signal<ClassListItem[]>([]);
   protected readonly view = signal<View>({ kind: 'loading' });
+  /** The latest quote of the price area. */
+  protected readonly quoted = signal<Quote | null>(null);
 
   /** The chosen class: the URL value, when the studio has that class. */
   protected readonly classSlug = computed(() => (this.classes().some((c) => c.slug === this.url().classSlug) ? this.url().classSlug : ''));
@@ -333,6 +337,9 @@ export class TimePage {
   protected next(): void {
     const chosen = this.selected();
     if (!chosen) return;
+    // The choice and the quote the visitor saw (with a code, if one was applied) go to the store; step 3 asks the server again (F-BOOK-09).
+    this.store.syncFromUrl(new URLSearchParams({ class: chosen.class.slug, session: String(chosen.id), participants: String(this.url().participants) }));
+    this.store.setQuote(this.quoted());
     void this.router.navigate(['/book/details'], { queryParams: { class: chosen.class.slug, session: String(chosen.id), participants: String(this.url().participants) } });
   }
 

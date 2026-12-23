@@ -242,8 +242,9 @@ describe('F-SRCH-03 cards and the announced count', () => {
   it('T-SRCH-015: Book starts the flow with the class chosen', async () => {
     const { el, fixture, router } = await open('/classes?q=wheel');
     (cards(el)[0].querySelector('a[href^="/book/time"]') as HTMLElement).click();
+    // The route to step 1 loads its guard with a dynamic import, which settle() does not wait for, so wait for the URL itself.
+    await vi.waitFor(() => expect(router.url).toBe('/book/time?class=wheel-throwing-basics'));
     await settle(fixture);
-    expect(router.url).toBe('/book/time?class=wheel-throwing-basics');
   });
 });
 

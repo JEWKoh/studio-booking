@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import axe from 'axe-core';
-import { openApp, resetBrowserState } from '../testing/harness';
+import { openApp, resetBrowserState, seedDraft } from '../testing/harness';
 import { allCss, exists, listSrc, mediaBlock, readSrc, ruleBody } from '../testing/files';
 
 beforeEach(resetBrowserState);
@@ -18,6 +18,7 @@ describe('NF-A11Y-01 skip link, one h1, ordered headings', () => {
   });
 
   it.each(SHELL)('T-A11Y-002: %s has one h1 and no skipped heading level', async (url: string) => {
+    if (url.startsWith('/book/')) seedDraft(); // step 2 opens only with a choice (F-BOOK-06)
     const { el } = await openApp(url);
     const levels = Array.from(el.querySelectorAll('h1, h2, h3, h4, h5, h6')).map((h) => Number(h.tagName[1]));
     expect(levels.filter((l) => l === 1).length).toBe(1);
@@ -101,6 +102,7 @@ describe('NF-A11Y-06 axe', () => {
     document.documentElement.setAttribute('data-theme', theme);
     // The test page is a blank jsdom document; the real page declares its language in index.html (checked below).
     document.documentElement.lang = 'en';
+    if (url.startsWith('/book/')) seedDraft(); // step 2 opens only with a choice (F-BOOK-06)
     const { el } = await openApp(url);
     const result = await axe.run(el.ownerDocument.documentElement, options);
     expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);

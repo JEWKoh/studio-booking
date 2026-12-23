@@ -53,11 +53,13 @@ export class RouteAnnouncer {
       .subscribe(() => {
         // A change of the query string only (search, filters) is the same page: no announcement, focus stays.
         const path = router.url.split(/[?#]/)[0];
-        if (path === this.path) return;
+        const note = live.takeNote();
+        if (path === this.path) return void (note && live.announce(note));
         this.path = path;
         // The title strategy runs just after NavigationEnd, so the page title is built here as well.
         const page = strategy.buildTitle(router.routerState.snapshot);
-        if (page) live.announce(page);
+        if (page) live.announce(note ? `${page}. ${note}` : page);
+        else if (note) live.announce(note);
         // The first page load keeps the browser's own focus so the skip link stays the first Tab stop.
         if (this.first) return void (this.first = false);
         afterNextRender(() => focusHeading(doc), { injector });
