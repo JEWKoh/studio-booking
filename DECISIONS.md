@@ -466,3 +466,8 @@ Bundle size measured here: Bootstrap 5.3.9 `bootstrap.min.css` is 232360 bytes, 
 
 ### D-68 CI runs the frontend tests in two time zones (K-7.4.4, NF-TIME-01)
 - Gate added, not loosened: the `Frontend tests` step of `ci.yml` job `test` runs `npm test` twice, with `TZ=Asia/Singapore` (the studio zone, fixed) and with `TZ=America/New_York` (a different zone, 13 hours behind in January). No test, test config or tsconfig was changed for it; `frontend/src/app/core/time-zone.spec.ts` (T-TIME-005, T-TIME-006) reads the step and checks that a run really uses the zone it was given. Run here under both zones: all frontend tests pass in each. Cost: the frontend tests run twice in CI (about 7 s each here). Not run in GitHub Actions yet.
+
+### D-69 Bundle budget after the interceptor and the offline banner (K-7.4.4)
+- Measured in the sandbox with `node scripts/bundle-size.mjs frontend/dist/studio/browser` after `ng build`: `theme-init.js` 543 bytes, `styles-YMWYPLN3.css` 11276 bytes, `main-OP3URGTF.js` 297829 bytes, total 309648 bytes (D-64: 307354). The growth of 2294 bytes is the HTTP interceptor (NF-FE-02, NF-FE-03), the connection service and the offline banner in the shell (F-REC-03) and its style rule; all of them belong to the initial bundle because every page uses them. The interceptor was rewritten without the rxjs `timeout` and `retry` operators, which had cost about 3 KB more; the banner does not use the status component, which would have pulled it into the initial bundle.
+- `scripts/bundle-budget.json` is raised from 307354 to the measured 309648, no margin, as D-50 asks. Not measured in GitHub Actions (no workflow has run).
+- Why, by FRAMEWORK.md section 6: correctness over a smaller change. Lost: a budget with zero headroom again.
