@@ -1,9 +1,11 @@
-"""Booking creation (F-BOOK-01 to F-BOOK-05): fields of SPEC.md 5.5, the check order of SPEC.md 5.3 and the write.
+"""Booking creation (F-BOOK-01 to F-BOOK-05) and management (F-MAN-01 to F-MAN-04): fields of SPEC.md 5.5, the check order of SPEC.md 5.3 and the write.
 
 Steps 6 to 12 for POST /api/v1/bookings/. The whole decision runs in one transaction, so a refused booking leaves no trace
-(the discount use and the booking are written last). Logs and mail hold no name and no e-mail (NF-SEC-13).
+(the discount use and the booking are written last). Steps 3 to 14 of GET and PATCH /api/v1/bookings/{reference}/ are in the
+second half of this file. Logs and mail hold no name and no e-mail (NF-SEC-13).
 """
 import hashlib
+import hmac
 import json
 import logging
 import re
@@ -22,7 +24,7 @@ from .models import Booking, DiscountCode, Session
 from .pricing import CURRENCIES, money_text, rate_text
 from .quote import SHOWN_TOTAL, build_quote, usable_code
 from .studio import STUDIO_ZONE
-from .validation import ValidationFailure, clean_participants, clean_text, fail, problem, refuse_unknown_fields
+from .validation import REFERENCE, ValidationFailure, clean_participants, clean_text, fail, problem, refuse_unknown_fields
 
 logger = logging.getLogger("booking.api")
 
@@ -259,6 +261,101 @@ def booking_data(booking):
         "created_at": booking.created_at,
         "updated_at": booking.updated_at,
     }
+
+
+MANAGE_FIELDS = ("status", "session")
+EMAIL_HEADER = "X-Booking-Email"
+VERSION_HEADER = re.compile(r'^"([0-9]{1,9})"$', re.ASCII)
+NEVER_MATCHES = -1
+
+
+def clean_proof_email(value):
+    """Step 3 (GET) or 6 (PATCH): the e-mail header is present and follows the e-mail rule of SPEC.md 5.5."""
+    if value is None:
+        fail(EMAIL_HEADER, "required", "Send an X-Booking-Email header.")
+    try:
+        return clean_email(value)
+    except ValidationFailure:
+        fail(EMAIL_HEADER, "invalid_email", "Enter an e-mail like name@example.com.")
+
+
+def parse_manage(body):
+    """Step 6 of PATCH: exactly one of status (cancelled or confirmed) and session (an id). Returns (kind, value)."""
+    refuse_unknown_fields(body, allowed=MANAGE_FIELDS)
+    if len(body) != 1:
+        fail("status", "one_action", "Send exactly one of status and session.")
+    if "status" in body:
+        if body["status"] not in ("cancelled", "confirmed") or not isinstance(body["status"], str):
+            fail("status", "invalid_choice", "Choose cancelled or confirmed.")
+        return "status", body["status"]
+    value = body["session"]
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        fail("session", "invalid_session", "Choose a session.")
+    return "session", value
+
+
+def parse_if_match(raw):
+    """Step 7: the header must be there (428). A value that is not a quoted version never matches (412 at step 9)."""
+    if raw is None:
+        raise ApiError("E_PRECONDITION_REQUIRED")
+    found = VERSION_HEADER.fullmatch(raw.strip())
+    return int(found.group(1)) if found else NEVER_MATCHES
+
+
+def find_booking(reference, email):
+    """Steps 4 and 8: a malformed or unknown reference and a wrong e-mail all fail the same way (E_NOT_FOUND)."""
+    booking = None
+    if REFERENCE.fullmatch(reference):
+        booking = Booking.objects.select_related("session__class_type").filter(reference=reference).first()
+    same = booking is not None and hmac.compare_digest(booking.email.casefold().encode(), email.casefold().encode())
+    if not same:
+        raise ApiError("E_NOT_FOUND")
+    return booking
+
+
+def give_back_discount_use(booking):
+    if booking.discount_id is not None:
+        DiscountCode.objects.filter(pk=booking.discount_id, used_count__gt=0).update(used_count=F("used_count") - 1)
+
+
+def seats_left_of(session, now):
+    return upcoming_sessions(now).get(pk=session.pk).seats_left
+
+
+def manage_booking(reference, email, version, action, now):
+    """Steps 8 to 14 of PATCH in one transaction (a write lock from the first read, so two edits are told apart by the version)."""
+    kind, value = action
+    with transaction.atomic():
+        booking = find_booking(reference, email)  # 8
+        if booking.version != version:  # 9
+            raise ApiError("E_VERSION_CONFLICT")
+        target = None
+        if kind == "session":  # 10
+            target = Session.objects.select_related("class_type").filter(pk=value).first() if value <= MAX_ROW_ID else None
+            if target is None:
+                raise ApiError("E_NOT_FOUND")
+            if target.class_type_id != booking.session.class_type_id or target.pk == booking.session_id:
+                fail("session", "invalid_session", "Choose another time of the same class.")
+        restore = kind == "status" and value == "confirmed"
+        if booking.status != ("cancelled" if restore else "confirmed"):  # 11
+            raise ApiError("E_STATE_CONFLICT")
+        if booking.session.starts_at <= now or (target is not None and target.starts_at <= now):  # 12
+            raise ApiError("E_SESSION_CLOSED")
+        if restore or kind == "session":  # 13
+            seat_session = target or booking.session
+            if seats_left_of(seat_session, now) < booking.participants:
+                raise ApiError("E_SESSION_FULL", extras={"alternatives": alternatives_for(seat_session, booking.participants, now)})
+        if restore and booking.discount_id is not None:  # 14
+            take_discount_use(booking.discount)
+        if kind == "session":
+            booking.session = target
+        else:
+            booking.status = value
+            if not restore:
+                give_back_discount_use(booking)
+        booking.version += 1
+        booking.save(update_fields=["status", "session", "version", "updated_at"])
+    return booking
 
 
 def send_confirmation(booking):

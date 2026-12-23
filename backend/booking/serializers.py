@@ -195,6 +195,13 @@ class BookingCreateRequestSerializer(serializers.Serializer):
     display_currency = serializers.CharField(required=False, allow_null=True, help_text="One of SGD, USD, EUR, GBP or JPY.")
 
 
+class BookingChangeRequestSerializer(serializers.Serializer):
+    """Exactly one of the two fields: status cancels or restores, session moves the booking to another time of the same class."""
+
+    status = serializers.ChoiceField(choices=["cancelled", "confirmed"], required=False, help_text="cancelled cancels; confirmed restores a cancelled booking.")
+    session = serializers.IntegerField(min_value=1, required=False, help_text="Id of another session of the same class.")
+
+
 class BookingSessionSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     starts_at = serializers.DateTimeField()

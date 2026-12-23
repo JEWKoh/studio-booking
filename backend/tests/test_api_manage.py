@@ -385,22 +385,23 @@ def test_T_MAN_026_two_edits_do_not_overwrite_each_other(api, now, open_session,
 
 
 def test_T_MAN_026_the_last_seats_go_to_one_booking_only(api, now, open_session, other_session):
-    """Seats are counted again inside the write: two bookings of 4 can not both move into a session with 6 seats."""
-    first, second = create(api, open_session, participants=4), create(api, open_session, participants=4)
+    """Seats are counted again inside the write: two bookings of 3 can not both move into a session with 4 seats left."""
+    create(api, other_session)
+    first, second = create(api, open_session, participants=3), create(api, open_session, participants=3)
     one = patch(api, first["reference"], {"session": other_session.pk})
     two = patch(api, second["reference"], {"session": other_session.pk})
     assert (one.status_code, two.status_code) == (200, 409) and code(two) == "E_SESSION_FULL"
-    assert seats_left(other_session, now) == 2
+    assert seats_left(other_session, now) == 1
 
 
 def test_T_MAN_027_the_api_answers_the_change_and_error_examples(api, other_session, open_session):
-    def run(name, reference, version=None):
+    def run(name, reference, version=None, target=other_session):
         request = json.loads((CONTRACTS / f"{name}.request.json").read_text(encoding="utf-8"))
         response = json.loads((CONTRACTS / f"{name}.response.json").read_text(encoding="utf-8"))
         headers = dict(request["headers"], **{"X-Booking-Email": EMAIL})
         if version is not None:
             headers["If-Match"] = etag(version)
-        body = {**request["body"], "session": other_session.pk} if "session" in request["body"] else request["body"]
+        body = {**request["body"], "session": target.pk} if "session" in request["body"] else request["body"]
         actual = api.patch(url(reference), data=json.dumps(body), content_type="application/json", headers=headers)
         assert actual.status_code == response["status"], name
         assert actual["Content-Type"].startswith(response["headers"]["Content-Type"]) and actual["Cache-Control"] == "no-store"
@@ -414,7 +415,7 @@ def test_T_MAN_027_the_api_answers_the_change_and_error_examples(api, other_sess
     stale, response = run("bookings.change-version-conflict", created["reference"], version=1)
     assert stale.json() == response["body"]
     patch(api, created["reference"], {"status": "cancelled"}, version=2)
-    conflict, response = run("bookings.change-state-conflict", created["reference"], version=3)
+    conflict, response = run("bookings.change-state-conflict", created["reference"], version=3, target=open_session)
     assert conflict.json() == response["body"]
 
 
