@@ -1,17 +1,17 @@
 # Accessibility
 
-Status: planning stage. Nothing is built yet and no accessibility test has run. The target is WCAG 2.2 level AA. **No conformance claim is made.** The criteria text was read from the W3C source (S-13 in [DECISIONS.md](../DECISIONS.md), `w3c/wcag` guidelines, read 2026-12-22). Look and tokens: [UIUX.md](../UIUX.md). Requirements: NF-A11Y-01 to NF-A11Y-09, NF-DM-01 to NF-DM-09, F-PROOF-01 to F-PROOF-04 and the shell and form requirements named below.
+Status: Parts 1 and 2 are built (shell, Classes page, class details and the static pages). The unit and component tests of those Parts pass in the sandbox. No Playwright, axe, keyboard-run or forced-colours check has run yet. The target is WCAG 2.2 level AA. **No conformance claim is made.** The criteria text was read from the W3C source (S-13 in [DECISIONS.md](../DECISIONS.md), `w3c/wcag` guidelines, read 2026-12-22). Look and tokens: [UIUX.md](../UIUX.md). Requirements: NF-A11Y-01 to NF-A11Y-09, NF-DM-01 to NF-DM-09, F-PROOF-01 to F-PROOF-04 and the shell and form requirements named below.
 
 ## 1. What is tested and what is not
 
-Tested (when the Parts are built and the proof workflow has run; none of this has run yet):
+Four automated checks are defined (when the proof workflow has run; none of the first three has run yet):
 
 - automated axe checks in Playwright on every step and state at 320, 768 and 1280 CSS px in the light and the dark theme (F-PROOF-02);
 - a keyboard-only run of the whole flow with no mouse (F-PROOF-01);
 - emulated forced colours (F-PROOF-03);
-- a script that computes the contrast of every colour token pair in both themes (NF-DM-04);
-- zoom, reflow and text spacing checks (F-PROOF-04);
-- unit and component tests named in the table below.
+- a script that computes the contrast of every colour token pair in both themes (NF-DM-04).
+
+Other checks: zoom, reflow and text spacing checks (F-PROOF-04), and the unit and component tests named in the table below.
 
 NOT tested: no real screen reader (NVDA, JAWS, VoiceOver, TalkBack) and no test with disabled users. Automated checks find only part of the possible problems. The public Accessibility page and the README say exactly this (F-PAGE-03, NF-DOC-01).
 
@@ -100,7 +100,25 @@ The table lists every WCAG 2.2 level A and AA success criterion: 55 rows (31 at 
 
 ## 5. Known gaps
 
-- Nothing in this file has been run. The first Playwright and axe runs happen in GitHub Actions after Parts 1 to 8 are built.
+- The Playwright, axe, keyboard-run and forced-colours checks have not run. Their first runs happen in GitHub Actions after Parts 1 to 8 are built. The contrast script and the unit and component tests of Parts 1 and 2 have run in the sandbox.
 - axe finds roughly the machine-checkable part of the criteria. Rows marked "none automated" rest on review.
 - Own components (stepper, session card, toast, dialog) are not called accessible until the project's own keyboard and axe checks pass, even where they are built on the Angular CDK.
 - The effect of dark mode and forced colours on every drawn picture is checked by screenshots, which need a human to look at them.
+
+## 6. Public statement
+
+This section is the text of the public Accessibility page (F-PAGE-03). The page lists the same items, and `scripts/check-a11y-doc.mjs` and the page tests check that they agree.
+
+No conformance claim is made. The site is built towards WCAG 2.2 level AA.
+
+Automated checks:
+
+- axe checks in a real browser at 320, 768 and 1280 CSS px, in the light and the dark theme
+- A keyboard-only run of the whole booking flow, with no mouse
+- Emulated forced colours
+- A script that computes the contrast of every colour pair in both themes
+
+Not tested:
+
+- No real screen reader (NVDA, JAWS, VoiceOver, TalkBack)
+- No test with disabled users
