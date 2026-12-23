@@ -139,6 +139,234 @@
                 }
             }
         },
+        "/api/v1/bookings/{reference}/": {
+            "get": {
+                "operationId": "bookings_retrieve",
+                "description": "Header X-Booking-Email is required. A wrong e-mail, an unknown reference and a malformed reference answer the same 404 E_NOT_FOUND, so references can not be guessed. No data is changed. The answer carries ETag (the quoted version) and Cache-Control: no-store.",
+                "summary": "Read a booking by reference and e-mail",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-Booking-Email",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "The e-mail of the booking: the proof of ownership, kept out of the URL.",
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "reference",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "bookings"
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Booking"
+                                }
+                            }
+                        },
+                        "description": "The booking. Headers ETag and Cache-Control: no-store."
+                    },
+                    "400": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "405": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "bookings_partial_update",
+                "description": "Headers X-Booking-Email and If-Match (the booking's ETag, for example \"3\") are required. The body holds exactly one of status (cancelled or confirmed) and session. The checks run in the order of SPEC.md 5.3 inside one transaction: If-Match present (428), reference and e-mail (404), version (412 E_VERSION_CONFLICT), the action (400, 404), the status (409 E_STATE_CONFLICT), the start (409 E_SESSION_CLOSED), the seats (409 E_SESSION_FULL with alternatives), the discount use of a restore (400 E_DISCOUNT_INVALID). The row is never deleted and the price snapshot never changes.",
+                "summary": "Cancel, restore or change the time of a booking",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "If-Match",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "The booking's ETag, the quoted version, for example \"3\".",
+                        "required": true
+                    },
+                    {
+                        "in": "header",
+                        "name": "X-Booking-Email",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "The e-mail of the booking: the proof of ownership, kept out of the URL.",
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "reference",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "bookings"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PatchedBookingChangeRequestRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Booking"
+                                }
+                            }
+                        },
+                        "description": "The changed booking with its new ETag. Header Cache-Control: no-store."
+                    },
+                    "400": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "412": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "413": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "415": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "428": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BookingConflictProblem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "405": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/classes/": {
             "get": {
                 "operationId": "classes_list",
@@ -1449,6 +1677,25 @@
                     "seats_left",
                     "starts_at"
                 ]
+            },
+            "PatchedBookingChangeRequestRequest": {
+                "type": "object",
+                "description": "Exactly one of the two fields: status cancels or restores, session moves the booking to another time of the same class.",
+                "properties": {
+                    "status": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/StatusEnum"
+                            }
+                        ],
+                        "description": "cancelled cancels; confirmed restores a cancelled booking.\n\n* `cancelled` - cancelled\n* `confirmed` - confirmed"
+                    },
+                    "session": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Id of another session of the same class."
+                    }
+                }
             },
             "PriceChangedProblem": {
                 "type": "object",

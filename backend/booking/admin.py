@@ -67,7 +67,7 @@ class BookingAdmin(admin.ModelAdmin):
     list_display = ("reference", "name", "email", "participants", "status", "session", "total")
     list_filter = ("status",)
     search_fields = ("reference", "name", "email")
-    readonly_fields = ("reference", "version", "idempotency_key", "created_at", "updated_at", *SNAPSHOT_FIELDS, "rate_is_sample")
+    readonly_fields = ("reference", "version", "idempotency_key", "created_at", "updated_at", *SNAPSHOT_FIELDS)
 
     def has_add_permission(self, request):
         # Bookings are made through the API, which writes the reference, the key and the snapshot.

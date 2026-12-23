@@ -154,7 +154,7 @@ class Session(models.Model):
 # Fields copied from the server's calculation when the booking is made (docs/DATA-MODEL.md section 3).
 SNAPSHOT_FIELDS = (
     "class_title", "unit_price", "currency", "participants", "subtotal", "discount_code", "discount_amount", "total",
-    "display_currency", "rate", "rate_as_of", "converted_total",
+    "display_currency", "rate", "rate_as_of", "converted_total", "rate_is_sample",
 )
 
 

@@ -10,12 +10,14 @@ from .catalog import (
     DAYS, DEFAULT_ORDERING, DEFAULT_PAGE_SIZE, DEFAULT_SESSION_PAGE_SIZE, MAX_PAGE_SIZE, MAX_SESSION_PAGE_SIZE, attach_next_sessions, attach_sessions, filtered_classes,
     filtered_sessions, ordered_classes, page_link, parse_class_query, parse_session_query, session_page_link,
 )
-from .bookings import booking_data, create_booking, parse_booking, send_confirmation
+from .bookings import (
+    EMAIL_HEADER, booking_data, clean_proof_email, create_booking, find_booking, manage_booking, parse_booking, parse_if_match, parse_manage, send_confirmation,
+)
 from .errors import ApiError
 from .models import LEVELS, SLUG_VALIDATOR, ClassType
 from .quote import APPLY_FIELDS, QUOTE_FIELDS, make_quote, parse_request, rates_answer
 from .serializers import (
-    ApplyCodeRequestSerializer, BookingConflictProblemSerializer, BookingCreateRequestSerializer, BookingSerializer, ClassDetailSerializer, ClassListItemSerializer,
+    ApplyCodeRequestSerializer, BookingChangeRequestSerializer, BookingConflictProblemSerializer, BookingCreateRequestSerializer, BookingSerializer, ClassDetailSerializer, ClassListItemSerializer,
     ClassListSerializer, ExchangeRateListSerializer, HealthSerializer, PriceChangedProblemSerializer, ProblemSerializer, QuoteRequestSerializer, QuoteSerializer,
     SessionListItemSerializer, SessionListSerializer,
 )
@@ -184,14 +186,16 @@ class ApplyDiscountView(ApiView):
         return Response(make_quote(parsed, clock.now()))
 
 
-class BookingCreateView(ApiView):
-    http_method_names = ["post"]
-
+class BookingView(ApiView):
     def finalize_response(self, request, response, *args, **kwargs):
         # Every booking answer, an error too, may hold personal data and must not be cached (NF-SEC-21).
         response = super().finalize_response(request, response, *args, **kwargs)
         response["Cache-Control"] = "no-store"
         return response
+
+
+class BookingCreateView(BookingView):
+    http_method_names = ["post"]
 
     @extend_schema(
         operation_id="bookings_create",
@@ -228,3 +232,59 @@ class BookingCreateView(ApiView):
         else:
             response["Location"] = f"/api/v1/bookings/{booking.reference}/"
         return response
+
+
+def booking_answer(booking):
+    response = Response(BookingSerializer(booking_data(booking)).data)
+    response["ETag"] = f'"{booking.version}"'
+    return response
+
+
+EMAIL_PARAMETER = OpenApiParameter(EMAIL_HEADER, str, OpenApiParameter.HEADER, required=True, description="The e-mail of the booking: the proof of ownership, kept out of the URL.")
+
+
+class BookingDetailView(BookingView):
+    http_method_names = ["get", "patch"]
+
+    @extend_schema(
+        operation_id="bookings_retrieve",
+        summary="Read a booking by reference and e-mail",
+        description=(
+            "Header X-Booking-Email is required. A wrong e-mail, an unknown reference and a malformed reference answer the same 404 E_NOT_FOUND, "
+            "so references can not be guessed. No data is changed. The answer carries ETag (the quoted version) and Cache-Control: no-store."
+        ),
+        parameters=[EMAIL_PARAMETER],
+        responses={200: OpenApiResponse(BookingSerializer, description="The booking. Headers ETag and Cache-Control: no-store."), **problem(400, 404), **PROBLEM_RESPONSES},
+    )
+    def get(self, request, reference):
+        email = clean_proof_email(request.META.get("HTTP_X_BOOKING_EMAIL"))  # 3
+        return booking_answer(find_booking(reference, email))  # 4
+
+    @extend_schema(
+        operation_id="bookings_partial_update",
+        summary="Cancel, restore or change the time of a booking",
+        description=(
+            "Headers X-Booking-Email and If-Match (the booking's ETag, for example \"3\") are required. The body holds exactly one of status "
+            "(cancelled or confirmed) and session. The checks run in the order of SPEC.md 5.3 inside one transaction: If-Match present (428), reference and e-mail (404), "
+            "version (412 E_VERSION_CONFLICT), the action (400, 404), the status (409 E_STATE_CONFLICT), the start (409 E_SESSION_CLOSED), "
+            "the seats (409 E_SESSION_FULL with alternatives), the discount use of a restore (400 E_DISCOUNT_INVALID). The row is never deleted and the price snapshot never changes."
+        ),
+        parameters=[
+            EMAIL_PARAMETER,
+            OpenApiParameter("If-Match", str, OpenApiParameter.HEADER, required=True, description='The booking\'s ETag, the quoted version, for example "3".'),
+        ],
+        request={"application/json": BookingChangeRequestSerializer},
+        responses={
+            200: OpenApiResponse(BookingSerializer, description="The changed booking with its new ETag. Header Cache-Control: no-store."),
+            **problem(400, 404, 412, 413, 415, 428),
+            (409, PROBLEM_MEDIA_TYPE): BookingConflictProblemSerializer,
+            **PROBLEM_RESPONSES,
+        },
+    )
+    def patch(self, request, reference):
+        action = parse_manage(read_json_object(request))  # 3 to 6
+        email = clean_proof_email(request.META.get("HTTP_X_BOOKING_EMAIL"))
+        version = parse_if_match(request.META.get("HTTP_IF_MATCH"))  # 7
+        booking = manage_booking(reference, email, version, action, clock.now())  # 8 to 14
+        logger.info("booking changed: %s version %s", booking.reference, booking.version)
+        return booking_answer(booking)

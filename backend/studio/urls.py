@@ -3,7 +3,7 @@ from django.contrib import admin
 from django.urls import path, re_path
 
 from studio.spa import index
-from booking.api import ApplyDiscountView, BookingCreateView, ClassDetailView, ClassListView, ExchangeRateListView, HealthView, QuoteView, SessionListView
+from booking.api import ApplyDiscountView, BookingCreateView, BookingDetailView, ClassDetailView, ClassListView, ExchangeRateListView, HealthView, QuoteView, SessionListView
 
 handler404 = "booking.api_base.not_found"
 handler500 = "booking.api_base.internal_error"
@@ -17,6 +17,7 @@ urlpatterns = [
     path("api/v1/exchange-rates/", ExchangeRateListView.as_view(), name="exchange-rate-list"),
     path("api/v1/quotes/", QuoteView.as_view(), name="quote"),
     path("api/v1/bookings/", BookingCreateView.as_view(), name="booking-create"),
+    path("api/v1/bookings/<str:reference>/", BookingDetailView.as_view(), name="booking-detail"),
     path("api/v1/discounts/apply/", ApplyDiscountView.as_view(), name="discount-apply"),
     # The app: "/" and every address the Angular router handles (no dot, so a missing file stays a 404).
     path("", index, name="app"),

@@ -40,10 +40,11 @@ def test_T_API_014_paths_follow_the_convention():
 
 
 def test_T_API_014_only_the_listed_verbs_are_offered():
-    # Reads offer GET only; the quote, apply-code and booking-create paths offer POST only (SPEC.md 5.2; bookings by reference arrive in Part 6). No PUT, PATCH or DELETE yet.
+    # Reads offer GET only; the quote, apply-code and booking-create paths offer POST only; a booking by reference offers GET and PATCH (SPEC.md 5.2, Part 6). No PUT or DELETE anywhere.
     post_only = {"/api/v1/quotes/", "/api/v1/discounts/apply/", "/api/v1/bookings/"}
     for path, item in read(SCHEMA_FILE)["paths"].items():
-        assert set(item) <= ({"post", "parameters"} if path in post_only else {"get", "parameters"}), path
+        allowed = {"post"} if path in post_only else {"get", "patch"} if path == "/api/v1/bookings/{reference}/" else {"get"}
+        assert set(item) <= allowed | {"parameters"}, path
 
 
 def test_T_API_020_examples_match_the_schema():

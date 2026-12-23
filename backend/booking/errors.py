@@ -13,9 +13,12 @@ PROBLEMS = {
     "E_SESSION_FULL": (409, "session-full", "Session full", "That time is full. Here are the nearest times with room."),
     "E_SESSION_CLOSED": (409, "session-closed", "Session closed", "That session has already started."),
     "E_IDEMPOTENCY_CONFLICT": (409, "idempotency-conflict", "Key already used", "This request was already used for a different booking."),
+    "E_STATE_CONFLICT": (409, "state-conflict", "State conflict", "This booking can not do that in its current state."),
     "E_PRICE_CHANGED": (409, "price-changed", "Price changed", "The price changed. Please check the new price."),
+    "E_VERSION_CONFLICT": (412, "version-conflict", "Booking changed", "This booking changed. Please load the latest and try again."),
     "E_PAYLOAD_TOO_LARGE": (413, "payload-too-large", "Payload too large", "The request is too large."),
     "E_UNSUPPORTED_MEDIA_TYPE": (415, "unsupported-media-type", "Unsupported media type", "Only JSON is accepted."),
+    "E_PRECONDITION_REQUIRED": (428, "precondition-required", "Version required", "The booking version is required."),
     "E_INTERNAL": (500, "internal", "Internal error", "Something went wrong on our side. Nothing was booked."),
     "E_BUSY": (503, "busy", "Busy", "The studio system is busy. Please try again."),
 }

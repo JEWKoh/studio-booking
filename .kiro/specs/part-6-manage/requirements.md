@@ -2,7 +2,7 @@
 
 Format: FRAMEWORK.md section 2.1. One F-ID or NF-ID per requirement, one observable behaviour per line, every line testable, an error code named for every failure path. Contracts, error codes, numbers and rules are defined once in SPEC.md and are referred to here, not repeated. Scenarios are in `features/`, tests in the design.md T table, tasks in tasks.md. This file holds 9 requirements.
 
-Status: draft written in the planning task. The build session of this Part reviews and corrects it once against SPEC.md, FRAMEWORK.md and `contracts/` before writing code; SPEC.md wins any conflict.
+Status: reviewed once in batch 6.1 (K-6.1.1) against SPEC.md, FRAMEWORK.md and `contracts/`; SPEC.md wins any conflict. Changes: F-MAN-03 R2 and F-MAN-04 R3 name E_SESSION_CLOSED and E_NOT_FOUND for a session, as SPEC.md 5.3 (check order 12) and docs/API.md 4.10 say.
 
 ### F-MAN-01: Look up a booking by reference and e-mail (uniform not found)   (Part 6)
 
@@ -25,7 +25,7 @@ Out of scope: anything not listed in the lines above; related behaviour has its 
 ### F-MAN-03: Restore a cancelled booking while seats remain   (Part 6)
 
 - R1. WHEN a client sends PATCH with {"status": "confirmed"} for a cancelled booking and the session still has room and has not started THE system SHALL set it back to confirmed, raise the version, take the discount use again and answer 200.
-- R2. IF the session has no room THEN THE system SHALL answer 409 E_SESSION_FULL, and IF the discount has no use left 400 E_DISCOUNT_INVALID, and IF the booking is confirmed 409 E_STATE_CONFLICT.
+- R2. IF the session has no room THEN THE system SHALL answer 409 E_SESSION_FULL, and IF the discount has no use left 400 E_DISCOUNT_INVALID, and IF the booking is confirmed 409 E_STATE_CONFLICT, and IF the session has started 409 E_SESSION_CLOSED.
 - R3. WHEN a booking is restored THE system SHALL keep its frozen snapshot unchanged.
 
 Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.
@@ -34,7 +34,7 @@ Out of scope: anything not listed in the lines above; related behaviour has its 
 
 - R1. WHEN a client sends PATCH with {"session": <id>} and a matching If-Match THE system SHALL move the booking to that session of the same class when it has room and has not started, raise the version and keep the frozen price.
 - R2. IF If-Match is missing THEN THE system SHALL answer 428 E_PRECONDITION_REQUIRED, and IF it does not match the version 412 E_VERSION_CONFLICT.
-- R3. IF the session belongs to another class THEN THE system SHALL answer 400 E_VALIDATION naming "session", and IF it has no room 409 E_SESSION_FULL with alternatives, and IF the booking is cancelled 409 E_STATE_CONFLICT.
+- R3. IF the session belongs to another class THEN THE system SHALL answer 400 E_VALIDATION naming "session", and IF it has no room 409 E_SESSION_FULL with alternatives, and IF the booking is cancelled 409 E_STATE_CONFLICT, and IF the session has started 409 E_SESSION_CLOSED, and IF the session does not exist 404 E_NOT_FOUND.
 - R4. WHEN two clients change the same booking with the same version THE system SHALL accept one and answer E_VERSION_CONFLICT to the other.
 
 Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.

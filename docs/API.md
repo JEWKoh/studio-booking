@@ -116,7 +116,7 @@ Examples: `bookings.create`, `bookings.create-replay`, `bookings.create-full`, `
 
 ### 4.9 GET /api/v1/bookings/{reference}/ (scope booking_lookup)
 
-Header `X-Booking-Email` carries the e-mail proof (it is not in the URL, so it stays out of access logs and history; D-13). A match answers 200 with the booking and its `ETag`. A wrong e-mail, an unknown reference and a malformed reference all answer the same 404 `E_NOT_FOUND` with the same body and headers, so references cannot be guessed. A missing or malformed e-mail header answers 400 `E_VALIDATION`. Examples: `bookings.get`, `bookings.get-not-found`.
+Header `X-Booking-Email` carries the e-mail proof (it is not in the URL, so it stays out of access logs and history; D-13). A match answers 200 with the booking and its `ETag`. A wrong e-mail, an unknown reference and a malformed reference all answer the same 404 `E_NOT_FOUND` with the same body and headers, so references cannot be guessed. A missing or malformed e-mail header answers 400 `E_VALIDATION`. The e-mail is compared without regard to case. The answers, an error too, carry `Cache-Control: no-store`. Examples: `bookings.get`, `bookings.get-not-found`.
 
 ### 4.10 PATCH /api/v1/bookings/{reference}/ (scope booking_change)
 
@@ -128,7 +128,7 @@ Headers: `X-Booking-Email`, `If-Match` (the booking's `ETag`, for example `"3"`)
 | `{"status": "confirmed"}` | restore | only from cancelled, while the session has room and has not started (`E_SESSION_FULL`, `E_SESSION_CLOSED`); takes the discount use again (`E_DISCOUNT_INVALID` if none is left); no timer |
 | `{"session": <id>}` | change time | another session of the same class with room; keeps the frozen price; another class is `E_VALIDATION` on `session`; full is `E_SESSION_FULL` with alternatives |
 
-Every change raises `version` and returns the new `ETag`. A missing `If-Match` is 428 `E_PRECONDITION_REQUIRED`; a stale one is 412 `E_VERSION_CONFLICT`, so two edits cannot overwrite each other. Examples: `bookings.cancel`, `bookings.restore`, `bookings.change`, `bookings.change-version-conflict`, `bookings.change-precondition-required`, `bookings.change-state-conflict`.
+Every change raises `version` and returns the new `ETag`. A missing `If-Match` is 428 `E_PRECONDITION_REQUIRED`; a stale one is 412 `E_VERSION_CONFLICT`, so two edits cannot overwrite each other. An `If-Match` that is not a quoted whole number never matches (412). The body must hold exactly one of `status` and `session`; anything else is `E_VALIDATION`. A session id that does not exist is 404 `E_NOT_FOUND`, and the booking's own session is `E_VALIDATION` on `session`. A change needs a confirmed booking, and both the booking's session and the new one must not have started (`E_SESSION_CLOSED`). The e-mail header failing its rule is `E_VALIDATION` on the field `X-Booking-Email`. The two throttle scopes arrive in Part 7. Examples: `bookings.cancel`, `bookings.restore`, `bookings.change`, `bookings.change-version-conflict`, `bookings.change-precondition-required`, `bookings.change-state-conflict`.
 
 ## 5. Rate limiting (F-RATE-01 to F-RATE-04)
 
