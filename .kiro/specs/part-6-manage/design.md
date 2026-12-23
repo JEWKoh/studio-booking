@@ -14,9 +14,9 @@ Builds booking lookup by reference and e-mail, cancel as a status change, restor
 | Method | Path | Caller roles | Request schema | Response schema | Errors | F-IDs |
 |---|---|---|---|---|---|---|
 | GET | /api/v1/bookings/{reference}/ | guest (reference plus header X-Booking-Email) | bookings.get.request | bookings.get.response, bookings.get-not-found.response | E_VALIDATION, E_NOT_FOUND | F-MAN-01 |
-| PATCH | /api/v1/bookings/{reference}/ | guest (reference plus X-Booking-Email plus If-Match) | bookings.cancel.request, bookings.restore.request, bookings.change.request | bookings.cancel.response, bookings.restore.response, bookings.change.response, bookings.change-version-conflict.response | E_VALIDATION, E_NOT_FOUND, E_STATE_CONFLICT, E_SESSION_CLOSED, E_VERSION_CONFLICT, E_PRECONDITION_REQUIRED, E_SESSION_FULL, E_DISCOUNT_INVALID | F-MAN-02, F-MAN-03, F-MAN-04 |
+| PATCH | /api/v1/bookings/{reference}/ | guest (reference plus X-Booking-Email plus If-Match) | bookings.cancel.request, bookings.restore.request, bookings.change.request, bookings.change-version-conflict.request, bookings.change-precondition-required.request, bookings.change-state-conflict.request | bookings.cancel.response, bookings.restore.response, bookings.change.response, bookings.change-version-conflict.response, bookings.change-precondition-required.response, bookings.change-state-conflict.response | E_VALIDATION, E_NOT_FOUND, E_STATE_CONFLICT, E_SESSION_CLOSED, E_VERSION_CONFLICT, E_PRECONDITION_REQUIRED, E_SESSION_FULL, E_DISCOUNT_INVALID, plus the generic codes of the table in section 3 | F-MAN-02, F-MAN-03, F-MAN-04 |
 
-No DELETE and no PUT exist. The e-mail travels in a header, not in the URL (D-13).
+No DELETE and no PUT exist (405 E_METHOD_NOT_ALLOWED with an Allow header). The throttle scopes booking_lookup and booking_change (SPEC.md 5.4) are built in Part 7 (D-34); until then these two endpoints are unthrottled and E_RATE_LIMIT is not emitted. The e-mail travels in a header, not in the URL (D-13).
 
 ## 3. Errors
 
@@ -30,6 +30,10 @@ No DELETE and no PUT exist. The e-mail travels in a header, not in the URL (D-13
 | E_PRECONDITION_REQUIRED | 428 | PATCH without If-Match | The booking version is required. |
 | E_SESSION_FULL | 409 | not enough seats; alternatives in the body | That time is full. Here are the nearest times with room. |
 | E_DISCOUNT_INVALID | 400 | a code can not be used (one answer for every reason) | This code can not be used. |
+| E_MALFORMED_JSON | 400 | PATCH body is not valid JSON or not an object | The request could not be read. |
+| E_METHOD_NOT_ALLOWED | 405 | PUT or DELETE | That action is not available here. |
+| E_PAYLOAD_TOO_LARGE | 413 | body over the cap of SPEC.md 5.5 | The request is too large. |
+| E_UNSUPPORTED_MEDIA_TYPE | 415 | content type is not application/json | Only JSON is accepted. |
 | E_BUSY | 503 | database lock timeout | The studio system is busy. Please try again. |
 | E_INTERNAL | 500 | unexpected error | Something went wrong on our side. Nothing was booked. |
 
