@@ -21,9 +21,10 @@ test('T-SEC-051: the corpus runs through every sink of the registry', async ({ p
   watchRequests(page);
   let run: Awaited<ReturnType<typeof runCorpusThroughSinks>> | null = null;
   try {
-    run = await runCorpusThroughSinks(page, { registry: loadRegistry(), corpus: loadCorpus() as Entry[], reach });
+    // One line when a pass starts and one when it ends, so the log of the run shows where the time goes (K-8.8.3).
+    run = await runCorpusThroughSinks(page, { registry: loadRegistry(), corpus: loadCorpus() as Entry[], reach, log: (line) => console.log(`T-SEC-051 ${line}`) });
   } finally {
-    if (run) recordCorpus(PROOF_DIR, run.results);
+    if (run) recordCorpus(PROOF_DIR, run.results, run.modes);
   }
   expect(run.runs).toBeGreaterThan(0);
   expect(run.failures).toEqual([]);

@@ -7,8 +7,8 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Browser, type BrowserContextOptions, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EXPECTED_CONSOLE, SHIFT_SCRIPT, layoutShiftBudget, noteLimited, noteRequest, overLimit, readCorpus, recordProof, recordRequests, recordSurvival, scopeOf, sharedBudget, suiteLog, takeCounts, unexpectedConsole, violationsError, waitForRetryAfter } from './proof-lib.mjs';
-import { GUARD_SCRIPT, corpusProblems, loadCorpus, loadRegistry, runCorpusThroughSinks } from './sinks.mjs';
+import { EXPECTED_CONSOLE, SHIFT_SCRIPT, layoutShiftBudget, noteLimited, noteRequest, overLimit, readCorpus, readCorpusModes, recordProof, recordRequests, recordSurvival, scopeOf, sharedBudget, suiteLog, takeCounts, unexpectedConsole, violationsError, waitForRetryAfter } from './proof-lib.mjs';
+import { GUARD_SCRIPT, corpusProblems, loadCorpus, loadRegistry, runCorpusThroughSinks, samplingProblems } from './sinks.mjs';
 import { LIMITS, PAGE_READS, book, reach, setReserve, type Entry } from './sink-reach';
 
 const SLUG = 'wheel-throwing-basics';
@@ -405,6 +405,8 @@ const registry = loadRegistry() as { id: string; kind: string; stored?: boolean 
 test('T-PROOF-009: every corpus entry is shown as text in the form and on review, and a sample on confirmation and manage; window.__pwned stays unset', async () => {
   const sinks = registry.filter((s) => s.kind === 'field' || s.kind === 'shown');
   expect(corpusProblems(readCorpus(PROOF_DIR), { registry: sinks, corpus: loadCorpus() })).toEqual([]);
+  // Every category ran on every sink, and a sink is sampled only if it is on the list of limited sinks (K-8.8.3, D-79).
+  expect(samplingProblems(readCorpusModes(PROOF_DIR), readCorpus(PROOF_DIR), { registry: sinks, corpus: loadCorpus() })).toEqual([]);
 });
 
 test('T-PROOF-010: the calendar file of a booking with a hostile name holds only the expected properties', async ({ page }) => {

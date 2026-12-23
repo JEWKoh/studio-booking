@@ -7,6 +7,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isMain, report, walk } from './lib.mjs';
+import { isMode } from '../frontend/e2e/proof-lib.mjs';
 
 /** The steps of e2e.yml that the report states, each with the file that shows what it measured. */
 export const STEPS = [
@@ -106,6 +107,12 @@ export function validateCorpus(corpus) {
       if (typeof result !== 'string' || !/^(shown as text|checked|failed)/.test(result)) problems.push(`corpus ${sink} ${entry} has a result that is not "shown as text", "checked" or "failed: ..."`);
       else if (result.startsWith('failed')) problems.push(`corpus ${sink} ${entry} failed: ${result.replace(/^failed:?\s*/, '')}`);
     }
+  }
+  const modes = corpus.modes;
+  if (modes === null || typeof modes !== 'object') problems.push('corpus has no modes (full or sampled per sink)');
+  else {
+    for (const sink of Object.keys(corpus.sinks)) if (!isMode(modes[sink])) problems.push(`corpus ${sink} has no mode "full" or "sampled (n of total)"`);
+    for (const sink of Object.keys(modes)) if (!(sink in corpus.sinks)) problems.push(`corpus mode of ${sink}, which has no results`);
   }
   return problems;
 }

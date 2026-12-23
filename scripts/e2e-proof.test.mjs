@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { EventEmitter } from 'node:events';
 import {
-  Budget, EXPECTED_CONSOLE, formatViolations, layoutShiftBudget, maxPerMinute, noteLimited, noteRequest, overLimit, readCorpus, recordCorpus,
+  Budget, EXPECTED_CONSOLE, formatViolations, layoutShiftBudget, maxPerMinute, noteLimited, noteRequest, overLimit, readCorpus, readCorpusModes, recordCorpus,
   recordProof, recordRequests, scopeOf, sharedBudget, suiteLog, takeCounts, unexpectedConsole, violationsError, waitForRetryAfter, watchRequests,
 } from '../frontend/e2e/proof-lib.mjs';
 import { checkNoBypass, parseSpecRates } from './check-no-bypass.mjs';
@@ -98,6 +98,7 @@ test('T-PROOF-009: the corpus test of the form and the pages reads what the one 
   assert.match(corpus, /loadCorpus/);
   assert.match(corpus, /readCorpus\(PROOF_DIR\)/);
   assert.match(corpus, /corpusProblems\(/);
+  assert.match(corpus, /samplingProblems\(readCorpusModes\(PROOF_DIR\), readCorpus\(PROOF_DIR\)/, 'every category ran on every sink and only limited sinks were sampled, from the record');
   assert.doesNotMatch(corpus, /runCorpusThroughSinks\(/, 'T-SEC-051 already runs every sink');
   assert.doesNotMatch(corpus, /page\.goto|\{ page \}|\{ browser \}/, 'it needs no browser page');
 });
@@ -113,6 +114,16 @@ test('T-PROOF-009: the playwright config runs the sinks project before the proof
   assert.match(config, /workers: 1/);
   assert.match(config, /fullyParallel: false/);
   assert.match(config, /retries: 0/);
+});
+
+test('T-SEC-051: one stuck action or page load fails after 30 s, and no test timeout was shortened', () => {
+  const config = readFileSync(join(ROOT, 'frontend/playwright.config.ts'), 'utf8');
+  const use = config.slice(config.indexOf('use: {'));
+  assert.match(use, /actionTimeout: 30000,/);
+  assert.match(use, /navigationTimeout: 30000,/);
+  assert.doesNotMatch(config, /^\s*timeout:/m, 'the config sets no test timeout of its own');
+  assert.match(readFileSync(join(ROOT, 'frontend/e2e/text-sinks.e2e.ts'), 'utf8'), /test\.setTimeout\(40 \* 60 \* 1000\)/);
+  assert.match(readFileSync(join(ROOT, '.github/workflows/e2e.yml'), 'utf8'), /timeout-minutes: 45/);
 });
 
 test('T-PROOF-010: the calendar file test reads the .ics and allows only the expected properties', () => {
@@ -390,14 +401,22 @@ test('T-SEC-051: the result of every sink and entry is recorded in proof-report.
   recordProof(dir, 'layout_shift', { page: '/', value: 0, measured: true });
   assert.equal(readCorpus(dir), null, 'a report without a corpus section');
   const results = { 'details-name': { 'H-001': 'checked', 'H-002': 'failed: window.__pwned was set' }, 'review-name': { 'H-001': 'shown as text' } };
-  recordCorpus(dir, results);
+  const modes = { 'details-name': 'full', 'review-name': 'sampled (13 of 54)' };
+  recordCorpus(dir, results, modes);
   const report = JSON.parse(readFileSync(join(dir, 'proof-report.json'), 'utf8'));
   assert.equal(report.corpus.measured, true);
   assert.deepEqual(report.corpus.sinks, results);
+  assert.deepEqual(report.corpus.modes, modes, 'how much of its values each sink ran');
   assert.equal(report.layout_shift.length, 1, 'the other sections stay');
   assert.deepEqual(readCorpus(dir), results);
-  for (const bad of ['passed', '', 7, null, undefined, 'Checked']) assert.throws(() => recordCorpus(dir, { s: { e: bad } }), /result/, String(bad));
+  for (const bad of ['passed', '', 7, null, undefined, 'Checked']) assert.throws(() => recordCorpus(dir, { s: { e: bad } }, { s: 'full' }), /result/, String(bad));
+  for (const bad of ['sampled', 'sampled (0 of 5)', 'sampled (6 of 5)', 'partial', '', 7, undefined]) {
+    assert.throws(() => recordCorpus(dir, { s: { e: 'checked' } }, { s: bad }), /mode/, String(bad));
+  }
+  assert.throws(() => recordCorpus(dir, { s: { e: 'checked' } }), /mode/, 'a sink without a mode');
   assert.deepEqual(readCorpus(dir), results, 'a refused record leaves the report as it was');
+  assert.deepEqual(readCorpusModes(dir), modes);
+  assert.equal(readCorpusModes(mkdtempSync(join(tmpdir(), 'proof-'))), null);
 });
 
 test('T-PROOF-009: every page-load reservation of proof.e2e.ts uses the shared PAGE_READS, no catalog_read page reserve is a literal 6', () => {

@@ -7,9 +7,12 @@ import { EventEmitter } from 'node:events';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
 import {
-  checkRegistry, corpusProblems, entriesFor, loadCorpus, loadRegistry, pageState, runCorpusThroughSinks, scanTemplates, serverSample, valuesFor,
+  checkRegistry, corpusProblems, entriesFor, loadCorpus, loadRegistry, modeOf, pageState, runCorpusThroughSinks, samplingProblems, sampleFor, scanTemplates, serverSample, valuesFor,
 } from '../frontend/e2e/sinks.mjs';
+import { LIMITED_SCOPES, formatJobTable, formatPlanTable, jobPlan, minutesOf, proofPlan, sinkPlan } from '../frontend/e2e/sink-plan.mjs';
+import { parseSpecRates } from './check-no-bypass.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const APP = join(ROOT, 'frontend/src/app');
@@ -151,15 +154,15 @@ test('T-SEC-051: the corpus runs through every sink, pages "one" are opened once
   const one = leads.filter((s) => s.pages === 'one');
   assert.equal(result.opens, one.length);
   assert.equal(page.calls.filter((c) => c[0] === 'open').length, one.length);
-  assert.equal(page.calls.filter((c) => c[0] === 'reach').length, result.runs - members.reduce((n, s) => n + entriesFor(s, corpus).length, 0));
-  assert.equal(result.runs, registry.reduce((n, s) => n + entriesFor(s, corpus).length, 0));
+  assert.equal(page.calls.filter((c) => c[0] === 'reach').length, result.runs - members.reduce((n, s) => n + entriesFor(s, corpus, registry).length, 0));
+  assert.equal(result.runs, registry.reduce((n, s) => n + entriesFor(s, corpus, registry).length, 0));
   for (const s of registry) {
-    for (const e of entriesFor(s, corpus)) assert.match(result.results[s.id]?.[e.id] ?? 'missing', /^(shown as text|checked)$/, `${s.id} ${e.id}`);
-    assert.equal(Object.keys(result.results[s.id]).length, entriesFor(s, corpus).length, s.id);
+    for (const e of entriesFor(s, corpus, registry)) assert.match(result.results[s.id]?.[e.id] ?? 'missing', /^(shown as text|checked)$/, `${s.id} ${e.id}`);
+    assert.equal(Object.keys(result.results[s.id]).length, entriesFor(s, corpus, registry).length, s.id);
   }
   assert.equal(result.results['details-name'][corpus[0].id], 'checked');
   const review = registry.find((s) => s.id === 'review-name');
-  assert.equal(result.results['review-name'][entriesFor(review, corpus)[0].id], 'shown as text');
+  assert.equal(result.results['review-name'][entriesFor(review, corpus, registry)[0].id], 'shown as text');
   assert.equal(result.results['search-chip'][corpus[0].id], 'checked', 'a shown sink that is not exact is checked, its text is not asserted');
 });
 
@@ -260,12 +263,19 @@ test('T-SEC-051: a member with a reach action of its own is not merged and stops
   await assert.rejects(runCorpusThroughSinks(page, { registry, corpus, reach: missing, app: null }), /no reach action for: .*search-empty/);
 });
 
-test('T-SEC-051: entriesFor is the whole corpus for a field and one entry per category for a stored sink', () => {
+test('T-SEC-051: entriesFor is everything a sink takes unless a scope with a limit of 30 per minute or less is behind it, then the first entry of each category', () => {
   const corpus = loadCorpus(CORPUS);
   const registry = loadRegistry();
-  assert.equal(entriesFor(registry.find((s) => s.id === 'details-name'), corpus).length, corpus.length);
-  const stored = registry.find((s) => s.id === 'confirmation-name');
-  assert.deepEqual(entriesFor(stored, corpus), serverSample(valuesFor(stored, corpus)));
+  const by = (id) => registry.find((s) => s.id === id);
+  for (const id of ['details-name', 'details-email', 'class-search', 'manage-reference']) assert.deepEqual(entriesFor(by(id), corpus, registry), valuesFor(by(id), corpus), id);
+  for (const id of ['price-code', 'review-name', 'review-email', 'confirmation-name', 'manage-name', 'ics-content', 'admin-booking-list']) {
+    assert.deepEqual(entriesFor(by(id), corpus, registry), serverSample(valuesFor(by(id), corpus)), id);
+  }
+  assert.equal(entriesFor(by('price-code'), corpus, registry).length, 16);
+  assert.equal(modeOf(by('price-code'), corpus, registry), 'sampled (16 of 75)');
+  assert.equal(modeOf(by('details-name'), corpus, registry), 'full');
+  assert.equal(modeOf(by('review-name'), corpus, registry), 'sampled (13 of 54)');
+  assert.throws(() => entriesFor(by('admin-booking-list'), corpus), /reuses the bookings of manage-name/);
 });
 
 test('T-SEC-051: every sink says whether it takes its values on one page or on a page per value', () => {
@@ -314,7 +324,7 @@ test('T-SEC-051: a CSP violation fails only the entry that caused it', async () 
 
 test('T-SEC-051: something the app never ships (inline script, event attribute) anywhere in the page fails the entry', async () => {
   const registry = loadRegistry().filter((s) => s.id === 'review-name');
-  const corpus = loadCorpus(CORPUS).slice(0, 2);
+  const corpus = sampleFor(loadCorpus(CORPUS)).slice(0, 2); // review-name is a limited sink: it runs the first entry of each category
   const page = fakePage({ state: ({ entry }) => (entry === corpus[0].id ? { signature: { active: ['img[onerror]', 'script'], frame: FRAME } } : {}) });
   const { failures, results } = await runCorpusThroughSinks(page, { registry, corpus, reach: reachAll(registry, page), app: null });
   assert.equal(failures.length, 1);
@@ -324,7 +334,7 @@ test('T-SEC-051: something the app never ships (inline script, event attribute) 
 });
 
 test('T-SEC-051: a changed page frame (header, nav, main, footer, h1) fails the entry, against the baseline after open or the first entry', async () => {
-  const corpus = loadCorpus(CORPUS).slice(0, 3);
+  const corpus = sampleFor(loadCorpus(CORPUS)).slice(0, 3); // distinct categories, so the limited sink review-name runs all three
   const moved = { ...FRAME, main: 0 };
   // pages "one": the baseline is read after open, so a change at the second value fails that value only.
   const one = loadRegistry().filter((s) => s.id === 'details-name');
@@ -420,22 +430,22 @@ test('T-SEC-051: corpusProblems passes on a full record and names what is missin
   const corpus = loadCorpus(CORPUS);
   const registry = loadRegistry().filter((s) => ['details-name', 'review-name', 'search-chip', 'confirmation-name'].includes(s.id));
   const full = () =>
-    Object.fromEntries(registry.map((s) => [s.id, Object.fromEntries(entriesFor(s, corpus).map((e) => [e.id, s.kind === 'shown' && s.exact !== false ? 'shown as text' : 'checked']))]));
+    Object.fromEntries(registry.map((s) => [s.id, Object.fromEntries(entriesFor(s, corpus, registry).map((e) => [e.id, s.kind === 'shown' && s.exact !== false ? 'shown as text' : 'checked']))]));
   assert.deepEqual(corpusProblems(full(), { registry, corpus }), []);
 
   const missing = full();
-  const gone = entriesFor(registry[0], corpus)[3].id;
+  const gone = entriesFor(registry[0], corpus, registry)[3].id;
   delete missing['details-name'][gone];
   assert.deepEqual(corpusProblems(missing, { registry, corpus }), [`details-name ${gone}: no result in the record of T-SEC-051`]);
 
   const noSink = full();
   delete noSink['confirmation-name'];
   const problems = corpusProblems(noSink, { registry, corpus });
-  assert.equal(problems.length, entriesFor(registry.find((s) => s.id === 'confirmation-name'), corpus).length);
+  assert.equal(problems.length, entriesFor(registry.find((s) => s.id === 'confirmation-name'), corpus, registry).length);
   assert.ok(problems.every((p) => p.startsWith('confirmation-name ')));
 
   const failed = full();
-  const id = entriesFor(registry[1], corpus)[0].id;
+  const id = entriesFor(registry[1], corpus, registry)[0].id;
   failed['review-name'][id] = 'failed: window.__pwned was set';
   assert.deepEqual(corpusProblems(failed, { registry, corpus }), [`review-name ${id}: failed: window.__pwned was set`]);
 
@@ -479,4 +489,218 @@ test('T-SEC-051: a page flag, a CSP violation or text that is not shown as typed
     assert.equal(failures.length, 1, word);
     assert.match(failures[0], new RegExp(word));
   }
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// K-8.8.3: the time table of T-SEC-051 from every throttle scope, the sampling of the limited sinks and the log lines.
+
+const limitsOfSpec = () =>
+  Object.fromEntries(Object.entries(parseSpecRates(readFileSync(join(ROOT, 'SPEC.md'), 'utf8'))).map(([scope, rate]) => [scope, Number(String(rate).split('/')[0])]));
+const pageReadsOfCode = () => Number(/^export const PAGE_READS = (\d+);$/m.exec(readFileSync(join(ROOT, 'frontend/e2e/sink-reach.ts'), 'utf8'))[1]);
+const planOf = () => sinkPlan(loadRegistry(), loadCorpus(CORPUS), limitsOfSpec(), { pageReads: pageReadsOfCode() });
+const proofOf = () => proofPlan(loadCorpus(CORPUS), limitsOfSpec(), { pageReads: pageReadsOfCode() });
+const SECURITY = () => readFileSync(join(ROOT, 'docs/SECURITY.md'), 'utf8');
+
+test('T-SEC-051: the limited scopes are exactly the scopes of SPEC.md 5.4 with a limit of 30 per minute or less', () => {
+  const limits = limitsOfSpec();
+  assert.deepEqual([...LIMITED_SCOPES].sort(), Object.keys(limits).filter((scope) => limits[scope] <= 30).sort());
+  assert.ok(!LIMITED_SCOPES.has('catalog_read'));
+});
+
+test('T-SEC-051: the time of a sink is the slowest scope of all its calls, not catalog_read alone', () => {
+  const limits = limitsOfSpec();
+  assert.deepEqual(minutesOf({ catalog_read: 4, discount_apply: 20 }, limits), { minutes: 2, worst: 'discount_apply' });
+  assert.deepEqual(minutesOf({ catalog_read: 120, booking_create: 3 }, limits), { minutes: 2, worst: 'catalog_read' });
+  assert.throws(() => minutesOf({ nothing: 1 }, limits), /no limit/);
+  // The registry: price-code is slow because of discount_apply (16 calls at 10 per minute), while its catalog_read calls would take seconds.
+  const row = planOf().rows.find((r) => r.id === 'price-code');
+  assert.equal(row.worst, 'discount_apply');
+  assert.ok(row.minutes > row.calls.catalog_read / limits.catalog_read * 10, 'catalog_read alone would give a tenth of the time');
+  for (const r of planOf().rows) {
+    const slowest = Math.max(...Object.entries(r.calls).map(([scope, n]) => n / limits[scope]), 0);
+    assert.equal(r.minutes, slowest, r.id);
+  }
+  const manage = planOf().rows.find((r) => r.id === 'manage-name');
+  assert.deepEqual(Object.keys(manage.calls).sort(), ['booking_create', 'booking_lookup', 'catalog_read']);
+});
+
+test('T-SEC-051: the plan counts the calls of the registry: setup once per pass, perEntry for every entry run, a shared pass is one row', () => {
+  const plan = planOf();
+  const row = (id) => plan.rows.find((r) => r.id === id);
+  assert.equal(plan.rows.length, 16, 'the 19 sinks are 16 passes');
+  assert.deepEqual(row('class-search').members, ['search-chip', 'search-chip-label', 'search-empty']);
+  assert.deepEqual(row('class-search').calls, { catalog_read: 3 + 75 * 2 });
+  assert.deepEqual(row('details-name').calls, { catalog_read: 4 });
+  assert.deepEqual(row('price-code').calls, { catalog_read: 4, quote: 1, discount_apply: 16 });
+  assert.deepEqual(row('review-name').calls, { catalog_read: 1 + 13 * 2, quote: 13 });
+  assert.deepEqual(row('confirmation-name').calls, { catalog_read: 13 * 4, booking_create: 13 });
+  assert.deepEqual(row('manage-name').calls, { catalog_read: 13 * 7, booking_create: 13, booking_lookup: 13 });
+  assert.deepEqual(row('admin-booking-list').calls, {}, 'it reads the bookings of manage-name');
+  assert.equal(row('admin-booking-list').entries, row('manage-name').entries);
+  assert.equal(row('price-code').mode, 'sampled (16 of 75)');
+  assert.equal(row('details-name').mode, 'full');
+  // With a different PAGE_READS the catalog reads of the page loads change, and nothing else.
+  const more = sinkPlan(loadRegistry(), loadCorpus(CORPUS), limitsOfSpec(), { pageReads: 4 });
+  assert.equal(more.rows.find((r) => r.id === 'details-name').calls.catalog_read, 5);
+  assert.equal(more.rows.find((r) => r.id === 'price-code').calls.discount_apply, 16);
+});
+
+test('T-SEC-051: the whole of T-SEC-051 takes at most 15 minutes by the table of every scope', () => {
+  const plan = planOf();
+  assert.ok(plan.total <= 15, `the table totals ${plan.total.toFixed(2)} minutes`);
+  // An estimate from catalog_read alone, which is what D-76 did, is far below the table.
+  const limits = limitsOfSpec();
+  const catalogOnly = plan.rows.reduce((sum, r) => sum + (r.calls.catalog_read ?? 0) / limits.catalog_read, 0);
+  assert.ok(catalogOnly < plan.total - 1, `catalog_read alone gives ${catalogOnly.toFixed(2)} minutes`);
+  // The sampling is what makes it fit: price-code with all 75 entries is 7.5 minutes at 10 discount_apply calls per minute.
+  assert.equal(75 / limits.discount_apply, 7.5);
+  assert.ok(plan.rows.find((r) => r.id === 'price-code').minutes < 75 / limits.discount_apply);
+});
+
+test('T-SEC-051: the whole e2e job (set-up 10 minutes, T-SEC-051, proof.e2e.ts) takes at most 40 minutes by the table', () => {
+  const proof = proofOf();
+  const job = jobPlan(planOf(), proof, 10);
+  assert.ok(job.total <= 40, `the e2e job totals ${job.total.toFixed(2)} minutes`);
+  assert.equal(job.total, 10 + planOf().total + proof.minutes);
+  assert.ok(proof.calls.catalog_read > 0 && proof.calls.booking_create > 0 && proof.calls.booking_lookup > 0 && proof.calls.booking_change > 0);
+  assert.equal(proof.worst, 'catalog_read');
+  assert.ok(proof.parts.every((p) => p.what.length > 10 && Object.keys(p.calls).length > 0));
+});
+
+test('T-SEC-051: the counts of proof.e2e.ts in the plan are the reserve() calls of the file', () => {
+  const e2e = readFileSync(join(ROOT, 'frontend/e2e/proof.e2e.ts'), 'utf8');
+  const reach = readFileSync(join(ROOT, 'frontend/e2e/sink-reach.ts'), 'utf8');
+  for (const call of ["reserve('catalog_read', 24)", "reserve('booking_create', 1)", "reserve('booking_lookup', 1)", "reserve('booking_change', 2)"]) assert.ok(e2e.includes(call), call);
+  assert.equal([...e2e.matchAll(/reserve\('catalog_read', PAGE_READS\)/g)].length, 3, 'visit, lookUp, firstFrame');
+  assert.match(reach, /await reserve\('catalog_read', PAGE_READS\);\n  await waitForRetryAfter\(page, async \(\) => \{\n    await page\.goto\(`\/book\/details/, 'book() reserves one page load');
+  assert.match(reach, /await reserve\('booking_create'\);/);
+  assert.match(reach, /await reserve\('booking_lookup'\);/);
+  const rows = proofOf().parts;
+  assert.equal(rows.find((p) => p.what.startsWith('T-PROOF-001')).calls.catalog_read, 72);
+  assert.equal(rows.find((p) => p.what.startsWith('T-PROOF-003')).times, 6);
+});
+
+test('T-SEC-051: docs/SECURITY.md section 10 holds the time table that the plan renders, and the job table', () => {
+  const doc = SECURITY();
+  const proof = proofOf();
+  assert.ok(doc.includes(formatPlanTable(planOf())), 'the table of T-SEC-051 in the document is not the one the registry gives');
+  assert.ok(doc.includes(formatJobTable(jobPlan(planOf(), proof, 10), proof)), 'the table of the e2e job in the document is not the one the plan gives');
+  const section = doc.slice(doc.indexOf('## 10.'), doc.indexOf('## 11.'));
+  assert.ok(section.includes('| Sink | Entries run |'));
+});
+
+test('T-SEC-051: the registry checks the calls of a sink and a sink that reuses the bookings of an earlier one', () => {
+  const registry = loadRegistry();
+  const check = (patch, id = 'details-name') => checkRegistry(registry.map((s) => (s.id === id ? { ...s, ...patch } : s)), scanTemplates(APP)).problems.join('\n');
+  assert.equal(check({}), '');
+  assert.match(check({ setup: undefined }), /details-name needs setup/);
+  assert.match(check({ perEntry: 'none' }), /details-name needs perEntry/);
+  assert.match(check({ perEntry: { telepathy: 1 } }), /unknown scope telepathy/);
+  assert.match(check({ perEntry: { quote: 0 } }), /quote is not a positive whole number/);
+  assert.match(check({ perEntry: { quote: 1.5 } }), /quote is not a positive whole number/);
+  assert.match(check({ reusesBookingsOf: 'nothing' }), /not an earlier sink/);
+  assert.match(check({ reusesBookingsOf: 'manage-name' }), /not an earlier sink/, 'the lead comes first in the registry');
+  assert.match(check({ reusesBookingsOf: 'details-name' }, 'admin-booking-list'), /cannot reuse the bookings of details-name/, 'a different page mode');
+  assert.match(check({ reusesBookingsOf: 'review-email' }, 'admin-booking-list'), /cannot reuse the bookings of review-email/, 'a different value');
+  assert.match(check({ reusesBookingsOf: 'manage-name', perEntry: { booking_create: 1 } }, 'admin-booking-list'), /no calls of its own/);
+  assert.match(check({ perEntry: {} }, 'confirmation-name'), /stored but no scope of its calls is limited/);
+  assert.match(check({ perEntry: { catalog_read: 1 } }, 'search-chip'), /shares the pass of class-search, so it has no calls of its own/);
+});
+
+test('T-SEC-051: a limited sink runs the first entry of every category present in its values, and samplingProblems accepts the record the run writes', async () => {
+  const registry = loadRegistry();
+  const corpus = loadCorpus(CORPUS);
+  const page = fakePage();
+  const run = await runCorpusThroughSinks(page, { registry, corpus, reach: reachAll(registry, page), app: APP });
+  assert.deepEqual(samplingProblems(run.modes, run.results, { registry, corpus }), []);
+  assert.equal(Object.keys(run.modes).length, 19);
+  assert.equal(run.modes['price-code'], 'sampled (16 of 75)');
+  assert.equal(run.modes['details-email'], 'full');
+  const categories = new Set(corpus.map((e) => e.category));
+  assert.equal(categories.size, 16);
+  for (const sink of registry) {
+    const wanted = new Set(valuesFor(sink, corpus).map((e) => e.category));
+    const ran = new Set(Object.keys(run.results[sink.id]).map((id) => corpus.find((e) => e.id === id).category));
+    assert.deepEqual([...ran].sort(), [...wanted].sort(), `${sink.id} ran every category of its values`);
+    if (run.modes[sink.id] !== 'full') {
+      for (const category of wanted) assert.equal(Object.keys(run.results[sink.id]).filter((id) => corpus.find((e) => e.id === id).category === category).length, 1, `${sink.id} ${category}`);
+      const first = sampleFor(valuesFor(sink, corpus)).map((e) => e.id);
+      assert.deepEqual(Object.keys(run.results[sink.id]).sort(), first.sort(), `${sink.id} runs the first entry of each category`);
+    }
+  }
+  assert.deepEqual(
+    Object.keys(run.modes).filter((id) => run.modes[id] !== 'full'),
+    ['price-code', 'review-name', 'review-email', 'confirmation-name', 'confirmation-email', 'manage-name', 'manage-email-shown', 'ics-content', 'admin-booking-list'],
+  );
+});
+
+test('T-PROOF-009: samplingProblems names a missing category, a missing mode, a sink sampled that is not limited and a wrong count', async () => {
+  const registry = loadRegistry();
+  const corpus = loadCorpus(CORPUS);
+  const page = fakePage();
+  const { modes, results } = await runCorpusThroughSinks(page, { registry, corpus, reach: reachAll(registry, page), app: null });
+  const copy = (value) => JSON.parse(JSON.stringify(value));
+  const problems = (m, r) => samplingProblems(m, r, { registry, corpus }).join('\n');
+  assert.equal(problems(modes, results), '');
+  for (const none of [null, undefined, {}]) assert.match(problems(none, results), /no record of the sampling/);
+
+  const noMode = copy(modes);
+  delete noMode['review-name'];
+  assert.match(problems(noMode, results), /review-name: no mode recorded/);
+
+  const fullButLimited = { ...modes, 'price-code': 'full' };
+  assert.match(problems(fullButLimited, results), /price-code: a limited sink is recorded as "full", expected "sampled \(16 of 75\)"/);
+
+  const sampledButFree = { ...modes, 'details-name': 'sampled (16 of 75)' };
+  assert.match(problems(sampledButFree, results), /details-name: recorded as "sampled \(16 of 75\)" but it is not on the list of limited sinks/);
+
+  const wrongCount = { ...modes, 'price-code': 'sampled (15 of 75)' };
+  assert.match(problems(wrongCount, results), /price-code: a limited sink is recorded as "sampled \(15 of 75\)"/);
+
+  const lostCategory = copy(results);
+  const dropped = corpus.find((e) => e.id in lostCategory['price-code']);
+  const sameCategory = Object.keys(lostCategory['price-code']).filter((id) => corpus.find((e) => e.id === id).category === dropped.category);
+  for (const id of sameCategory) delete lostCategory['price-code'][id];
+  assert.match(problems({ ...modes, 'price-code': `sampled (15 of 75)` }, lostCategory), new RegExp(`price-code: no entry of the category ${dropped.category} was run`));
+
+  const shortFull = copy(results);
+  delete shortFull['details-name'][corpus[0].id];
+  assert.match(problems(modes, shortFull), /details-name: full, but 74 of 75 values ran/);
+  const lostFullCategory = copy(results);
+  for (const e of corpus.filter((x) => x.category === corpus[0].category)) delete lostFullCategory['details-email'][e.id];
+  assert.match(problems(modes, lostFullCategory), new RegExp(`details-email: no entry of the category ${corpus[0].category} was run`));
+});
+
+test('T-SEC-051: the run logs one line when a sink starts and one when it ends, with the sink, the entries and the seconds, also when it cannot open', async () => {
+  const registry = loadRegistry().filter((s) => ['details-name', 'details-email', ...SHARING].includes(s.id));
+  const corpus = loadCorpus(CORPUS).slice(0, 4);
+  const page = fakePage();
+  const reach = reachAll(registry, page);
+  reach['details-email'].open = async () => {
+    throw new Error('no session with a free seat');
+  };
+  let clock = 1_000;
+  const lines = [];
+  await runCorpusThroughSinks(page, {
+    registry, corpus, reach, app: null,
+    now: () => (clock += 1500),
+    log: (line) => lines.push(line),
+  });
+  assert.deepEqual(lines, [
+    'sink details-name start: 4 entries',
+    'sink details-name done: 4 entries, 1.5 s',
+    'sink details-email start: 4 entries',
+    'sink details-email done: 4 entries, 1.5 s',
+    'sink class-search (shared with search-chip, search-chip-label, search-empty) start: 4 entries',
+    'sink class-search (shared with search-chip, search-chip-label, search-empty) done: 4 entries, 1.5 s',
+  ]);
+  const plain = await runCorpusThroughSinks(page, { registry: registry.slice(0, 1), corpus, reach, app: null });
+  assert.equal(plain.opens, 1, 'log is optional');
+});
+
+test('T-SEC-051: text-sinks.e2e.ts logs through console.log and hands the modes to recordCorpus', () => {
+  const file = readFileSync(join(ROOT, 'frontend/e2e/text-sinks.e2e.ts'), 'utf8');
+  assert.match(file, /log: \(line\) => console\.log\(`T-SEC-051 \$\{line\}`\)/);
+  assert.match(file, /recordCorpus\(PROOF_DIR, run\.results, run\.modes\)/);
+  assert.match(file, /test\.setTimeout\(40 \* 60 \* 1000\)/, 'the test timeout stays');
 });

@@ -253,21 +253,39 @@ export function recordRequests(dir, testId, delta, durationMs) {
 
 const RESULT_START = /^(shown as text|checked|failed)/;
 
-/** Writes the results of the corpus run (results[sink][entry] from runCorpusThroughSinks) as `corpus` of <dir>/proof-report.json. */
-export function recordCorpus(dir, results) {
+const MODE = /^(?:full|sampled \((\d+) of (\d+)\))$/;
+
+/** True for "full" and for "sampled (n of total)" with 1 <= n <= total. */
+export function isMode(mode) {
+  if (typeof mode !== 'string') return false;
+  const m = MODE.exec(mode);
+  return m !== null && (m[1] === undefined || (Number(m[1]) >= 1 && Number(m[1]) <= Number(m[2])));
+}
+
+/**
+ * Writes the results of the corpus run (results[sink][entry] from runCorpusThroughSinks) as `corpus.sinks` of <dir>/proof-report.json,
+ * and for every sink how much of its values it ran, as `corpus.modes[sink]` ("full" or "sampled (n of total)", runCorpusThroughSinks().modes).
+ */
+export function recordCorpus(dir, results, modes) {
   for (const [sink, entries] of Object.entries(results)) {
     for (const [entry, result] of Object.entries(entries)) {
       if (typeof result !== 'string' || !RESULT_START.test(result)) throw new Error(`corpus ${sink} ${entry}: not a result ("shown as text", "checked" or "failed: ...")`);
     }
+    if (!isMode(modes?.[sink])) throw new Error(`corpus ${sink}: not a mode ("full" or "sampled (n of total)")`);
   }
   const report = readReport(dir) ?? {};
-  report.corpus = { measured: true, sinks: results };
+  report.corpus = { measured: true, sinks: results, modes: Object.fromEntries(Object.keys(results).map((sink) => [sink, modes[sink]])) };
   writeReport(dir, report);
 }
 
 /** The results T-SEC-051 recorded (`corpus.sinks`), or null when there is no report or no corpus section. */
 export function readCorpus(dir) {
   return readReport(dir)?.corpus?.sinks ?? null;
+}
+
+/** The mode of every sink T-SEC-051 recorded (`corpus.modes`), or null. */
+export function readCorpusModes(dir) {
+  return readReport(dir)?.corpus?.modes ?? null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

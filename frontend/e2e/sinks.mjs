@@ -79,8 +79,23 @@ export function checkRegistry(registry, scanned) {
     ids.add(s.id);
     if (!s.route?.startsWith('/') || !s.selector) problems.push(`${s.id} needs a route and a selector`);
     if (!PAGES.includes(s.pages)) problems.push(`${s.id} needs pages "one" or "per-value", not ${JSON.stringify(s.pages)}`);
+    for (const part of ['setup', 'perEntry']) problems.push(...costProblems(s.id, part, s[part]));
   }
   const byId = new Map(registry.map((s) => [s.id, s]));
+  registry.forEach((s, index) => {
+    if (s.reusesBookingsOf !== undefined) {
+      const lead = byId.get(s.reusesBookingsOf);
+      if (!lead || registry.indexOf(lead) >= index) problems.push(`${s.id} reuses the bookings of ${s.reusesBookingsOf}, which is not an earlier sink of the registry`);
+      else if (lead.reusesBookingsOf !== undefined || lead.value !== s.value || lead.pages !== s.pages) {
+        problems.push(`${s.id} cannot reuse the bookings of ${lead.id}: it needs the same value and pages, and a lead that makes its own bookings`);
+      } else if (Object.keys(s.perEntry ?? {}).length > 0 || Object.keys(s.setup ?? {}).length > 0) problems.push(`${s.id} reuses bookings, so it has no calls of its own`);
+    }
+    try {
+      if (s.stored === true && !isLimited(s, registry)) problems.push(`${s.id} is stored but no scope of its calls is limited, so it would not be sampled`);
+    } catch {
+      // the reusesBookingsOf problem above already names it
+    }
+  });
   for (const s of registry) {
     if (s.sharesPassWith === undefined) continue;
     const lead = byId.get(s.sharesPassWith);
@@ -90,6 +105,7 @@ export function checkRegistry(registry, scanned) {
       for (const field of SHARED) {
         if (s[field] !== lead[field]) problems.push(`${s.id} cannot share the pass of ${lead.id}: ${field} is ${JSON.stringify(s[field])}, not ${JSON.stringify(lead[field])}`);
       }
+      if (Object.keys(s.perEntry ?? {}).length > 0 || Object.keys(s.setup ?? {}).length > 0) problems.push(`${s.id} shares the pass of ${lead.id}, so it has no calls of its own`);
     }
   }
   return {
@@ -114,15 +130,49 @@ export function valuesFor(sink, corpus) {
   return corpus;
 }
 
-/** One entry per corpus category: sinks behind a booking write stay inside booking_create 10/min (SPEC.md 5.4, D-28). */
-export function serverSample(entries) {
+/** The scopes of SPEC.md 5.4 with a limit of 30 per minute or less (a node test compares this set with the table). */
+export const LIMITED_SCOPES = new Set(['discount_apply', 'booking_create', 'booking_lookup', 'booking_change', 'quote']);
+/** The scopes a sink cost may name, and `pageLoads` (page loads of the sink, each PAGE_READS catalog reads in sink-reach.ts). */
+export const COST_KEYS = new Set([...LIMITED_SCOPES, 'catalog_read', 'pageLoads']);
+
+function costProblems(id, part, cost) {
+  if (cost === null || typeof cost !== 'object' || Array.isArray(cost)) return [`${id} needs ${part}: an object of calls per scope (text-sinks.json)`];
+  return Object.entries(cost).flatMap(([scope, n]) => [
+    ...(COST_KEYS.has(scope) ? [] : [`${id} ${part} names the unknown scope ${scope}`]),
+    ...(Number.isInteger(n) && n > 0 ? [] : [`${id} ${part} ${scope} is not a positive whole number`]),
+  ]);
+}
+
+/**
+ * A sink is limited when a call it makes for each entry uses a scope of LIMITED_SCOPES; a sink with `reusesBookingsOf` is limited like
+ * the sink whose bookings it reuses. `registry` is needed only for such a sink.
+ */
+export function isLimited(sink, registry) {
+  let lead = sink;
+  if (sink.reusesBookingsOf !== undefined) {
+    lead = registry?.find((s) => s.id === sink.reusesBookingsOf);
+    if (!lead) throw new Error(`${sink.id} reuses the bookings of ${sink.reusesBookingsOf}, which is not in the registry`);
+  }
+  return [sink, lead].some((s) => Object.keys(s.perEntry ?? {}).some((scope) => LIMITED_SCOPES.has(scope)));
+}
+
+/** One entry per corpus category (the first of each): a representative set for a sink behind a limited scope (SPEC.md 5.4, D-28, D-79). */
+export function sampleFor(entries) {
   const seen = new Map();
   for (const e of entries) if (!seen.has(e.category)) seen.set(e.category, e);
   return [...seen.values()];
 }
+export const serverSample = sampleFor;
 
-/** The entries a sink takes: the whole corpus, or for a sink behind a booking write one entry per category (SPEC.md 5.4). */
-export const entriesFor = (sink, corpus) => (sink.stored ? serverSample(valuesFor(sink, corpus)) : valuesFor(sink, corpus));
+/** The entries a sink takes: everything it stores or refuses alike, or for a limited sink the first entry of each category. */
+export const entriesFor = (sink, corpus, registry) => (isLimited(sink, registry) ? sampleFor(valuesFor(sink, corpus)) : valuesFor(sink, corpus));
+
+/** "full", or "sampled (n of total)": how much of the values of a sink it runs (written into proof-report.json). */
+export function modeOf(sink, corpus, registry) {
+  const n = entriesFor(sink, corpus, registry).length;
+  const total = valuesFor(sink, corpus).length;
+  return isLimited(sink, registry) ? `sampled (${n} of ${total})` : 'full';
+}
 
 const FRAME_TAGS = ['header', 'nav', 'main', 'footer', 'h1'];
 const PAGES = ['one', 'per-value'];
@@ -173,13 +223,14 @@ const hasReach = (reach, sink) => typeof reach?.enter === 'function' && (sink.pa
  * Runs the corpus through every sink of the registry. `reach[id].enter(page, value, entry)` enters the value at the sink or opens the
  * place that shows it; for a sink with pages "one" `reach[id].open(page)` goes to the page first, once, and every value is entered on
  * that page in turn. Each value is judged alone: the page flag, a dialog, a CSP violation, the DOM signature (pageState) and, for a
- * sink that shows text, the text as typed. Returns { failures, runs, opens, results }, where results[sink][entry] is "shown as text",
+ * sink that shows text, the text as typed. Returns { failures, runs, opens, results, modes }, where results[sink][entry] is "shown as text",
  * "checked" or "failed: <problems>". A sink with `sharesPassWith` (text-sinks.json) takes no pass of its own: the pass of the lead sink
  * is its pass (the same page, the same values entered once, the same page state), and each member gets a result for every entry,
- * with its own text check if it has one. `opens` counts passes, `runs` counts every sink and entry result. Throws before any work when the registry or `reach` is incomplete. `app` is the Angular app
+ * with its own text check if it has one. `modes[sink]` is "full" or "sampled (n of total)" (modeOf). `log(line)` is called when a pass starts and
+ * when it ends (also when it cannot open), with the sink, the number of entries and the seconds it took. `opens` counts passes, `runs` counts every sink and entry result. Throws before any work when the registry or `reach` is incomplete. `app` is the Angular app
  * folder to scan (null skips the scan, for a partial registry).
  */
-export async function runCorpusThroughSinks(page, { registry, corpus, reach, app = resolve(HERE, '../src/app') }) {
+export async function runCorpusThroughSinks(page, { registry, corpus, reach, app = resolve(HERE, '../src/app'), log = (_line) => {}, now = () => Date.now() }) {
   if (app) {
     const { missing, stale, problems } = checkRegistry(registry, scanTemplates(app));
     const wrong = [...missing.map((m) => `not in the registry: ${m}`), ...stale.map((s) => `gone from the templates: ${s}`), ...problems];
@@ -196,15 +247,16 @@ export async function runCorpusThroughSinks(page, { registry, corpus, reach, app
   page.on('dialog', onDialog);
   const failures = [];
   const results = {};
+  const modes = Object.fromEntries(registry.map((s) => [s.id, modeOf(s, corpus, registry)]));
   let runs = 0;
   let opens = 0;
   try {
     for (const sink of registry) {
       if (sink.sharesPassWith !== undefined) continue;
       const group = [sink, ...registry.filter((s) => s.sharesPassWith === sink.id)];
-      const entries = entriesFor(sink, corpus);
+      const entries = entriesFor(sink, corpus, registry);
       for (const member of group.slice(1)) {
-        const same = entriesFor(member, corpus);
+        const same = entriesFor(member, corpus, registry);
         if (reach[member.id] !== reach[sink.id] || same.length !== entries.length || same.some((e, i) => e.id !== entries[i].id)) {
           throw new Error(`${member.id} cannot share the pass of ${sink.id}: not the same reach action and entries`);
         }
@@ -219,62 +271,69 @@ export async function runCorpusThroughSinks(page, { registry, corpus, reach, app
           results[member.id][entry.id] = all.length > 0 ? `failed: ${all.join('; ')}` : member.kind === 'shown' && member.exact !== false ? 'shown as text' : 'checked';
         }
       };
-      let baseline = null;
-      if (sink.pages === 'one') {
-        opens++;
-        try {
-          await reach[sink.id].open(page);
-          baseline = (await page.evaluate(pageState)).signature.frame;
-          dialogs.length = 0;
-        } catch (error) {
-          for (const entry of entries) record(entry, [`could not open the page: ${messageOf(error)}`]);
-          continue;
-        }
-      }
-      for (const entry of entries) {
-        const problems = [];
-        let entered = true;
-        try {
-          await reach[sink.id].enter(page, entry.value, entry);
-        } catch (error) {
-          entered = false;
-          problems.push(messageOf(error));
-        }
-        let state = null;
-        try {
-          state = await page.evaluate(pageState);
-        } catch (error) {
-          problems.push(`could not read the page: ${messageOf(error)}`);
-        }
-        problems.push(...dialogs.splice(0));
-        if (state) {
-          if (state.pwned !== undefined) problems.push('window.__pwned was set');
-          if (state.violations.length > 0) problems.push(`CSP violation ${state.violations.join('; ')}`);
-          if (state.signature.active.length > 0) problems.push(`the page holds what the app never ships: ${state.signature.active.join(', ')}`);
-          if (baseline === null && entered) baseline = state.signature.frame;
-          if (baseline !== null && FRAME_TAGS.some((t) => state.signature.frame[t] !== baseline[t])) {
-            problems.push(`the page frame changed (${frameText(baseline)} became ${frameText(state.signature.frame)})`);
+      const label = group.length > 1 ? `${sink.id} (shared with ${group.slice(1).map((m) => m.id).join(', ')})` : sink.id;
+      const started = now();
+      log(`sink ${label} start: ${entries.length} entries`);
+      try {
+        let baseline = null;
+        if (sink.pages === 'one') {
+          opens++;
+          try {
+            await reach[sink.id].open(page);
+            baseline = (await page.evaluate(pageState)).signature.frame;
+            dialogs.length = 0;
+          } catch (error) {
+            for (const entry of entries) record(entry, [`could not open the page: ${messageOf(error)}`]);
+            continue;
           }
         }
-        const texts = new Map();
-        if (entered && state) {
-          for (const member of group.filter((m) => m.kind === 'shown' && m.exact !== false)) {
-            try {
-              const found = await page.locator(member.selector).allInnerTexts();
-              const typed = (member.value === 'name' ? (entry.expect.stored_name ?? entry.value) : entry.value).normalize('NFC').trim();
-              if (!found.some((t) => t.includes(typed))) texts.set(member.id, 'the value is not shown as typed');
-            } catch (error) {
-              texts.set(member.id, `could not read the text: ${messageOf(error)}`);
+        for (const entry of entries) {
+          const problems = [];
+          let entered = true;
+          try {
+            await reach[sink.id].enter(page, entry.value, entry);
+          } catch (error) {
+            entered = false;
+            problems.push(messageOf(error));
+          }
+          let state = null;
+          try {
+            state = await page.evaluate(pageState);
+          } catch (error) {
+            problems.push(`could not read the page: ${messageOf(error)}`);
+          }
+          problems.push(...dialogs.splice(0));
+          if (state) {
+            if (state.pwned !== undefined) problems.push('window.__pwned was set');
+            if (state.violations.length > 0) problems.push(`CSP violation ${state.violations.join('; ')}`);
+            if (state.signature.active.length > 0) problems.push(`the page holds what the app never ships: ${state.signature.active.join(', ')}`);
+            if (baseline === null && entered) baseline = state.signature.frame;
+            if (baseline !== null && FRAME_TAGS.some((t) => state.signature.frame[t] !== baseline[t])) {
+              problems.push(`the page frame changed (${frameText(baseline)} became ${frameText(state.signature.frame)})`);
             }
           }
+          const texts = new Map();
+          if (entered && state) {
+            for (const member of group.filter((m) => m.kind === 'shown' && m.exact !== false)) {
+              try {
+                const found = await page.locator(member.selector).allInnerTexts();
+                const typed = (member.value === 'name' ? (entry.expect.stored_name ?? entry.value) : entry.value).normalize('NFC').trim();
+                if (!found.some((t) => t.includes(typed))) texts.set(member.id, 'the value is not shown as typed');
+              } catch (error) {
+                texts.set(member.id, `could not read the text: ${messageOf(error)}`);
+              }
+            }
+          }
+          record(entry, problems, (member) => (texts.has(member.id) ? [texts.get(member.id)] : []));
         }
-        record(entry, problems, (member) => (texts.has(member.id) ? [texts.get(member.id)] : []));
+      } finally {
+        log(`sink ${label} done: ${entries.length} entries, ${((now() - started) / 1000).toFixed(1)} s`);
       }
     }
   } finally {
     page.off('dialog', onDialog);
   }
-  return { failures, runs, opens, results };
+  return { failures, runs, opens, results, modes };
 }
 
 /**
@@ -287,13 +346,43 @@ export function corpusProblems(record, { registry, corpus }) {
   }
   const problems = [];
   for (const sink of registry) {
-    for (const entry of entriesFor(sink, corpus)) {
+    for (const entry of entriesFor(sink, corpus, registry)) {
       const result = record[sink.id]?.[entry.id];
       const at = `${sink.id} ${entry.id}`;
       if (typeof result !== 'string') problems.push(`${at}: no result in the record of T-SEC-051`);
       else if (result.startsWith('failed')) problems.push(`${at}: ${result}`);
       else if (sink.kind === 'shown' && sink.exact !== false && result !== 'shown as text') problems.push(`${at}: the result is "${result}", not "shown as text"`);
     }
+  }
+  return problems;
+}
+
+/**
+ * Problems of the sampling T-SEC-051 recorded (`corpus.modes` and `corpus.sinks` of proof-report.json): for every sink, every category
+ * of its values has at least one entry with a result; its mode is "full" when it is not a limited sink (limited scopes: LIMITED_SCOPES) and
+ * "sampled (n of total)" with the n it ran and the total it could have run when it is; a sink recorded as sampled that is not limited, a
+ * limited sink recorded as full and a sink without a mode are problems. Nothing is skipped silently.
+ */
+export function samplingProblems(modes, results, { registry, corpus }) {
+  if (modes === null || modes === undefined || typeof modes !== 'object' || Object.keys(modes).length === 0) {
+    return ['no record of the sampling: T-SEC-051 has to run first and write corpus.modes into proof-report.json'];
+  }
+  const problems = [];
+  const category = new Map(corpus.map((e) => [e.id, e.category]));
+  for (const sink of registry) {
+    const values = valuesFor(sink, corpus);
+    const ran = Object.keys(results?.[sink.id] ?? {});
+    const ranCategories = new Set(ran.map((id) => category.get(id)));
+    for (const name of [...new Set(values.map((e) => e.category))].filter((c) => !ranCategories.has(c))) {
+      problems.push(`${sink.id}: no entry of the category ${name} was run`);
+    }
+    const mode = modes[sink.id];
+    const limited = isLimited(sink, registry);
+    if (typeof mode !== 'string') problems.push(`${sink.id}: no mode recorded`);
+    else if (!limited && mode !== 'full') problems.push(`${sink.id}: recorded as "${mode}" but it is not on the list of limited sinks (scopes ${[...LIMITED_SCOPES].join(', ')}), so it runs every value`);
+    else if (limited && mode !== `sampled (${ran.length} of ${values.length})`) {
+      problems.push(`${sink.id}: a limited sink is recorded as "${mode}", expected "sampled (${ran.length} of ${values.length})"`);
+    } else if (!limited && ran.length !== values.length) problems.push(`${sink.id}: full, but ${ran.length} of ${values.length} values ran`);
   }
   return problems;
 }

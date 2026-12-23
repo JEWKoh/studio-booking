@@ -22,5 +22,8 @@ export default defineConfig({
     baseURL: process.env['BASE_URL'] ?? 'http://127.0.0.1:8000',
     ...devices['Desktop Chrome'],
     trace: 'off',
+    // One stuck action or page load fails after 30 s with its own message, not after the 40 minute test timeout (K-8.8.3).
+    actionTimeout: 30000,
+    navigationTimeout: 30000,
   },
 });

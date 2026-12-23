@@ -33,6 +33,10 @@ A booking site for a fictional pottery studio, "Kiln and Clay Studio". Angular f
 - No usability test with real people, no screen reader test. Accessibility target: WCAG 2.2 AA, with no conformance claim.
 - The layout-shift budget is not set, because nothing has measured it.
 
+## The proof run
+
+- Sinks whose calls use a limit of 30 per minute or less (discount code, booking write, manage look-up, quote) run the first entry of each category of the hostile corpus (16 of 75 for a field, fewer for stored names and e-mails). The other sinks run every entry. `proof-report.json` records which, and the limits of SPEC.md 5.4 are not raised and not bypassed. See D-79 and the time table in [docs/SECURITY.md](docs/SECURITY.md).
+
 ## Documents
 
 - [SPEC.md](SPEC.md): Parts, contracts, constants and the index of every requirement.
