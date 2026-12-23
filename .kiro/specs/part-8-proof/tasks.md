@@ -55,9 +55,9 @@ Depends on: 8.2
 
 Checklist:
 
-- [ ] K-8.3.1 test(platform): Review features/ scenarios and write failing tests: e2e.yml with the real backend and the restart survival check; Screenshots and an honest proof-report.json; Optional proof branch job; run-local.sh tested in the e2e workflow
-- [ ] K-8.3.2 ci(platform): Implement until the tests pass: e2e.yml with the real backend and the restart survival check; Screenshots and an honest proof-report.json; Optional proof branch job; run-local.sh tested in the e2e workflow
-- [ ] K-8.3.3 refactor(platform): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
+- [x] K-8.3.1 test(platform): Review features/ scenarios and write failing tests: e2e.yml with the real backend and the restart survival check; Screenshots and an honest proof-report.json; Optional proof branch job; run-local.sh tested in the e2e workflow
+- [x] K-8.3.2 ci(platform): Implement until the tests pass: e2e.yml with the real backend and the restart survival check; Screenshots and an honest proof-report.json; Optional proof branch job; run-local.sh tested in the e2e workflow
+- [x] K-8.3.3 refactor(platform): Refactor only if the code needs it (no new behaviour); run the whole suite of what this batch touched and update the SPEC.md and design.md tables if a name changed
 
 ## Batch 8.4: UX case study and README with proof      Part 8. Services touched: docs
 
