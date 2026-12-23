@@ -1,0 +1,170 @@
+// F-PROOF-02, F-PROOF-06, F-PROOF-08, NF-PERF-02: the helpers of frontend/e2e/proof.e2e.ts. Plain ES module without
+// dependencies, so its logic is tested in Node (scripts/e2e-proof.test.mjs) and the browser run in GitHub Actions uses the same code.
+// Throttle-safe by design (SPEC.md 5.4, D-28): the suite waits, it never raises a limit or sends a bypass.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const MINUTE = 60_000;
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// ---------------------------------------------------------------------------------------------------------------------
+// F-PROOF-08: the throttle scopes of SPEC.md 5.4 and the helpers that keep the suite inside them.
+
+/** The throttle scope of an API request, or null when it is not throttled (health, pages, assets). */
+export function scopeOf(method, url) {
+  const path = new URL(url, 'http://app.invalid').pathname;
+  const verb = method.toUpperCase();
+  if (verb === 'GET' && /^\/api\/v1\/(classes|sessions|exchange-rates)\/(?:[^/]+\/)?$/.test(path)) return 'catalog_read';
+  if (verb === 'POST' && path === '/api/v1/quotes/') return 'quote';
+  if (verb === 'POST' && path === '/api/v1/discounts/apply/') return 'discount_apply';
+  if (verb === 'POST' && path === '/api/v1/bookings/') return 'booking_create';
+  if (/^\/api\/v1\/bookings\/[^/]+\/$/.test(path)) {
+    if (verb === 'GET') return 'booking_lookup';
+    if (verb === 'PATCH') return 'booking_change';
+  }
+  return null;
+}
+
+/** Highest number of requests of each scope inside any window of one minute. `log` is a list of { scope, at } (at in ms). */
+export function maxPerMinute(log) {
+  const byScope = {};
+  for (const { scope, at } of log) (byScope[scope] ??= []).push(at);
+  const result = {};
+  for (const [scope, times] of Object.entries(byScope)) {
+    times.sort((a, b) => a - b);
+    result[scope] = Math.max(...times.map((start) => times.filter((t) => t >= start && t < start + MINUTE).length));
+  }
+  return result;
+}
+
+/** Scopes whose highest count per minute is above the limit: [{ scope, count, limit }]. `limits` is { scope: calls per minute }. */
+export function overLimit(log, limits) {
+  return Object.entries(maxPerMinute(log))
+    .filter(([scope, count]) => count > (limits[scope] ?? Infinity))
+    .map(([scope, count]) => ({ scope, count, limit: limits[scope] }));
+}
+
+/**
+ * A sliding-window budget: `reserve(scope, n)` returns when n more calls of the scope fit into the limit of the last minute,
+ * and waits (sleeps) until then. The margin covers the difference between the client clock and the server clock.
+ */
+export class Budget {
+  #limits;
+  #now;
+  #sleep;
+  #margin;
+  #calls = {};
+
+  constructor(limits, { now = Date.now, sleep = defaultSleep, margin = 1000 } = {}) {
+    this.#limits = limits;
+    this.#now = now;
+    this.#sleep = sleep;
+    this.#margin = margin;
+  }
+
+  async reserve(scope, n = 1) {
+    const limit = this.#limits[scope];
+    if (limit === undefined) throw new Error(`unknown throttle scope ${scope}`);
+    if (n > limit) throw new Error(`${n} calls of ${scope} are more than the limit of ${limit} per minute`);
+    const calls = (this.#calls[scope] ??= []);
+    for (;;) {
+      const now = this.#now();
+      while (calls.length > 0 && calls[0] + MINUTE + this.#margin <= now) calls.shift();
+      if (calls.length + n <= limit) {
+        for (let i = 0; i < n; i++) calls.push(now);
+        return;
+      }
+      await this.#sleep(Math.max(1, calls[0] + MINUTE + this.#margin - now));
+    }
+  }
+}
+
+/**
+ * Runs `step`; when the page saw a 429 meanwhile, waits the seconds of its Retry-After (plus one) and runs it again (D-28).
+ * A step that throws after a 429 (the page broke on the error answer) is waited for and run again as well. A step that throws
+ * with no 429 is a real failure and is thrown at once. Gives up after `attempts` waits.
+ */
+export async function waitForRetryAfter(page, step, { sleep = defaultSleep, attempts = 5 } = {}) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    let wait = 0;
+    const seen = (response) => {
+      if (response.status() === 429) wait = Math.max(wait, Number(response.headers()['retry-after'] ?? '1') || 1);
+    };
+    page.on('response', seen);
+    let failure = null;
+    try {
+      await step();
+    } catch (error) {
+      failure = error;
+    } finally {
+      page.off('response', seen);
+    }
+    if (wait === 0) {
+      if (failure !== null) throw failure;
+      return;
+    }
+    await sleep((wait + 1) * 1000);
+  }
+  throw new Error(`still limited after ${attempts} waits`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// F-PROOF-02: axe results. A violation fails the run and the report is attached by the caller.
+
+/** One line per violation: rule id, impact, help text, and the targets of the nodes. */
+export function formatViolations(results) {
+  return results.violations
+    .map((v) => `${v.id} (${v.impact ?? 'no impact'}): ${v.help}\n${v.nodes.map((n) => `    ${n.target.join(' ')}`).join('\n')}`)
+    .join('\n');
+}
+
+/** An Error that names the page and lists the violations, or null when there is none. */
+export function violationsError(label, results) {
+  if (results.violations.length === 0) return null;
+  return new Error(`axe found ${results.violations.length} violation(s) on ${label}\n${formatViolations(results)}`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// F-PROOF-06: the expected console list. Each entry has a reason. Everything else of type error or warning fails the run.
+
+export const EXPECTED_CONSOLE = [
+  {
+    type: 'error',
+    pattern: /^Failed to load resource: the server responded with a status of 404\b/,
+    sample: 'Failed to load resource: the server responded with a status of 404 (Not Found)',
+    reason: 'the "not found" test looks up a reference that does not exist and the browser logs the 404 answer of the API',
+  },
+];
+
+/** The console messages of type error or warning that are not on the expected list. */
+export function unexpectedConsole(messages) {
+  return messages.filter((m) => (m.type === 'error' || m.type === 'warning') && !EXPECTED_CONSOLE.some((e) => e.type === m.type && e.pattern.test(m.text)));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// NF-PERF-02: layout shift. The report holds measured values only.
+
+/** Init script: collects the layout shifts that happen without recent input in window.__shift (the value of CLS). */
+export const SHIFT_SCRIPT =
+  "window.__shift = 0; new PerformanceObserver((list) => { for (const e of list.getEntries()) if (!e.hadRecentInput) window.__shift += e.value; }).observe({ type: 'layout-shift', buffered: true });";
+
+/** The budget is set from the first run: with no budget yet the first value passes and becomes the budget. */
+export function layoutShiftBudget(value, budget) {
+  if (budget === null || budget === undefined) return { ok: true, budget: null, note: 'no budget yet: this first run sets it' };
+  return { ok: value <= budget, budget };
+}
+
+/** Appends a measured entry to `section` of <dir>/proof-report.json. Refuses anything that is not a measured number. */
+export function recordProof(dir, section, entry) {
+  if (entry.measured !== true) throw new Error(`entry of ${section} is not marked measured`);
+  if (typeof entry.value !== 'number' || !Number.isFinite(entry.value)) throw new Error(`entry of ${section} has no number as value`);
+  const file = join(dir, 'proof-report.json');
+  let report = {};
+  try {
+    report = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    mkdirSync(dir, { recursive: true });
+  }
+  (report[section] ??= []).push(entry);
+  writeFileSync(file, `${JSON.stringify(report, null, 2)}\n`);
+}

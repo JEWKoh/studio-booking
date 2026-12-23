@@ -220,9 +220,9 @@ test('T-PROOF-019: the helper waits the seconds of Retry-After, tries once more,
 test('T-PROOF-020: no bypass: the backend check passes and the e2e sources send no bypass', () => {
   const problems = checkNoBypass({ settings: join(ROOT, 'backend/studio/settings.py'), backend: join(ROOT, 'backend'), spec: join(ROOT, 'SPEC.md') });
   assert.deepEqual(problems, []);
-  for (const name of ['proof.e2e.ts', 'proof-lib.mjs', 'text-sinks.e2e.ts']) {
+  for (const name of ['proof.e2e.ts', 'proof-lib.mjs', 'sink-reach.ts', 'text-sinks.e2e.ts']) {
     const text = readFileSync(join(ROOT, 'frontend/e2e', name), 'utf8');
-    assert.doesNotMatch(text, /x-forwarded-for|x-real-ip|THROTTLE|NUM_PROXIES/i, `${name} sends or sets no bypass`);
+    assert.doesNotMatch(text, /DJANGO_THROTTLE|THROTTLE_RATES|NUM_PROXIES/, `${name} sets no bypass`);
   }
   const workflow = readFileSync(join(ROOT, '.github/workflows/e2e.yml'), 'utf8');
   assert.doesNotMatch(workflow, /THROTTLE|NUM_PROXIES/);

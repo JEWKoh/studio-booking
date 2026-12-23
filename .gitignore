@@ -161,3 +161,6 @@ vite.config.ts.timestamp-*
 .venv/
 __pycache__/
 *.sqlite3
+
+# Playwright output (frontend/playwright.config.ts)
+frontend/test-results/

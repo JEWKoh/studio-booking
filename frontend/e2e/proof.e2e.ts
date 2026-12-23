@@ -1,0 +1,555 @@
+// F-PROOF-01 to F-PROOF-08, NF-PERF-02 (features/proof.feature, features/quality.feature): the proof suite, in a real browser against
+// the real Django server with the enforced CSP. Runs only in GitHub Actions through playwright.config.ts (batch 8.3 wires it into
+// e2e.yml); it has NOT run yet. The logic it uses (frontend/e2e/proof-lib.mjs) and the structure of this file are tested in Node by
+// scripts/e2e-proof.test.mjs. Throttle-safe by design (SPEC.md 5.4, D-28): one worker, tests in file order, a sliding-window Budget
+// before every burst of calls, waitForRetryAfter around the steps, and a check at the end that no minute went over a limit and no 429 came.
+import { AxeBuilder } from '@axe-core/playwright';
+import { expect, test, type Browser, type BrowserContextOptions, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseSpecRates } from '../../scripts/check-no-bypass.mjs';
+import { Budget, EXPECTED_CONSOLE, SHIFT_SCRIPT, layoutShiftBudget, overLimit, recordProof, scopeOf, unexpectedConsole, violationsError, waitForRetryAfter } from './proof-lib.mjs';
+import { GUARD_SCRIPT, loadCorpus, loadRegistry, runCorpusThroughSinks } from './sinks.mjs';
+import { book, reach, type Entry } from './sink-reach';
+
+const SLUG = 'wheel-throwing-basics';
+const PLAIN = { name: 'Mei Tan', email: 'mei.tan@example.com' };
+const DRAFT_KEY = '3f2b8c1e-5a47-4d9e-8b21-6c0d9a7e4f10';
+const WIDTHS = [320, 768, 1280];
+const THEMES = ['light', 'dark'] as const;
+const ZOOMS = [200, 400];
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const PROOF_DIR = process.env['PROOF_DIR'] ?? join(process.cwd(), 'test-results', 'proof');
+const LIMITS = Object.fromEntries(Object.entries(parseSpecRates(readFileSync(join(process.cwd(), '..', 'SPEC.md'), 'utf8'))).map(([scope, rate]) => [scope, Number(String(rate).split('/')[0])]));
+const budget = new Budget(LIMITS);
+
+// What every page of the suite reports. Read by the checks of own origin, console and CSP at the end of the file.
+const apiLog: { scope: string; at: number }[] = [];
+const throttled: string[] = [];
+const requests: string[] = [];
+const consoleLog: { type: string; text: string }[] = [];
+const bypassHeaders: string[] = [];
+const cspViolations: string[] = [];
+
+test.describe.configure({ mode: 'serial', timeout: 30 * 60 * 1000 });
+
+/** A page of a new context with the guard script, the reporting of requests, console messages and 429 answers, and a saved theme. */
+async function openPage(browser: Browser, options: BrowserContextOptions & { theme?: string } = {}): Promise<{ page: Page; close: () => Promise<void> }> {
+  const { theme, ...contextOptions } = options;
+  const context = await browser.newContext({ reducedMotion: 'reduce', ...contextOptions });
+  if (theme) await context.addInitScript((t) => { try { localStorage.setItem('kc.theme', t); } catch { /* storage blocked */ } }, theme);
+  const page = await context.newPage();
+  await page.addInitScript(GUARD_SCRIPT);
+  await page.addInitScript(SHIFT_SCRIPT);
+  track(page);
+  return { page, close: () => context.close() };
+}
+
+function track(page: Page): void {
+  page.on('request', (r) => {
+    requests.push(r.url());
+    for (const name of ['x-forwarded-for', 'x-real-ip']) if (name in r.headers()) bypassHeaders.push(`${name} on ${r.url()}`);
+    const scope = scopeOf(r.method(), r.url());
+    if (scope) apiLog.push({ scope, at: Date.now() });
+  });
+  page.on('response', (r) => { if (r.status() === 429) throttled.push(r.url()); });
+  page.on('console', (m) => consoleLog.push({ type: m.type(), text: m.text() }));
+  page.on('pageerror', (e) => consoleLog.push({ type: 'error', text: e.message }));
+}
+
+/** Reads the CSP violations the guard script collected on the current page. */
+async function collectViolations(page: Page): Promise<string[]> {
+  const found = await page.evaluate(() => (window as unknown as { __violations?: string[] }).__violations ?? []);
+  cspViolations.push(...found);
+  return found;
+}
+
+/** Goes to a page of the app and waits until it shows its main region. A page load costs a few catalog reads: the budget is spent first. */
+async function visit(page: Page, url: string): Promise<void> {
+  await budget.reserve('catalog_read', 6);
+  await waitForRetryAfter(page, async () => {
+    await page.goto(url);
+    await page.locator('main').first().waitFor();
+    await page.waitForLoadState('networkidle');
+  });
+  await collectViolations(page);
+}
+
+async function openSession(page: Page): Promise<number> {
+  await budget.reserve('catalog_read', 1);
+  const response = await page.request.get(`/api/v1/sessions/?class=${SLUG}&page_size=100`);
+  const body = (await response.json()) as { results: { id: number; seats_left: number; sold_out: boolean }[] };
+  const found = body.results.find((s) => s.seats_left >= 1 && !s.sold_out);
+  if (!found) throw new Error('no session with a free seat');
+  return found.id;
+}
+
+const choice = (session: number) => `class=${SLUG}&session=${session}&participants=1`;
+const shot = (page: Page, name: string) => page.screenshot({ path: join(PROOF_DIR, 'screenshots', `${name}.png`) });
+
+/** Books one seat through the pages (pointer and fill allowed here) and stays on the confirmation page. */
+async function bookOne(page: Page): Promise<{ reference: string; session: number }> {
+  const session = await openSession(page);
+  await budget.reserve('booking_create', 1);
+  await budget.reserve('catalog_read', 6);
+  const reference = await book(page, PLAIN);
+  void session;
+  return { reference, session };
+}
+
+async function lookUp(page: Page, reference: string): Promise<void> {
+  await budget.reserve('booking_lookup', 1);
+  await budget.reserve('catalog_read', 6);
+  await waitForRetryAfter(page, async () => {
+    await page.goto('/manage');
+    await page.fill('#manage-reference', reference);
+    await page.fill('#manage-email', PLAIN.email);
+    await page.getByRole('button', { name: 'Find my booking' }).click();
+    await page.locator('main .review-value').first().waitFor();
+  });
+}
+
+/** Saves a draft of one participant, so that the review step opens without a booking write. */
+async function seedDraft(page: Page, session: number): Promise<void> {
+  const draft = { version: 1, class: SLUG, session, participants: 1, ...PLAIN, key: DRAFT_KEY, quote: null };
+  await visit(page, '/');
+  await page.evaluate((text) => localStorage.setItem('kc.draft.v1', text), JSON.stringify(draft));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// F-PROOF-01: keyboard only.
+
+/** Presses Tab until `target` has the focus, and checks the focus on the way (F-PROOF-01, WCAG 2.4.7 and 2.4.11). */
+async function tabTo(page: Page, target: Locator, seen: string[]): Promise<void> {
+  for (let i = 0; i < 120; i++) {
+    await page.keyboard.press('Tab');
+    const focused = await target.first().evaluate((el) => el === document.activeElement, undefined, { timeout: 2000 }).catch(() => false);
+    if (focused) {
+      const problem = await focusProblem(page);
+      if (problem) seen.push(`${problem}: ${await target.first().innerText().catch(() => '(no text)')}`);
+      return;
+    }
+  }
+  throw new Error(`Tab never reached ${target}`);
+}
+
+/** A description of what is wrong with the focus indicator or its position, or null. */
+async function focusProblem(page: Page): Promise<string | null> {
+  return page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null;
+    if (!el || el === document.body) return 'nothing has the focus';
+    const style = getComputedStyle(el);
+    const outline = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
+    const shadow = style.boxShadow !== 'none';
+    if (!outline && !shadow) return 'no focus indicator (no outline, no box-shadow)';
+    const header = document.querySelector('header');
+    if (header && ['sticky', 'fixed'].includes(getComputedStyle(header).position)) {
+      const a = el.getBoundingClientRect();
+      const h = header.getBoundingClientRect();
+      if (a.top < h.bottom && a.bottom > h.top) return 'covered by the header';
+    }
+    return null;
+  });
+}
+
+/** The whole flow with keys only: Home, Classes, the time, details, review, confirmation, then manage, cancel and restore. */
+async function walkByKeyboard(page: Page, onStep: (name: string) => Promise<void>): Promise<{ reference: string; problems: string[] }> {
+  const problems: string[] = [];
+  const main = page.locator('main');
+  await budget.reserve('catalog_read', 24);
+  await budget.reserve('booking_create', 1);
+  await budget.reserve('booking_lookup', 1);
+  await budget.reserve('booking_change', 2);
+  await page.goto('/');
+  await main.first().waitFor();
+  await onStep('01-home');
+  await tabTo(page, page.getByRole('link', { name: 'Browse classes' }), problems);
+  await page.keyboard.press('Enter');
+  await page.waitForURL('**/classes');
+  await onStep('02-classes');
+  await tabTo(page, main.getByRole('link', { name: /^Book / }), problems);
+  await page.keyboard.press('Enter');
+  await page.waitForURL('**/book/time**');
+  await tabTo(page, page.locator('input[name="session"]:not([disabled])'), problems);
+  await page.keyboard.press('Space');
+  await onStep('03-time');
+  await tabTo(page, page.getByRole('button', { name: 'Continue' }), problems);
+  await page.keyboard.press('Enter');
+  await page.waitForURL('**/book/details**');
+  await tabTo(page, page.locator('#details-name'), problems);
+  await page.keyboard.type(PLAIN.name);
+  await tabTo(page, page.locator('#details-email'), problems);
+  await page.keyboard.type(PLAIN.email);
+  await onStep('04-details');
+  await tabTo(page, page.getByRole('button', { name: 'Review booking' }), problems);
+  await page.keyboard.press('Enter');
+  await page.waitForURL('**/book/review**');
+  await onStep('05-review');
+  await tabTo(page, page.getByRole('button', { name: 'Confirm booking' }), problems);
+  await page.keyboard.press('Enter');
+  await page.waitForURL('**/book/confirmation');
+  const reference = (await page.locator('.reference').first().innerText()).trim();
+  await onStep('06-confirmation');
+  await tabTo(page, page.getByRole('link', { name: 'Manage a booking' }).first(), problems);
+  await page.keyboard.press('Enter');
+  await page.waitForURL('**/manage');
+  await tabTo(page, page.locator('#manage-reference'), problems);
+  await page.keyboard.type(reference);
+  await tabTo(page, page.locator('#manage-email'), problems);
+  await page.keyboard.type(PLAIN.email);
+  await page.keyboard.press('Enter');
+  await page.locator('main .review-value').first().waitFor();
+  await onStep('07-manage');
+  await tabTo(page, page.getByRole('button', { name: 'Cancel booking' }), problems);
+  await page.keyboard.press('Enter');
+  await tabTo(page, page.getByRole('button', { name: 'Yes, cancel booking' }), problems);
+  await page.keyboard.press('Enter');
+  await tabTo(page, page.getByRole('button', { name: 'Undo' }), problems);
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Cancel booking' }).waitFor();
+  await onStep('08-restored');
+  return { reference, problems };
+}
+
+/** Counts pointer events of the page: a keyboard-only walk must leave it at zero. */
+async function countPointerEvents(page: Page): Promise<() => number> {
+  let count = 0;
+  await page.exposeFunction('__pointerSeen', () => void count++);
+  await page.addInitScript(() => {
+    for (const type of ['pointerdown', 'mousedown', 'touchstart', 'click']) {
+      // A click made by the Enter key has detail 0 and no pointer; a click with detail above 0 came from a pointer.
+      document.addEventListener(type, (e) => { if (type !== 'click' || (e as MouseEvent).detail > 0) (window as unknown as { __pointerSeen(): void }).__pointerSeen(); }, true);
+    }
+  });
+  return () => count;
+}
+
+test('T-PROOF-001: the whole flow by keyboard, from Home to a restored booking, sends no pointer event', async ({ browser }) => {
+  const { page, close } = await openPage(browser, { viewport: { width: 1280, height: 900 } });
+  const pointer = await countPointerEvents(page);
+  const { reference } = await walkByKeyboard(page, async () => {});
+  expect(reference).toMatch(/^KC-[A-Z0-9]{8}$/);
+  expect(pointer(), 'pointer events sent').toBe(0);
+  await close();
+});
+
+test('T-PROOF-002: the focus has a visible indicator (outline or box-shadow) and is not covered by the header at every step', async ({ browser }) => {
+  const { page, close } = await openPage(browser, { viewport: { width: 1280, height: 900 } });
+  const { problems } = await walkByKeyboard(page, (name) => shot(page, `keyboard-${name}`).then(() => undefined));
+  expect(problems).toEqual([]);
+  await close();
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// F-PROOF-02: axe on every step and state.
+
+/** Runs axe on the current page. Attaches the full result to the report; a violation fails the run. */
+async function checkAxe(page: Page, label: string, testInfo: TestInfo): Promise<void> {
+  const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+  await testInfo.attach(`axe ${label}.json`, { body: JSON.stringify(results.violations, null, 2), contentType: 'application/json' });
+  const error = violationsError(label, results);
+  if (error) throw error;
+}
+
+const swept = new Set<string>();
+
+/** Every page and state at one width and theme. The booking states (details, review, confirmation, manage with a booking) use one booking. */
+async function sweep(browser: Browser, width: number, theme: (typeof THEMES)[number], testInfo: TestInfo): Promise<void> {
+  const key = `${theme} ${width}`;
+  if (swept.has(key)) return;
+  const { page, close } = await openPage(browser, { viewport: { width, height: 900 }, colorScheme: theme, theme });
+  const at = (name: string) => `${name} at ${width} px, ${theme}`;
+  const check = async (name: string, url?: string) => {
+    if (url) await visit(page, url);
+    await checkAxe(page, at(name), testInfo);
+    await shot(page, `${theme}-${width}-${name.replace(/[^a-z0-9]+/gi, '-')}`);
+  };
+  try {
+    for (const url of ['/', '/classes', `/classes/${SLUG}`, '/about', '/accessibility', '/privacy', '/manage', `/book/time?class=${SLUG}`, '/error', '/page-that-does-not-exist']) {
+      await check(url, url);
+    }
+    const session = await openSession(page);
+    await check('details', `/book/details?${choice(session)}`);
+    await seedDraft(page, session);
+    await check('review', `/book/review?${choice(session)}`);
+    const { reference } = await bookOne(page);
+    await check('confirmation');
+    await lookUp(page, reference);
+    await check('manage with a booking');
+    await page.getByRole('button', { name: 'Cancel booking' }).click();
+    await page.getByRole('dialog').waitFor();
+    await check('manage cancel dialog');
+    await page.getByRole('button', { name: 'Keep booking' }).click();
+    swept.add(key);
+  } finally {
+    await close();
+  }
+}
+
+test('T-PROOF-003: axe reports no violation on every page and state at 320, 768 and 1280 px', async ({ browser }, testInfo) => {
+  for (const width of WIDTHS) await sweep(browser, width, 'light', testInfo);
+});
+
+test('T-PROOF-004: axe reports no violation in the light and in the dark theme', async ({ browser }, testInfo) => {
+  for (const theme of THEMES) for (const width of WIDTHS) await sweep(browser, width, theme, testInfo);
+  expect([...swept].sort()).toEqual(THEMES.flatMap((t) => WIDTHS.map((w) => `${t} ${w}`)).sort());
+});
+
+test('T-PROOF-005: a page with a known violation fails the axe helper and the report is attached', async ({ browser }, testInfo) => {
+  const { page, close } = await openPage(browser);
+  await page.setContent('<!doctype html><html lang="en"><head><title>Fixture</title></head><body><main><h1>Fixture</h1><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></main></body></html>');
+  await expect(checkAxe(page, 'fixture with an image without a text alternative', testInfo)).rejects.toThrow(/image-alt/);
+  await close();
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// F-PROOF-03: forced colours.
+
+test('T-PROOF-006: the flow completes with forced colours active and the focus indicator is still drawn', async ({ browser }) => {
+  const { page, close } = await openPage(browser, { viewport: { width: 1280, height: 900 }, forcedColors: 'active' });
+  expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+  const { problems } = await walkByKeyboard(page, async (name) => void (await page.screenshot({ path: join(PROOF_DIR, 'screenshots', `forced-colours-${name}.png`) })));
+  expect(problems).toEqual([]);
+  await close();
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// F-PROOF-04: zoom, reflow, text spacing.
+
+const REFLOW_PAGES = ['/', '/classes', `/classes/${SLUG}`, '/about', '/accessibility', '/privacy', '/manage', `/book/time?class=${SLUG}`];
+
+/** Equivalent of the browser zoom: at 200 percent a 1280 px window shows 640 CSS pixels, at 400 percent 320. */
+const zoomed = (zoom: number): BrowserContextOptions => ({ viewport: { width: Math.round((1280 * 100) / zoom), height: Math.round((900 * 100) / zoom) }, deviceScaleFactor: zoom / 100 });
+
+test('T-PROOF-007: there is no horizontal scroll at 200 and 400 percent zoom and at 320 px', async ({ browser }) => {
+  const setups: BrowserContextOptions[] = [...ZOOMS.map(zoomed), { viewport: { width: 320, height: 900 } }];
+  for (const options of setups) {
+    const { page, close } = await openPage(browser, options);
+    for (const url of REFLOW_PAGES) {
+      await visit(page, url);
+      const wide = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
+      expect(wide.scrollWidth, `${url} at ${options.viewport?.width} px`).toBeLessThanOrEqual(wide.clientWidth + 1);
+    }
+    await close();
+  }
+});
+
+/** The four values of WCAG 1.4.12, as a constructable style sheet (allowed under the enforced CSP, unlike an inline style tag). */
+const TEXT_SPACING = '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }';
+
+test('T-PROOF-008: with the text spacing of WCAG 1.4.12 no element overflows its container', async ({ browser }) => {
+  const { page, close } = await openPage(browser, { viewport: { width: 1280, height: 900 } });
+  for (const url of REFLOW_PAGES) {
+    await visit(page, url);
+    await page.evaluate((css) => { const sheet = new CSSStyleSheet(); sheet.replaceSync(css); document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]; }, TEXT_SPACING);
+    const clipped = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('body *')]
+        .filter((el) => {
+          const s = getComputedStyle(el);
+          const hides = ['hidden', 'clip'].includes(s.overflowX) || ['hidden', 'clip'].includes(s.overflowY);
+          return hides && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) && el.clientWidth > 0;
+        })
+        .map((el) => `${el.tagName.toLowerCase()}.${el.className}`),
+    );
+    expect(clipped, `${url}: clipped elements`).toEqual([]);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(wide, `${url}: horizontal overflow`).toBeLessThanOrEqual(1);
+  }
+  await close();
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// F-PROOF-05: the hostile corpus. The full run through every sink is T-SEC-051 (text-sinks.e2e.ts). These tests run the same sinks with
+// the same code on the form and page sinks, the calendar file and the admin list, and keep the writes to a few categories (booking_create 10/min).
+
+const entries = loadCorpus() as Entry[];
+const WRITE_CATEGORIES = ['script-tag', 'event-handler', 'svg', 'template', 'javascript-url'];
+/** Partial registries: the scan of the templates is the job of T-SEC-051, which runs the whole registry. */
+const NO_SCAN = null as unknown as string;
+const registry = loadRegistry() as { id: string; kind: string; stored?: boolean }[];
+
+test('T-PROOF-009: every corpus entry is shown as text in the form and on review, and a sample on confirmation and manage; window.__pwned stays unset', async ({ page }) => {
+  track(page);
+  const sinks = registry.filter((s) => (s.kind === 'field' || s.kind === 'shown') && !s.stored);
+  const written = registry.filter((s) => s.kind === 'shown' && s.stored);
+  const corpus = loadCorpus() as Entry[];
+  const first = await runCorpusThroughSinks(page, { registry: sinks, corpus, reach, app: NO_SCAN });
+  const second = await runCorpusThroughSinks(page, { registry: written, corpus: corpus.filter((e) => WRITE_CATEGORIES.includes(e.category)), reach, app: NO_SCAN });
+  expect(first.runs).toBeGreaterThan(0);
+  expect(second.runs).toBeGreaterThan(0);
+  expect([...first.failures, ...second.failures]).toEqual([]);
+  expect(await page.evaluate(() => (window as unknown as { __pwned?: unknown }).__pwned)).toBeUndefined();
+});
+
+test('T-PROOF-010: the calendar file of a booking with a hostile name holds only the expected properties', async ({ page }) => {
+  track(page);
+  const sample = entries.filter((e) => ['ics-injection', 'crlf', 'script-tag'].includes(e.category) && e.expect['name'] === 'stored_as_text');
+  const result = await runCorpusThroughSinks(page, { registry: registry.filter((s) => s.id === 'ics-content'), corpus: sample, reach, app: NO_SCAN });
+  expect(result.runs).toBeGreaterThan(0);
+  // The reach action reads the downloaded file and fails on any line that is not BEGIN|END|VERSION|PRODID|... or a folded line.
+  expect(result.failures).toEqual([]);
+});
+
+test('T-PROOF-011: the admin list shows a hostile name as text and no script ran', async ({ page }) => {
+  track(page);
+  await page.addInitScript(GUARD_SCRIPT);
+  const sample = entries.filter((e) => ['script-tag', 'svg'].includes(e.category) && e.expect['name'] === 'stored_as_text').slice(0, 2);
+  for (const entry of sample) {
+    await budget.reserve('booking_create', 1);
+    await budget.reserve('catalog_read', 6);
+    const reference = await book(page, { ...PLAIN, name: entry.value });
+    await page.goto('/admin/login/?next=/admin/booking/booking/');
+    if (await page.locator('#id_username').count()) {
+      await page.fill('#id_username', 'staff');
+      await page.fill('#id_password', process.env['DJANGO_ADMIN_PASSWORD'] ?? '');
+      await page.click('input[type="submit"]');
+    }
+    await page.goto(`/admin/booking/booking/?q=${encodeURIComponent(reference)}`);
+    await page.locator('#result_list').waitFor();
+    expect(await page.locator('#result_list script, #result_list [onerror], #result_list [onload]').count(), entry.id).toBe(0);
+    expect(await page.evaluate(() => (window as unknown as { __pwned?: unknown }).__pwned), entry.id).toBeUndefined();
+  }
+});
+
+test('T-PROOF-012: no securitypolicyviolation event was seen on any page of the suite', async ({ browser }) => {
+  const { page, close } = await openPage(browser, { viewport: { width: 1280, height: 900 } });
+  for (const url of ['/', '/classes', `/classes/${SLUG}`, '/manage', `/book/time?class=${SLUG}`]) {
+    await visit(page, url);
+    expect(await page.evaluate(() => (window as unknown as { __violations: string[] }).__violations), url).toEqual([]);
+  }
+  await close();
+  expect(cspViolations).toEqual([]);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// F-PROOF-06: own origin only, clean console.
+
+/** A short walk with one lookup of a reference that does not exist (the expected 404 of the console list). */
+async function shortFlow(page: Page): Promise<void> {
+  for (const url of ['/', '/classes', `/classes/${SLUG}`, `/book/time?class=${SLUG}`]) await visit(page, url);
+  await budget.reserve('booking_lookup', 1);
+  await page.goto('/manage');
+  await page.fill('#manage-reference', 'KC-AAAAAAAA');
+  await page.fill('#manage-email', PLAIN.email);
+  await page.getByRole('button', { name: 'Find my booking' }).click();
+  await page.locator('[role="alert"], .error-summary, main .error').first().waitFor({ timeout: 10_000 }).catch(() => undefined);
+}
+
+test('T-PROOF-013: every network request of the suite goes to the own origin', async ({ browser, baseURL }) => {
+  const { page, close } = await openPage(browser);
+  await shortFlow(page);
+  await close();
+  const origin = new URL(baseURL ?? 'http://127.0.0.1:8000').origin;
+  const foreign = requests.filter((u) => !/^(data|blob|about):/.test(u) && new URL(u).origin !== origin);
+  expect(foreign).toEqual([]);
+});
+
+test('T-PROOF-014: the console of the suite holds no error or warning outside the expected list', async ({ browser }) => {
+  const { page, close } = await openPage(browser);
+  await shortFlow(page);
+  await close();
+  expect(unexpectedConsole(consoleLog)).toEqual([]);
+});
+
+test('T-PROOF-015: the expected console list is explicit: each entry has a reason', async () => {
+  expect(EXPECTED_CONSOLE.length).toBeGreaterThan(0);
+  for (const entry of EXPECTED_CONSOLE) expect(entry.reason.length).toBeGreaterThanOrEqual(10);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// F-PROOF-07: the first frame.
+
+type FirstFrame = { theme: string; colorScheme: 'light' | 'dark'; token: string; waitUntil: 'commit' };
+
+/** The background of the first frame: the page is read at `commit`, before the app runs, so only theme-init.js could have set it. */
+async function firstFrame(browser: Browser, { theme, colorScheme, token, waitUntil }: FirstFrame): Promise<{ page: Page; bg: string; expected: string; close: () => Promise<void> }> {
+  const { page, close } = await openPage(browser, { colorScheme, theme });
+  await budget.reserve('catalog_read', 6);
+  await page.route('**/main-*.js', (route) => route.abort());
+  await page.goto('/', { waitUntil });
+  await page.waitForFunction(() => document.body !== null);
+  const { bg, expected } = await page.evaluate((variable) => {
+    const probe = document.createElement('div');
+    probe.style.backgroundColor = `var(${variable})`;
+    document.body.append(probe);
+    const expected = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return { bg: getComputedStyle(document.body).backgroundColor, expected };
+  }, token);
+  return { page, bg, expected, close };
+}
+
+test('T-PROOF-016: with kc.theme dark the first frame has the dark background token', async ({ browser }) => {
+  const dark = await firstFrame(browser, { theme: 'dark', colorScheme: 'light', token: '--c-bg', waitUntil: 'commit' });
+  expect(await dark.page.evaluate(() => document.documentElement.dataset['theme'])).toBe('dark');
+  expect(dark.expected).toBe('rgb(26, 20, 17)');
+  expect(dark.bg).toBe(dark.expected);
+  await dark.close();
+});
+
+test('T-PROOF-017: with kc.theme light the first frame is light although the system prefers dark', async ({ browser }) => {
+  const light = await firstFrame(browser, { theme: 'light', colorScheme: 'dark', token: '--c-bg', waitUntil: 'commit' });
+  expect(await light.page.evaluate(() => document.documentElement.dataset['theme'])).toBe('light');
+  expect(light.expected).toBe('rgb(251, 247, 242)');
+  expect(light.bg).toBe(light.expected);
+  await light.close();
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// NF-PERF-02: layout shift, measured. The budget is set from the first run (e2e/layout-shift-budget.json holds null until then).
+
+const PERF_PAGES = ['/', '/classes', `/classes/${SLUG}`, '/manage', `/book/time?class=${SLUG}`];
+
+async function measuredShift(browser: Browser, url: string): Promise<number> {
+  const { page, close } = await openPage(browser, { viewport: { width: 1280, height: 900 } });
+  await visit(page, url);
+  await page.waitForTimeout(1000);
+  const value = await page.evaluate(() => (window as unknown as { __shift: number }).__shift);
+  await close();
+  return value;
+}
+
+test('T-PERF-003: the layout shift of the main pages is measured and recorded in proof-report.json', async ({ browser }) => {
+  for (const url of PERF_PAGES) {
+    const value = await measuredShift(browser, url);
+    recordProof(PROOF_DIR, 'layout_shift', { page: url, value, measured: true, tool: 'PerformanceObserver layout-shift, entries without recent input, 1280 px, one second after load' });
+    expect(Number.isFinite(value)).toBe(true);
+  }
+});
+
+test('T-PERF-004: the Classes page does not jump while it loads from its skeleton, compared with the budget of the first run', async ({ browser }) => {
+  const budgetFile = JSON.parse(readFileSync(join(process.cwd(), 'e2e', 'layout-shift-budget.json'), 'utf8')) as { classes: number | null };
+  const value = await measuredShift(browser, '/classes');
+  const result = layoutShiftBudget(value, budgetFile.classes);
+  recordProof(PROOF_DIR, 'layout_shift_classes', { page: '/classes', value, measured: true, budget: result.budget, note: result.note ?? 'compared with the budget' });
+  expect(result.ok, `layout shift ${value} against the budget ${result.budget}`).toBe(true);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// F-PROOF-08: inside the throttle limits by design.
+
+test('T-PROOF-018: no minute of the suite went over a limit of SPEC.md 5.4 and no 429 came', async () => {
+  expect(Object.keys(LIMITS).sort()).toEqual(['booking_change', 'booking_create', 'booking_lookup', 'catalog_read', 'discount_apply', 'quote']);
+  expect(overLimit(apiLog, LIMITS)).toEqual([]);
+  expect(throttled).toEqual([]);
+});
+
+test('T-PROOF-019: the helper waits the seconds of Retry-After and tries once more', async ({ page }) => {
+  let runs = 0;
+  await page.route('**/api/v1/classes/**', (route) => {
+    runs += 1;
+    return runs === 1 ? route.fulfill({ status: 429, headers: { 'retry-after': '1' }, contentType: 'application/json', body: '{"code":"E_RATE_LIMIT"}' }) : route.continue();
+  });
+  const started = Date.now();
+  await waitForRetryAfter(page, async () => {
+    await page.goto('/classes');
+    await page.waitForLoadState('networkidle');
+  });
+  expect(Date.now() - started).toBeGreaterThanOrEqual(2000);
+  expect(runs).toBeGreaterThanOrEqual(2);
+  throttled.length = 0;
+});
+
+test('T-PROOF-020: no request of the suite carried a header that could change the client address the limits count', async () => {
+  expect(bypassHeaders).toEqual([]);
+});
