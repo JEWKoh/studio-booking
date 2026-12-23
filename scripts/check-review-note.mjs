@@ -13,7 +13,7 @@ export function checkReviewNote(text) {
   const items = lines.map((l, i) => ({ l, n: i + 1 })).filter(({ l }) => /^\s*(?:[-*]|\d+\.)\s+/.test(l));
   for (const { l, n } of items) {
     const body = l.replace(/^\s*(?:[-*]|\d+\.)\s+/, '').replace(/^[*_`[]+/, '');
-    if (!LABELS.some((lab) => body.startsWith(lab))) problems.push(`line ${n}: finding without a label (${LABELS.join(', ')})`);
+    if (!LABELS.some((lab) => new RegExp(`^${lab}(?![A-Za-z])`).test(body))) problems.push(`line ${n}: finding without a label (${LABELS.join(', ')})`);
     if (!FILE_LINE.test(l)) problems.push(`line ${n}: finding without a file and line (path:number)`);
   }
   if (items.length === 0 && !lines.some((l) => l.trim() === 'No findings.')) {

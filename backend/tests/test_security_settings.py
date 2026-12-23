@@ -75,7 +75,7 @@ def test_T_SEC_019_security_headers_are_present(db):
 
 
 def test_T_SEC_019_headers_are_on_an_error_page_too(db):
-    response = https_client(raise_request_exception=False).get("/no-such-page/")
+    response = https_client(raise_request_exception=False).get("/no-such-file.js")
     assert response.status_code == 404
     assert response["X-Content-Type-Options"] == "nosniff"
     assert response["Cross-Origin-Opener-Policy"] == "same-origin"
@@ -85,7 +85,7 @@ def test_T_SEC_020_clickjacking_is_blocked(db):
     response = https_client(raise_request_exception=False).get("/admin/login/")
     assert response["X-Frame-Options"] == "DENY"
     assert "frame-ancestors 'none'" in response["Content-Security-Policy-Report-Only"]
-    assert "frame-ancestors 'none'" in https_client(raise_request_exception=False).get("/no-such-page/")["Content-Security-Policy-Report-Only"]
+    assert "frame-ancestors 'none'" in https_client(raise_request_exception=False).get("/no-such-file.js")["Content-Security-Policy-Report-Only"]
 
 
 def test_T_SEC_021_hsts_is_on_for_https_runs():

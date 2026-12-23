@@ -135,7 +135,25 @@ Planned from the filters the API offers. UNIQUE constraints create their own ind
 | DiscountCode.code (unique) | code lookup |
 | ExchangeRate (currency, as_of) (unique) | latest rate per currency |
 
-Query plans: not run yet (no code exists). Batch 2.2 runs `EXPLAIN QUERY PLAN` for the class slug lookup and the session date filter on the seeded database, asserts the plan names an index, and pastes the plan text into this section (T-DB tests of NF-DB-01). The classes table has six rows; SQLite may scan it for the level and price filters, and the plan is recorded as it is, not as hoped.
+Indexes added in batch 2.2 for the class list filters: `classtype_title_idx`, `classtype_level_idx`, `classtype_price_idx`, `classtype_duration_idx` (migration 0002). The day filter reads the sessions index `Session.starts_at` and the class sessions index (class, starts_at); the weekday itself is computed from the stored UTC instant plus the studio offset (+8 hours, SPEC.md 5.7).
+
+### Query plans (NF-DB-01)
+
+Run in the sandbox with SQLite 3.40.0 on the seeded database (anchor 2027-01-04) by `EXPLAIN QUERY PLAN` through the ORM's `QuerySet.explain()`. T-DB-001 asserts that each plan names an index and does not scan a whole table without one; T-DB-002 asserts that this table holds a row for each plan and names the index the plan uses. The text is pasted as it was printed; another SQLite version may word it differently.
+
+| Plan | Query | Plan text |
+|---|---|---|
+| class by slug | `ClassType` where `slug = ?` | `SEARCH booking_classtype USING INDEX sqlite_autoindex_booking_classtype_1 (slug=?)` |
+| sessions by start date | `Session` where `starts_at` is after the first instant and before the last | `SEARCH booking_session USING INDEX booking_session_starts_at_5cfc0685 (starts_at>? AND starts_at<?)`, then `USE TEMP B-TREE FOR RIGHT PART OF ORDER BY` |
+| sessions of a class in time order | `Session` where `class_type_id = ?` and `starts_at > ?`, ordered by `starts_at` | `SEARCH booking_session USING INDEX sqlite_autoindex_booking_session_1 (class_type_id=? AND starts_at>?)` |
+| seats taken of a session | `Booking` where `session_id = ?` and `status = 'confirmed'` | `SEARCH booking_booking USING INDEX booking_session_status_idx (session_id=? AND status=?)`, then `USE TEMP B-TREE FOR ORDER BY` |
+| classes by level | `ClassType` where `level = ?` | `SEARCH booking_classtype USING INDEX classtype_level_idx (level=?)` |
+| classes by price | `ClassType` where `price_per_person <= ?` | `SEARCH booking_classtype USING INDEX classtype_price_idx (price_per_person<?)` |
+| classes by duration | `ClassType` where `duration_minutes` between two values | `SEARCH booking_classtype USING INDEX classtype_duration_idx (duration_minutes>? AND duration_minutes<?)` |
+| classes ordered by title | `ClassType` ordered by `title` | `SCAN booking_classtype USING INDEX classtype_title_idx` |
+| classes ordered by price | `ClassType` ordered by `price_per_person` | `SCAN booking_classtype USING INDEX classtype_price_idx` |
+
+The classes table has six rows, so the planner would be right to scan it; the indexes are there because the requirement asks for one per filter and ordering, and the plans show them used. A filter that is combined with an ordering may use the ordering index and apply the filter to each row; that case is not recorded as a separate plan. The ordering `next_session` is computed from a subquery on the sessions index and has no index of its own.
 
 ## 7. Migrations (F-DATA-02)
 

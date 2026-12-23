@@ -93,3 +93,28 @@ def make_booking(make_session):
         return Booking.objects.create(**values)
 
     return make
+
+
+# Batch 2.2: read API fixtures. The clock is frozen so the fixed anchor date of SPEC.md 5.7 stays in the future.
+FROZEN_NOW = datetime(2027, 1, 4, 2, 0, tzinfo=timezone.utc)
+
+
+@pytest.fixture
+def now(monkeypatch):
+    from booking import clock
+
+    monkeypatch.setattr(clock, "now", lambda: FROZEN_NOW)
+    return FROZEN_NOW
+
+
+@pytest.fixture
+def seeded(db, now, monkeypatch):
+    from django.core.management import call_command
+
+    monkeypatch.setenv("DJANGO_ADMIN_PASSWORD", "throwaway-test-password-1")
+    call_command("seed", "--anchor", "2027-01-04", verbosity=0)
+
+
+@pytest.fixture
+def api():
+    return https_client(raise_request_exception=False)

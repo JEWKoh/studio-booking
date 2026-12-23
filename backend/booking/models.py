@@ -31,6 +31,13 @@ class ClassType(models.Model):
 
     class Meta:
         ordering = ["title"]
+        # One index for each filter and ordering of GET /api/v1/classes/ (NF-DB-01, docs/DATA-MODEL.md section 6).
+        indexes = [
+            models.Index(fields=["title"], name="classtype_title_idx"),
+            models.Index(fields=["level"], name="classtype_level_idx"),
+            models.Index(fields=["price_per_person"], name="classtype_price_idx"),
+            models.Index(fields=["duration_minutes"], name="classtype_duration_idx"),
+        ]
         constraints = [
             models.CheckConstraint(condition=Q(level__in=[v for v, _ in LEVELS]), name="classtype_level_valid"),
             models.CheckConstraint(condition=Q(duration_minutes__gte=1, duration_minutes__lte=1440), name="classtype_duration_1_to_1440"),
@@ -42,6 +49,10 @@ class ClassType(models.Model):
 
     def __str__(self):
         return self.title
+
+    @property
+    def tag_list(self):
+        return self.tags.split()
 
 
 class Session(models.Model):

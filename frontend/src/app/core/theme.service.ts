@@ -34,6 +34,11 @@ export class ThemeService {
     this.apply(choice);
   }
 
+  /** Back to the system theme without writing a value (used after the visitor clears the stored data). */
+  reset(): void {
+    this.apply('system');
+  }
+
   private apply(choice: ThemeChoice): void {
     this.choice.set(choice);
     if (choice === 'system') {

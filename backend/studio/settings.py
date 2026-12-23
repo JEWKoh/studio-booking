@@ -44,11 +44,14 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "rest_framework",
+    "drf_spectacular",
     "booking",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "studio.spa.AppFilesMiddleware",
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -95,13 +98,42 @@ SECURE_HSTS_PRELOAD = not LOCAL_HTTP
 ROOT_URLCONF = "studio.urls"
 WSGI_APPLICATION = "studio.wsgi.application"
 
+# SQLite creates the file but not its folder, so a fresh checkout would fail at the first migrate.
+DATABASE_DIR = BASE_DIR / ".local"
+DATABASE_DIR.mkdir(exist_ok=True)
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / ".local" / "db.sqlite3",
+        "NAME": DATABASE_DIR / "db.sqlite3",
         "OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 20},
     }
 }
+
+# The API (SPEC.md 5.2, D-12, D-13, D-15): JSON only, no login, no cookie. Errors are problem bodies (booking/api_base.py).
+REST_FRAMEWORK = {
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": [],
+    "DEFAULT_AUTHENTICATION_CLASSES": [],
+    "DEFAULT_PERMISSION_CLASSES": [],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DATETIME_FORMAT": "%Y-%m-%dT%H:%M:%SZ",
+    "UNAUTHENTICATED_USER": None,
+}
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Studio booking API",
+    "DESCRIPTION": "Read API of a fictional pottery studio (docs/API.md). Errors are application/problem+json with a stable code.",
+    "VERSION": "1.0.0",
+    "OAS_VERSION": "3.1.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SCHEMA_PATH_PREFIX": "/api/v1",
+    "COMPONENT_SPLIT_REQUEST": True,
+}
+
+# The built Angular app (npm run build in frontend/), served on one origin (NF-SEC-09, studio/spa.py).
+FRONTEND_DIST = os.environ.get("FRONTEND_DIST") or str(BASE_DIR.parent / "frontend" / "dist" / "studio" / "browser")
+WHITENOISE_ROOT = FRONTEND_DIST
+WHITENOISE_ALLOW_ALL_ORIGINS = False  # one origin: no Access-Control-Allow-Origin header on the files
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 USE_TZ = True

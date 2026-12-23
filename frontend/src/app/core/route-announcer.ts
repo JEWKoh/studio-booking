@@ -5,6 +5,7 @@ import { Title } from '@angular/platform-browser';
 import { NavigationEnd, Router, RouterStateSnapshot, TitleStrategy } from '@angular/router';
 import { filter } from 'rxjs';
 import { LiveRegionService } from './live-region.service';
+import { PageMeta, SeoService } from './seo';
 
 export const SITE_NAME = 'Studio booking';
 
@@ -12,12 +13,26 @@ export const SITE_NAME = 'Studio booking';
 @Injectable({ providedIn: 'root' })
 export class PageTitleStrategy extends TitleStrategy {
   private readonly title = inject(Title);
+  private readonly seo = inject(SeoService);
   page = '';
+
+  /** The route data `meta` of the deepest route, where a page can name its own title, description and noindex. */
+  private metaOf(snapshot: RouterStateSnapshot): PageMeta | undefined {
+    let route = snapshot.root;
+    while (route.firstChild) route = route.firstChild;
+    return route.data['meta'] as PageMeta | undefined;
+  }
+
+  override buildTitle(snapshot: RouterStateSnapshot): string | undefined {
+    return this.metaOf(snapshot)?.title ?? super.buildTitle(snapshot);
+  }
 
   override updateTitle(snapshot: RouterStateSnapshot): void {
     const page = this.buildTitle(snapshot);
     this.page = page ?? '';
-    this.title.setTitle(page ? `${page} | ${SITE_NAME}` : SITE_NAME);
+    const full = page ? `${page} | ${SITE_NAME}` : SITE_NAME;
+    this.title.setTitle(full);
+    this.seo.apply(full, this.metaOf(snapshot), snapshot.url);
   }
 }
 
@@ -25,6 +40,7 @@ export class PageTitleStrategy extends TitleStrategy {
 @Injectable({ providedIn: 'root' })
 export class RouteAnnouncer {
   private first = true;
+  private path: string | null = null;
 
   constructor() {
     const doc = inject(DOCUMENT);
@@ -35,6 +51,10 @@ export class RouteAnnouncer {
     router.events
       .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
       .subscribe(() => {
+        // A change of the query string only (search, filters) is the same page: no announcement, focus stays.
+        const path = router.url.split(/[?#]/)[0];
+        if (path === this.path) return;
+        this.path = path;
         // The title strategy runs just after NavigationEnd, so the page title is built here as well.
         const page = strategy.buildTitle(router.routerState.snapshot);
         if (page) live.announce(page);

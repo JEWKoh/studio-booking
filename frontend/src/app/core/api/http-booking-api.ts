@@ -1,0 +1,52 @@
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { Injectable, InjectionToken, inject } from '@angular/core';
+import { Observable, catchError, defer, map, throwError } from 'rxjs';
+import { validateClassDetail, validateClassList, validateHealth, validateProblem } from '../validation/validators';
+import { ApiError, badResponse } from './api-error';
+import { BookingApi, ClassListParams } from './booking-api';
+import { isSlug } from './class-query';
+import { ClassDetail, ClassList, Health } from './generated';
+
+export const API_BASE = new InjectionToken<string>('API_BASE');
+
+/** BookingApi over HTTP to the Django API (the real build). Every body is validated before it is used (NF-SEC-04). */
+@Injectable()
+export class HttpBookingApi extends BookingApi {
+  private readonly http = inject(HttpClient);
+  private readonly base = inject(API_BASE, { optional: true }) ?? '/api/v1';
+
+  listClasses(params: ClassListParams = {}): Observable<ClassList> {
+    return this.get('/classes/', validateClassList, params);
+  }
+
+  getClass(slug: string): Observable<ClassDetail> {
+    // A route parameter is checked against its pattern before it is used in a URL (NF-SEC-12).
+    if (!isSlug(slug)) return defer(() => throwError(() => new ApiError('E_NOT_FOUND', 404, 'We could not find that.')));
+    return this.get(`/classes/${slug}/`, validateClassDetail);
+  }
+
+  health(): Observable<Health> {
+    return this.get('/health/', validateHealth);
+  }
+
+  private get<T>(path: string, validate: (body: unknown) => T, params: ClassListParams = {}): Observable<T> {
+    return this.http.get<unknown>(`${this.base}${path}`, { params: new HttpParams({ fromObject: { ...params } }) }).pipe(
+      map(validate),
+      catchError((error: unknown) => throwError(() => toApiError(error))),
+    );
+  }
+}
+
+function toApiError(error: unknown): ApiError {
+  if (error instanceof ApiError) return error;
+  if (!(error instanceof HttpErrorResponse)) return badResponse();
+  if (error.status === 0) return new ApiError(typeof navigator !== 'undefined' && navigator.onLine === false ? 'E_OFFLINE' : 'E_NETWORK');
+  try {
+    const problem = validateProblem(error.error);
+    const header = Number(error.headers.get('Retry-After'));
+    const retry = problem.retry_after ?? (Number.isInteger(header) && header > 0 ? header : null);
+    return new ApiError(problem.code as ApiError['code'], error.status, problem.detail, problem.errors ?? [], retry);
+  } catch {
+    return badResponse(error.status);
+  }
+}

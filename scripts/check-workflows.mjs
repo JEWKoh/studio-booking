@@ -28,11 +28,38 @@ export function checkWorkflow(name, text, allowed) {
   return problems;
 }
 
+export const SEO_STEP = 'SEO check on the demo build';
+export const SEO_COMMAND = 'node scripts/check-seo.mjs frontend/dist/demo/browser --base /studio-booking/';
+
+/** Steps a workflow must have. ci.yml: the SEO check on the demo build, in the build job, after the demo build (D-40). */
+export function checkRequiredSteps(name, text) {
+  if (name !== 'ci.yml') return [];
+  const lines = text.split('\n');
+  const start = lines.findIndex((l) => /^  build:\s*$/.test(l));
+  if (start === -1) return [`${name}: no build job`];
+  let end = lines.findIndex((l, i) => i > start && /^  [\w-]+:\s*$/.test(l));
+  if (end === -1) end = lines.length;
+  const job = lines.slice(start, end);
+  const at = job.findIndex((l) => new RegExp(`^\\s*-\\s*name:\\s*${SEO_STEP}\\s*$`).test(l));
+  if (at === -1) return [`${name}: the build job has no step "${SEO_STEP}"`];
+  const next = job.findIndex((l, i) => i > at && /^\s*-\s/.test(l));
+  const body = job.slice(at, next === -1 ? job.length : next);
+  const run = body.map((l) => /^\s*run:\s*(.+?)\s*$/.exec(l)).find(Boolean);
+  const problems = [];
+  if (!run || run[1] !== SEO_COMMAND) problems.push(`${name}: step "${SEO_STEP}" must run the command ${SEO_COMMAND}`);
+  const demo = job.findIndex((l) => /run:\s*npm run build:demo\s*$/.test(l));
+  if (demo === -1 || demo > at) problems.push(`${name}: step "${SEO_STEP}" must come after the demo build step`);
+  return problems;
+}
+
 if (isMain(import.meta.url)) {
   const dir = process.argv[2] ?? '.github/workflows';
   const allowed = allowedActions(readFileSync(process.argv[3] ?? 'DECISIONS.md', 'utf8'));
   const problems = [];
   if (allowed.size === 0) problems.push('no Action table found in DECISIONS.md');
-  for (const f of readdirSync(dir).filter((x) => /\.ya?ml$/.test(x))) problems.push(...checkWorkflow(f, readFileSync(join(dir, f), 'utf8'), allowed));
+  for (const f of readdirSync(dir).filter((x) => /\.ya?ml$/.test(x))) {
+    const text = readFileSync(join(dir, f), 'utf8');
+    problems.push(...checkWorkflow(f, text, allowed), ...checkRequiredSteps(f, text));
+  }
   process.exitCode = report('check-workflows', problems);
 }

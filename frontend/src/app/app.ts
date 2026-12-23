@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, viewChild } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { DEMO_MODE } from './core/demo-mode';
+import { ErrorPage } from './error-page';
 import { ErrorState } from './core/error-state';
 import { LiveRegionService } from './core/live-region.service';
 import { RouteAnnouncer } from './core/route-announcer';
-import { ErrorPage } from './pages/pages';
 import { ThemeControl } from './ui/theme-control';
 
 @Component({
@@ -13,6 +14,9 @@ import { ThemeControl } from './ui/theme-control';
   template: `<a class="skip-link" href="#main" (click)="skipToMain($event)">Skip to main content</a>
     <header class="site-header">
       <p class="demo-strip">Demo studio: no real bookings, no real payments</p>
+      @if (demo) {
+        <p class="demo-strip demo-mode-strip">Demo mode: your booking is kept in this browser only; the real version stores it in a Django database</p>
+      }
       <div class="header-row">
         <a class="brand" routerLink="/">Studio booking</a>
         <nav class="site-nav" aria-label="Main">
@@ -46,6 +50,7 @@ import { ThemeControl } from './ui/theme-control';
     <div class="visually-hidden" aria-live="polite" aria-atomic="true">{{ live.message() }}</div>`,
 })
 export class App {
+  protected readonly demo = inject(DEMO_MODE);
   protected readonly errors = inject(ErrorState);
   protected readonly live = inject(LiveRegionService);
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');

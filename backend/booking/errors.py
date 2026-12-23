@@ -1,0 +1,40 @@
+"""Problem bodies of SPEC.md 5.3 (RFC 9457 with the stable code, D-12). The body never echoes raw input and is never HTML."""
+from django.http import JsonResponse
+
+PROBLEM_CONTENT_TYPE = "application/problem+json"
+
+# code: (HTTP status, type slug, title, safe message)
+PROBLEMS = {
+    "E_VALIDATION": (400, "validation", "Invalid request", "Some details need fixing."),
+    "E_MALFORMED_JSON": (400, "malformed-json", "Malformed JSON", "The request could not be read."),
+    "E_NOT_FOUND": (404, "not-found", "Not found", "We could not find that."),
+    "E_METHOD_NOT_ALLOWED": (405, "method-not-allowed", "Method not allowed", "That action is not available here."),
+    "E_PAYLOAD_TOO_LARGE": (413, "payload-too-large", "Payload too large", "The request is too large."),
+    "E_UNSUPPORTED_MEDIA_TYPE": (415, "unsupported-media-type", "Unsupported media type", "Only JSON is accepted."),
+    "E_INTERNAL": (500, "internal", "Internal error", "Something went wrong on our side. Nothing was booked."),
+    "E_BUSY": (503, "busy", "Busy", "The studio system is busy. Please try again."),
+}
+
+
+class ApiError(Exception):
+    """Raised by a view; the exception handler of ApiView turns it into a problem response."""
+
+    def __init__(self, code, *, errors=None, headers=None):
+        super().__init__(code)
+        self.code = code
+        self.errors = errors
+        self.headers = headers or {}
+
+    def response(self):
+        return problem_response(self.code, errors=self.errors, headers=self.headers)
+
+
+def problem_response(code, *, errors=None, headers=None):
+    status, slug, title, detail = PROBLEMS[code]
+    body = {"type": f"/problems/{slug}", "title": title, "status": status, "detail": detail, "code": code}
+    if errors is not None:
+        body["errors"] = errors
+    response = JsonResponse(body, status=status, content_type=PROBLEM_CONTENT_TYPE)
+    for name, value in (headers or {}).items():
+        response[name] = value
+    return response

@@ -3,10 +3,12 @@
 Repeatable: every row is looked up by a natural key first. All personal data is fake (example.com).
 The staff password is read from DJANGO_ADMIN_PASSWORD and is never printed.
 """
+import json
 import os
 import uuid
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -14,22 +16,16 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from booking.models import Booking, ClassType, Session
+from booking.studio import STUDIO_ZONE
 
-STUDIO_ZONE = timezone(timedelta(hours=8))  # Asia/Singapore is UTC+8 all year (SPEC.md 5.7, D-21)
 SLOTS = [time(10, 0), time(14, 0), time(18, 30)]
 STAFF_USERNAME = "staff"
 KEY_NAMESPACE = uuid.UUID("5d3c8a0e-6f1f-4a4e-9a52-0b8b1d6f7a10")
 REFERENCE_ALPHABET = "ABCDEFGHJKMNPQRSTVWXYZ23456789"
 
-# slug, title, level, minutes, price, min age, max group, seats, picture
-CLASSES = [
-    ("wheel-throwing-basics", "Wheel throwing basics", "beginner", 120, "85.00", 16, 4, 6, "wheel"),
-    ("hand-building-bowls", "Hand-building bowls", "beginner", 90, "65.00", 12, 4, 8, "bowl"),
-    ("glaze-and-finish", "Glaze and finish", "intermediate", 90, "55.00", 12, 4, 8, "glaze"),
-    ("little-hands-clay", "Little hands clay play", "beginner", 60, "40.00", 6, 4, 6, "kids"),
-    ("mug-making-evening", "Mug making evening", "intermediate", 150, "95.00", 16, 4, 6, "mug"),
-    ("advanced-vase-throwing", "Advanced vase throwing", "advanced", 180, "120.00", 18, 4, 4, "vase"),
-]
+# The six classes live in contracts/seed.json, which DemoBookingApi reads too (SPEC.md 5.1, D-23).
+SEED_FILE = Path(__file__).resolve().parents[4] / "contracts" / "seed.json"
+CLASSES = json.loads(SEED_FILE.read_text(encoding="utf-8"))["classes"]
 
 
 def studio_today():
@@ -69,27 +65,9 @@ class Command(BaseCommand):
         self.stdout.write(f"Seeded {len(classes)} classes and {len(sessions)} sessions from {anchor.isoformat()}.")
 
     def class_row(self, row):
-        slug, title, level, minutes, price, min_age, group, _seats, picture = row
-        obj, _ = ClassType.objects.get_or_create(
-            slug=slug,
-            defaults={
-                "title": title,
-                "summary": f"{title}: a small-group clay class at the studio.",
-                "description": f"{title} is a fictional class of this demo studio. Original text for the project.",
-                "level": level,
-                "duration_minutes": minutes,
-                "price_per_person": Decimal(price),
-                "currency": "SGD",
-                "min_age": min_age,
-                "max_group_size": group,
-                "included": "Clay, tools, an apron and one firing.",
-                "what_to_bring": "Closed shoes and clothes that may get clay on them.",
-                "accessibility_notes": "Step-free entrance and a seated work station on request.",
-                "cancellation_policy": "Cancel free of charge until 24 hours before the class.",
-                "tags": f"{level} clay",
-                "picture": picture,
-            },
-        )
+        fields = {k: v for k, v in row.items() if k not in {"slug", "seats_per_session"}}
+        fields["price_per_person"] = Decimal(fields["price_per_person"])
+        obj, _ = ClassType.objects.get_or_create(slug=row["slug"], defaults=fields)
         return obj
 
     def sessions(self, classes, anchor):
@@ -101,7 +79,7 @@ class Command(BaseCommand):
             for index, class_type in enumerate(classes):
                 slot = SLOTS[(index + day.toordinal()) % len(SLOTS)]
                 starts_at = datetime.combine(day, slot, tzinfo=STUDIO_ZONE)
-                seats = CLASSES[index][7]
+                seats = CLASSES[index]["seats_per_session"]
                 session, _ = Session.objects.get_or_create(
                     class_type=class_type, starts_at=starts_at, defaults={"capacity": seats}
                 )
@@ -110,7 +88,7 @@ class Command(BaseCommand):
 
     def bookings(self, sessions):
         # First session of the first class: sold out (4 + 2 of 6). Second one: nearly full (4 + 1 of 6).
-        first_class = [s for s in sessions if s.class_type.slug == CLASSES[0][0]]
+        first_class = [s for s in sessions if s.class_type.slug == CLASSES[0]["slug"]]
         plans = [(first_class[0], [4, 2]), (first_class[1], [4, 1])] if len(first_class) >= 2 else []
         n = 0
         for session, group_sizes in plans:
