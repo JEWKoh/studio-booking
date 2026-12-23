@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Observable, of } from 'rxjs';
+import { NavigationCancel, NavigationEnd, NavigationError } from '@angular/router';
+import { Observable, filter, firstValueFrom, of } from 'rxjs';
 import { openApp, resetBrowserState } from '../../../testing/harness';
 import { BookingApi, SessionListParams } from '../../core/api/booking-api';
 import { DemoBookingApi } from '../../core/api/demo-booking-api';
@@ -94,7 +95,10 @@ describe('F-SESS-02 step 1 route, class choice, sessions grouped by day', () => 
     expect(router.url).toContain(`session=${target.value}`);
     expect(router.url).toContain('class=wheel-throwing-basics');
     expect(cont(el).disabled).toBe(false);
+    // /book/details is a lazy route: wait for the navigation itself, not for a fixed number of ticks (a cold chunk import can be slow on CI).
+    const ended = firstValueFrom(router.events.pipe(filter((e) => e instanceof NavigationEnd || e instanceof NavigationCancel || e instanceof NavigationError)));
     cont(el).click();
+    await ended;
     await settle(fixture);
     expect(router.url).toBe(`/book/details?class=wheel-throwing-basics&session=${target.value}&participants=1`);
   });
