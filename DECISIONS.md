@@ -448,3 +448,8 @@ Bundle size measured here: Bootstrap 5.3.9 `bootstrap.min.css` is 232360 bytes, 
 - Measured in the sandbox with `node scripts/bundle-size.mjs frontend/dist/studio/browser` after `ng build`: `main-IFZYMZ3K.js` 295683 bytes, total 307354 bytes (D-61: 306772). The growth of 582 bytes is the four manage methods of `HttpBookingApi` (lookup, cancel, restore, change session) with the reference and header checks.
 - `scripts/bundle-budget.json` is raised from 306772 to the measured 307354, no margin, as D-50 asks. Not measured in GitHub Actions (no workflow has run).
 - Why, by FRAMEWORK.md section 6: correctness over a smaller change. Lost: a budget with zero headroom again.
+
+### D-65 Part 7 documents reviewed against SPEC.md (batch 7.1, K-7.1.1)
+- Reviewed once: requirements.md, design.md and tasks.md of Part 7 against SPEC.md 4.8, 5.2, 5.3, 5.4 and 5.9, FRAMEWORK.md and `contracts/errors.rate-limit.*.json` and `errors.busy.*.json`. No requirement was added or removed; the 15 IDs, the T table and the batches match SPEC.md section 11.
+- Corrected: design.md said the throttle covers every `/api/v1/` endpoint, but SPEC.md 5.2 gives `health` the scope "none"; design.md and F-RATE-01 now say that health is never throttled. design.md also names check 2 of SPEC.md 5.3 and the two contract files. The status line of requirements.md no longer says "draft".
+- Conflict: none that needed the priority order. Why: nothing in the three documents contradicted SPEC.md after the correction above.
