@@ -178,8 +178,11 @@ describe('NF-VIS-03 motion', () => {
 
   it('T-VIS-041: no rule hides content at rest, except the shadow layers and placeholders listed here', () => {
     const hiding = [...css.matchAll(/([^{}]+)\{([^{}]*(?:opacity:\s*0(?![.\d])|visibility:\s*hidden)[^{}]*)\}/g)].map((m) => m[1].trim().replace(/\s+/g, ' '));
-    const allowed = /^(header\.site-header::after|header\.site-header::after,|@keyframes|to|from|\.skeleton-fill|\.skeleton-pulse)/;
+    const allowed = /^(header\.site-header::after|header\.site-header::after,|@keyframes|to|from|\.skeleton-fill|\.skeleton-pulse|\.check-ring)/;
     for (const selector of hiding) expect(selector, 'a rule that hides content at rest').toMatch(allowed);
+    // .check-ring is hidden only as the starting style of its entrance (T-VIS-031), never at rest.
+    expect(css).toMatch(/@starting-style\s*\{\s*\.check-ring\s*\{[^}]*opacity:\s*0/);
+    expect(ruleBody(css, /^\s*\.check-ring\s*$/)).not.toMatch(/opacity:\s*0(?![.\d])/);
     // The only entrance is @starting-style, which shows the final state without script.
     expect(mediaBlock(css, /prefers-reduced-motion:\s*reduce/)).toMatch(/transition-duration:\s*0\.01ms\s*!important/);
   });
