@@ -544,6 +544,10 @@ main > app-class-details-page {
 }
 
 /* Stepper */
+.stepper-nav {
+  position: relative;
+}
+
 .stepper-summary {
   margin-block: var(--s-3);
   font-weight: 600;
@@ -564,6 +568,7 @@ main > app-class-details-page {
 }
 
 .stepper li {
+  position: relative;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -629,6 +634,8 @@ main > app-class-details-page {
 /* The state word is read, not shown: the shape (check, ring, number) shows it (D-107). */
 .step-state {
   position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
   inline-size: 1px;
   block-size: 1px;
   margin: -1px;
@@ -688,6 +695,9 @@ main > app-class-details-page {
 
   .step-label {
     position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    overflow: clip;
     inline-size: 1px;
     block-size: 1px;
     margin: -1px;
@@ -1743,8 +1753,17 @@ main > app-class-details-page {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: nowrap;
   inline-size: 100%;
+  min-block-size: var(--target-min);
+  max-block-size: 3rem;
   gap: var(--s-3);
+  padding-block: 0;
+  line-height: var(--lh-tight);
+}
+
+.summary-toggle > span {
+  white-space: nowrap;
 }
 
 .summary-total {
