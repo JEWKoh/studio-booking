@@ -8,7 +8,7 @@ The only demonstration is real output of this project's own CI: the report and t
 
 - Run: [51606230117](https://github.com/JEWKoh/studio-booking/actions/runs/51606230117) of `e2e.yml`, started by hand on `main`.
 - Commit: `a3f96e6` (merge of pull request #24).
-- Time: started 2026-12-24 14:37 UTC, 25 min 42 s, conclusion success.
+- Time: started 2026-12-24 14:37 UTC, 25 min 42 s, conclusion success (source: the run record from the GitHub API, `run_started_at` 14:37:05Z, `updated_at` 15:02:47Z, read 2026-12-24).
 - Result: 23 Playwright tests passed (24.3 min) in Chromium against the real server of `scripts/run-local.sh`. The count is from the log of the run; the report holds no list of tests.
 - Report steps (`steps` in the report): the real server started and its health address answered (passed); Playwright flows and axe at 320, 768 and 1280 px in both themes (passed); a booking made before a server restart was found after it (passed).
 - axe: the flows step runs axe at those three widths in both themes and passed. The report holds no axe counts, so none are given here.

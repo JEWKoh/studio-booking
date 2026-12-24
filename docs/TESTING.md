@@ -12,7 +12,7 @@
 
 ## Counts
 
-From the latest run of `ci.yml` on the code of `main` (run 51604209105, pull request #24, the same code as `a3f96e6`; Python 3.12, Node 24):
+From the latest run of `ci.yml` on the code of `main` (run 51604209105, pull request #24, the same code as `a3f96e6`: the run is on head `31b9436` and `git diff 31b9436 a3f96e6` is empty; counts read from the log of the run on 2026-12-24; Python 3.12, Node 24):
 
 - pytest: 832 passed.
 - `ng test`: 1551 passed in 70 files under `TZ=Asia/Singapore`, and 1551 passed in 70 files under `TZ=America/New_York`.

@@ -8,7 +8,7 @@ Each item names where it comes from. Nothing here is hidden elsewhere.
 - The Django backend is not hosted anywhere. GitHub Pages serves static files only. Source: `.github/workflows/pages.yml`.
 - The Pages site is the demo build (`DemoBookingApi`, which keeps bookings in your browser). It is less protected than the real build and cannot show the server's limits: throttles, concurrency and the Content-Security-Policy header. Source: [DECISIONS.md](../DECISIONS.md) D-118, [docs/SECURITY.md](SECURITY.md).
 - The Pages data has a fixed clock and a fixed cutoff, `PAGES_CUTOFF_DAY` 2026-12-28 (D-118). The site always starts at 31 December 2026 and does not move on with the real date. A session at or before that clock is closed. If "its own rules" should mean the real clock, the Pages data would go stale; this is an open question for the owner (PROGRESS.md).
-- The site address is `https://jewkoh.github.io/studio-booking/`. The GitHub Pages API reports a workflow-built public site with HTTPS enforced, and the deploy job of `pages.yml` succeeded on `main` (run 51605853650). The site itself was not opened by the author of these documents.
+- The site address is `https://jewkoh.github.io/studio-booking/`. Source, GitHub API read on 2026-12-24: `repos/JEWKoh/studio-booking/pages` reports `build_type` workflow and `https_enforced` true, and the run record of `pages.yml` (run 51605853650, `gh api repos/JEWKoh/studio-booking/actions/runs/51605853650`) says completed, success, on `a3f96e6`. The site itself was not opened by the author of these documents.
 
 ## What the proof does not cover
 
@@ -17,7 +17,7 @@ Each item names where it comes from. Nothing here is hidden elsewhere.
 - Chromium only. No Firefox, no WebKit.
 - No usability test with real people and no screen reader test. The accessibility target is WCAG 2.2 AA, with no conformance claim. Automated axe checks at 320, 768 and 1280 px in both themes passed in the proof run, and automated checks do not prove conformance. Source: [docs/UX-CASE-STUDY.md](UX-CASE-STUDY.md), [docs/ACCESSIBILITY.md](ACCESSIBILITY.md).
 - The proof is one run (51606230117, commit `a3f96e6`). Later commits are not covered until `e2e.yml` is run again. `ci.yml` (build, test, audit, secret-scan) runs on pull requests, and `e2e.yml` runs only by hand (`workflow_dispatch`).
-- Branch protection: the repository ruleset `protect-main` is active on the default branch. It requires the checks `test`, `audit`, `secret-scan` and `build`, with the branch up to date, and a pull request with no required approvals. It blocks deletion and non-fast-forward pushes. Source: the repository rulesets, read through the GitHub API on the day this page was written. It does not require `e2e.yml`.
+- Branch protection: the repository ruleset `protect-main` is active on the default branch. It requires the checks `test`, `audit`, `secret-scan` and `build`, with the branch up to date, and a pull request with no required approvals. It blocks deletion and non-fast-forward pushes. Source, GitHub API read on 2026-12-24: `repos/JEWKoh/studio-booking/rulesets/30233710` (enforcement active, target the default branch; rules `required_status_checks` with the four checks and the strict policy, `pull_request` with `required_approving_review_count` 0, `deletion`, `non_fast_forward`). It does not require `e2e.yml`.
 
 ## Layout shift budget
 
