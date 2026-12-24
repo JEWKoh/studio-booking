@@ -449,6 +449,10 @@ Completion list of Part 10 (built in the sandbox; no browser ran, nothing was se
 - Batches: 10b.1 specification, 10b.2 tests, 10b.3 fix and diagnostic, 10b.4 close-out.
 - Status: built in the sandbox, no browser ran. The result is unverified until the owner's e2e run.
 
+Completion list of Part 10b (built in the sandbox; no browser ran, nothing was seen):
+- 10b.3: `core/focus.ts` (`focusIsFree`), the announcer, the manage page (after cancel and after a change of time) and the error page; the e2e failure message names the focused element (T-SHELL-015 to T-SHELL-023, T-PROOF-035, T-PROOF-036).
+- 10b.4: bundle budget 342040 (D-120), PROGRESS.md.
+
 ## 5. Contracts and shared constants (defined once)
 
 Other files refer to these sections and never redefine them. Numbers here are written once; a change is made here and in nowhere else.
