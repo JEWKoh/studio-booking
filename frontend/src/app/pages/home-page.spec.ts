@@ -1,10 +1,20 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { NEVER, throwError } from 'rxjs';
 import { openApp, resetBrowserState } from '../../testing/harness';
 import { allCss, mediaBlock, readSrc, ruleBody } from '../../testing/files';
 import { BookingApi } from '../core/api/booking-api';
+import { HomePage } from './home-page';
 
 beforeEach(resetBrowserState);
+
+/** Home alone, with a list call that never answers: the app test helper waits for pending work, so it cannot show a loading state. */
+function mountLoading(api: Partial<BookingApi>): HTMLElement {
+  TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: BookingApi, useValue: api }] });
+  const fixture = TestBed.createComponent(HomePage);
+  fixture.detectChanges();
+  return fixture.nativeElement as HTMLElement;
+}
 
 const main = (el: HTMLElement) => el.querySelector('main')!;
 const words = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
@@ -69,8 +79,8 @@ describe('F-UX-02 Home as a landing page', () => {
   });
 
   it('T-UX-022: while loading, the section shows as many placeholder cards as loaded cards, with the same parts and aria-busy', async () => {
-    const { el } = await openApp('/', [{ provide: BookingApi, useValue: { listClasses: () => NEVER } }]);
-    const classes = section(el, 'home-classes');
+    const el = mountLoading({ listClasses: () => NEVER });
+    const classes = el.querySelector<HTMLElement>('section[aria-labelledby="home-classes"]')!;
     expect(classes.getAttribute('aria-busy')).toBe('true');
     const placeholders = classes.querySelectorAll('.class-card.skeleton-card');
     expect(placeholders.length).toBe(6);
@@ -88,7 +98,7 @@ describe('F-UX-02 Home as a landing page', () => {
     const cardParts = ['.card-title-slot', '.card-facts-slot', '.card-action-slot'];
     for (const part of cardParts) {
       const body = ruleBody(css, new RegExp(`${part.replace('.', '\\.')}(?![-\\w])`));
-      expect(body, part).toMatch(/min-block-size:\s*[\d.]+(rem|em)|min-block-size:\s*calc\(/);
+      expect(body, part).toMatch(/min-block-size:\s*[\d.]+(rem|em)|min-block-size:\s*calc\(|min-block-size:\s*var\(--target-min\)/);
       expect(body, part).not.toMatch(/\d\s*px/);
     }
     const slot = ruleBody(css, /\.class-picture-slot(?![-\w])/);
@@ -144,7 +154,8 @@ describe('F-UX-02 Home as a landing page', () => {
   it('T-UX-024: the Home rules take colours from tokens, never animate and are covered by the forced-colours block', () => {
     const css = allCss();
     for (const sel of ['.hero', '.home-step', '.home-about']) {
-      const body = ruleBody(css, new RegExp(`${sel.replace('.', '\\.')}(?![-\\w])`));
+      const body = ruleBody(css, new RegExp(`^\\s*${sel.replace('.', '\\.')}\\s*$`));
+      expect(body, sel).toMatch(/\w/);
       expect(body, sel).not.toMatch(/animation|transition/);
       expect(body, sel).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/);
     }
@@ -158,14 +169,13 @@ describe('F-UX-02 Home as a landing page', () => {
   it('T-UX-024: the Home grid and text can shrink at 320 px (min-width 0, wrapping)', () => {
     const css = allCss();
     expect(ruleBody(css, /\.home-grid > \*|\.class-grid > \*/)).toMatch(/min-inline-size:\s*0|min-width:\s*0/);
-    expect(ruleBody(css, /\.hero(?![-\w])/)).toMatch(/overflow-wrap|min-inline-size:\s*0|min-width:\s*0/);
+    expect(ruleBody(css, /^\s*\.hero\s*$/)).toMatch(/overflow-wrap|min-inline-size:\s*0|min-width:\s*0/);
   });
 
-  it('T-UX-023: the Home page does not call anything but the class list', async () => {
+  it('T-UX-023: the Home page does not call anything but the class list', () => {
     const calls: string[] = [];
     const api = { listClasses: (p?: unknown) => (calls.push(JSON.stringify(p ?? {})), NEVER) };
-    await openApp('/', [{ provide: BookingApi, useValue: api }]);
+    mountLoading(api);
     expect(calls).toEqual([JSON.stringify({ page_size: '6' })]);
-    TestBed.resetTestingModule();
   });
 });

@@ -14,17 +14,17 @@ import { ThemeControl } from './ui/theme-control';
   template: `<a class="skip-link" href="#main" (click)="skipToMain($event)">Skip to main content</a>
     <header class="site-header">
       <div class="header-row">
-        <a class="brand" routerLink="/">Studio booking</a>
+        <a class="brand" routerLink="/">Kiln and Clay Studio</a>
+        <app-theme-control />
         <nav class="site-nav" aria-label="Main">
           <ul>
             <li><a routerLink="/" routerLinkActive="is-current" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }">Home</a></li>
             <li><a routerLink="/classes" routerLinkActive="is-current" ariaCurrentWhenActive="page">Classes</a></li>
-            <li><a routerLink="/book" routerLinkActive="is-current" ariaCurrentWhenActive="page">Book a class</a></li>
+            <li><a class="btn btn-primary" routerLink="/book" routerLinkActive="is-current" ariaCurrentWhenActive="page">Book a class</a></li>
             <li><a routerLink="/manage" routerLinkActive="is-current" ariaCurrentWhenActive="page">Manage a booking</a></li>
             <li><a routerLink="/about" routerLinkActive="is-current" ariaCurrentWhenActive="page">About</a></li>
           </ul>
         </nav>
-        <app-theme-control />
       </div>
       <app-offline-banner />
     </header>
@@ -36,13 +36,18 @@ import { ThemeControl } from './ui/theme-control';
       }
     </main>
     <footer class="site-footer">
-      <p>Need help? <a href="mailto:hello@example.com">Email hello@example.com</a></p>
-      <nav aria-label="Footer">
-        <ul>
-          <li><a routerLink="/accessibility">Accessibility</a></li>
-          <li><a routerLink="/privacy">Privacy</a></li>
-        </ul>
-      </nav>
+      <div class="footer-row">
+        <p class="footer-name">Kiln and Clay Studio</p>
+        <nav aria-label="Footer">
+          <ul>
+            <li><a routerLink="/about">About</a></li>
+            <li><a routerLink="/accessibility">Accessibility</a></li>
+            <li><a routerLink="/privacy">Privacy</a></li>
+            <li><a routerLink="/manage">Manage a booking</a></li>
+          </ul>
+        </nav>
+        <p class="footer-help">Need help? <a href="mailto:hello@example.com">Email hello@example.com</a></p>
+      </div>
     </footer>
     <div class="visually-hidden" aria-live="polite" aria-atomic="true">{{ live.message() }}</div>`,
 })

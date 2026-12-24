@@ -119,6 +119,7 @@ header.site-header {
 
 .brand {
   display: inline-flex;
+  min-inline-size: 0;
   align-items: center;
   min-height: var(--target-min);
   font-family: var(--font-serif);
@@ -152,6 +153,11 @@ header.site-header {
   text-decoration-thickness: 0.2em;
 }
 
+/* The Book a class link is the one primary action of the header: the button look of .btn-primary, inside the list. */
+.site-nav a.btn {
+  padding-inline: var(--s-4);
+}
+
 main {
   display: block;
   max-inline-size: var(--content-max);
@@ -170,11 +176,31 @@ h1:focus {
 .site-footer {
   border-block-start: 1px solid var(--c-border);
   background: var(--c-surface-2);
-  padding: var(--s-4);
+  padding: var(--s-5) var(--s-4);
+}
+
+.footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-5);
+  max-inline-size: var(--content-max);
+  margin-inline: auto;
+}
+
+.footer-row > * {
+  min-inline-size: 0;
 }
 
 .site-footer p {
-  margin-block: 0 var(--s-2);
+  margin: 0;
+}
+
+.footer-name {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: 700;
 }
 
 /* Theme control */
@@ -275,13 +301,14 @@ h1:focus {
   color: var(--c-text-muted);
 }
 
-/* Wide screens: the header stays visible, so scroll padding equals its height (NF-A11Y-02, F-UX-01, D-88).
-   The two demo strips are gone, so the old 7rem (sized for them) is replaced by the height of the header rows alone.
-   One row is the 2.75rem target, 1.5rem of padding and the 1px border: 4.3125rem, rounded up to 4.5rem. The row can wrap:
-   at 768 px the brand, the five links and the theme control need about 60rem, so it takes two rows, which is
-   2 x 2.75rem + 0.75rem row gap + 1.5rem padding + 1px = 7.8125rem, rounded up to 8rem. The header has min-block-size equal
-   to the token, so it is never shorter than the offset; a third row (a longer brand or more links) must raise the token.
-   Computed from the CSS, not measured: no browser ran (unverified until the e2e run). */
+/* Wide screens: the header stays visible, so scroll padding equals its height (NF-A11Y-02, F-UX-01, D-88, D-89).
+   From 48rem the header always has two rows: the brand and the theme control, then the navigation on its own row
+   (flex-basis 100%), so one value holds at every wider width and no width needs a guess about how many links fit a row.
+   Each row is the 2.75rem target; the rows add the 0.75rem row gap, 1.5rem of padding and the 1px border:
+   2 x 2.75rem + 0.75rem + 1.5rem + 1px = 7.8125rem, rounded up to 8rem. The header has min-block-size equal to the token,
+   so it is never shorter than the offset; a third row must raise the token. The row-one content (brand about 16.5rem, theme
+   control about 24rem) fits the 46rem of 768 px; if it did not, the theme control would wrap inside itself and the header
+   would grow past the token. Computed from the CSS, not measured: no browser ran (unverified until the e2e run). */
 @media (min-width: 48rem) {
   header.site-header {
     position: sticky;
@@ -294,16 +321,13 @@ h1:focus {
   html {
     --sticky-header-h: 8rem;
   }
-}
 
-/* From 72rem (the content width) the row fits on one line. */
-@media (min-width: 72rem) {
-  header.site-header {
-    --sticky-header-h: 4.5rem;
+  .header-row app-theme-control {
+    margin-inline-start: auto;
   }
 
-  html {
-    --sticky-header-h: 4.5rem;
+  .site-nav {
+    flex-basis: 100%;
   }
 }
 
@@ -326,7 +350,11 @@ h1:focus {
   textarea,
   .skip-link,
   header.site-header,
-  .site-footer {
+  .site-footer,
+  .hero,
+  .home-step,
+  .home-about,
+  .class-card {
     border: 2px solid ButtonText;
     box-shadow: none;
   }
@@ -400,10 +428,14 @@ main {
 
 .class-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
   gap: var(--s-4);
   padding: 0;
   list-style: none;
+}
+
+.class-grid > * {
+  min-inline-size: 0;
 }
 
 .class-card {
@@ -416,7 +448,8 @@ main {
   border-radius: var(--r-md);
 }
 
-.class-card h2 {
+.class-card h2,
+.class-card h3 {
   margin: 0;
   font-size: var(--text-lg);
 }
@@ -486,7 +519,8 @@ main {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .skeleton-line {
+  .skeleton-line,
+  .skeleton-fill {
     animation: skeleton-pulse 1.2s ease-in-out infinite alternate;
   }
 }
@@ -494,6 +528,161 @@ main {
 @keyframes skeleton-pulse {
   to {
     opacity: 0.15;
+  }
+}
+
+/* Home (F-UX-02). Spacing and type from tokens; the drawing is inline SVG in currentColor, so it follows the theme and forced colours. */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-5);
+  padding: var(--s-5);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  overflow-wrap: anywhere;
+}
+
+.hero-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-3);
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: var(--text-2xl);
+}
+
+.hero .lead {
+  margin: 0;
+  font-size: var(--text-lg);
+  max-inline-size: 36rem;
+}
+
+.hero-art {
+  inline-size: 100%;
+  max-inline-size: 16rem;
+  block-size: auto;
+  justify-self: center;
+  color: var(--c-text);
+}
+
+.home-section {
+  margin-block-start: var(--s-7);
+}
+
+.home-section h2 {
+  margin-block: 0 var(--s-3);
+  font-size: var(--text-xl);
+}
+
+.home-section > p {
+  max-inline-size: 65ch;
+}
+
+.home-steps ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: var(--s-4);
+  margin: var(--s-4) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: home-step;
+}
+
+.home-step {
+  min-inline-size: 0;
+  padding: var(--s-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  counter-increment: home-step;
+}
+
+.home-step::before {
+  content: "Step " counter(home-step);
+  display: block;
+  margin-block-end: var(--s-1);
+  font-weight: 700;
+  color: var(--c-text-muted);
+  font-size: var(--text-sm);
+}
+
+.home-about {
+  padding: var(--s-5);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+}
+
+.home-about p:last-child {
+  margin-block-end: 0;
+}
+
+.home-more {
+  margin-block: var(--s-4) 0;
+}
+
+/* Card parts of the Home grid. The loaded card and the loading placeholder take their heights from these same rules, in rem,
+   so the list does not jump when the data arrives. The picture slot has the ratio of the drawing (viewBox 120 by 90). */
+.class-picture-slot {
+  inline-size: 100%;
+  aspect-ratio: 120 / 90;
+  border-radius: var(--r-sm);
+}
+
+.class-picture-slot > app-class-picture,
+.class-picture-slot .class-picture {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.card-title-slot {
+  display: block;
+  min-block-size: calc(2 * var(--lh-tight) * var(--text-lg));
+}
+
+.card-facts-slot {
+  display: flex;
+  min-block-size: calc(2 * var(--lh-body) * var(--text-base));
+}
+
+.card-action-slot {
+  min-block-size: var(--target-min);
+}
+
+.home-grid .card-action-slot {
+  align-self: flex-start;
+  margin-block-start: auto;
+}
+
+.home-grid .skeleton-card {
+  min-block-size: 0;
+}
+
+.skeleton-fill {
+  display: block;
+  background: var(--c-border);
+  border-radius: var(--r-sm);
+  opacity: 0.4;
+}
+
+.home-grid .skeleton-card .card-action-slot {
+  inline-size: 8rem;
+}
+
+@media (min-width: 48rem) {
+  .hero {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    padding: var(--s-7) var(--s-6);
+  }
+
+  .hero h1 {
+    font-size: var(--text-3xl);
   }
 }
 
