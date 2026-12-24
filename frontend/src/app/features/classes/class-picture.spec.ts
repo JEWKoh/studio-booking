@@ -13,7 +13,8 @@ describe('NF-DM-07 pictures and icons', () => {
     expect(source).not.toMatch(COLOUR);
     const all = paints(source);
     expect(all.length).toBeGreaterThan(0);
-    for (const value of all) expect(value).toMatch(/^(none|currentColor|var\(--c-[a-z0-9-]+\))$/);
+    // Part 9b: --tint-deep is the glaze variable of the class; the rules [data-tint] map it to the --c-deep-* tokens (T-VIS-032).
+    for (const value of all) expect(value).toMatch(/^(none|currentColor|var\(--c-[a-z0-9-]+\)|var\(--tint-deep\))$/);
   });
 
   it.each(PICTURES)('T-DM-015: the drawing %s has only token paints when rendered', (name: string) => {
@@ -26,7 +27,7 @@ describe('NF-DM-07 pictures and icons', () => {
     expect(painted.length).toBeGreaterThan(0);
     for (const shape of painted) {
       for (const value of [shape.getAttribute('fill'), shape.getAttribute('stroke')]) {
-        if (value !== null) expect(value).toMatch(/^(none|currentColor|var\(--c-[a-z0-9-]+\))$/);
+        if (value !== null) expect(value).toMatch(/^(none|currentColor|var\(--c-[a-z0-9-]+\)|var\(--tint-deep\))$/);
       }
     }
     expect(svg.querySelector('[style]')).toBeNull();

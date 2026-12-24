@@ -50,3 +50,19 @@ export function seedDraft(): void {
     }),
   );
 }
+
+/** The static drawings of the page: icons, status icons, the class drawings and the named art. A visitor text never makes one of these. */
+const STATIC_ART = ['brand-mark', 'hero-art', 'wave', 'check-art', 'status-icon', 'class-picture'];
+
+/**
+ * Elements that visitor text must never create (NF-SEC-17): scripts, images, frames and objects anywhere, and any svg that is not one of the
+ * static drawings of the templates (Part 9b adds icons and art to the header and the pages, so "no svg at all" no longer says it).
+ */
+export function strayElements(root: ParentNode): Element[] {
+  const found = Array.from(root.querySelectorAll('script, img, iframe, object, embed'));
+  for (const svg of Array.from(root.querySelectorAll('svg'))) {
+    const known = STATIC_ART.some((c) => svg.classList.contains(c)) || ['APP-ICON', 'APP-STATUS', 'APP-CLASS-PICTURE'].includes(svg.parentElement?.tagName ?? '');
+    if (!known) found.push(svg);
+  }
+  return found;
+}

@@ -7,52 +7,67 @@ import { Status } from './ui/status';
 
 beforeEach(resetBrowserState);
 
-const radios = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLInputElement>('fieldset.theme-control input[type="radio"]'));
-const label = (el: HTMLElement, r: HTMLInputElement) => el.querySelector(`label[for="${r.id}"]`)?.textContent?.trim();
+const buttons = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLButtonElement>('header app-theme-control button.theme-button'));
+const name = (el: HTMLElement) => buttons(el)[0].getAttribute('aria-label');
 
 describe('NF-DM-01 three-way theme control', () => {
-  it('T-DM-001: three radios System, Light, Dark with System checked on a first visit', async () => {
-    const { el } = await openApp('/');
-    const r = radios(el);
-    expect(r.map((x) => label(el, x))).toEqual(['System', 'Light', 'Dark']);
-    expect(r.map((x) => x.checked)).toEqual([true, false, false]);
-    expect(new Set(r.map((x) => x.name)).size).toBe(1);
+  it('T-DM-001: one theme button cycles System, Light, Dark and starts on System (D-98)', async () => {
+    const { el, fixture } = await openApp('/');
+    expect(buttons(el).length).toBe(2); // the bar and the menu panel, only one is displayed (CSS)
+    expect(name(el)).toBe('Theme: System. Switch to Light');
+    buttons(el)[0].click();
+    await fixture.whenStable();
+    expect(name(el)).toBe('Theme: Light. Switch to Dark');
+    buttons(el)[0].click();
+    await fixture.whenStable();
+    expect(name(el)).toBe('Theme: Dark. Switch to System');
+    buttons(el)[0].click();
+    await fixture.whenStable();
+    expect(name(el)).toBe('Theme: System. Switch to Light');
   });
 
-  it('T-DM-002: choosing Dark changes data-theme at once, choosing System removes it', async () => {
+  it('T-DM-002: the first press chooses Light at once, the second Dark, the third System again', async () => {
     const { el, fixture } = await openApp('/');
-    const [system, , dark] = radios(el);
-    dark.focus();
-    dark.click();
+    buttons(el)[0].click();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    expect(document.documentElement.style.colorScheme).toBe('light');
+    await fixture.whenStable();
+    buttons(el)[0].click();
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     expect(document.documentElement.style.colorScheme).toBe('dark');
     await fixture.whenStable();
-    expect(radios(el).map((x) => x.checked)).toEqual([false, false, true]);
-    system.click();
+    buttons(el)[0].click();
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
     expect(document.documentElement.style.colorScheme).toBe('');
   });
 
-  it('T-DM-003: the group is named "Colour theme"', async () => {
+  it('T-DM-003: the button names the theme and the next choice, and the icon is hidden from assistive technology', async () => {
     const { el } = await openApp('/');
-    const group = el.querySelector('fieldset.theme-control')!;
-    expect(group.querySelector('legend')?.textContent?.trim()).toBe('Colour theme');
+    const button = buttons(el)[0];
+    expect(button.tagName).toBe('BUTTON');
+    expect(button.getAttribute('type')).toBe('button');
+    expect(button.getAttribute('aria-label')).toMatch(/^Theme: \w+\. Switch to \w+$/);
+    expect(button.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
   });
 });
 
 describe('NF-DM-02 saved choice, applied before paint', () => {
   it('T-DM-004: the choice is saved in kc.theme', async () => {
-    const { el } = await openApp('/');
-    radios(el)[2].click();
+    const { el, fixture } = await openApp('/');
+    buttons(el)[0].click();
+    expect(localStorage.getItem('kc.theme')).toBe('light');
+    await fixture.whenStable();
+    buttons(el)[0].click();
     expect(localStorage.getItem('kc.theme')).toBe('dark');
-    radios(el)[0].click();
+    await fixture.whenStable();
+    buttons(el)[0].click();
     expect(localStorage.getItem('kc.theme')).toBe('system');
   });
 
-  it('T-DM-004: a saved choice is selected on the next visit', async () => {
+  it('T-DM-004: a saved choice is shown on the next visit', async () => {
     localStorage.setItem('kc.theme', 'light');
     const { el } = await openApp('/');
-    expect(radios(el).map((x) => x.checked)).toEqual([false, true, false]);
+    expect(name(el)).toBe('Theme: Light. Switch to Dark');
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
   });
 
@@ -81,7 +96,7 @@ describe('NF-DM-02 saved choice, applied before paint', () => {
     expect(runInit('<script>').root).toEqual({ dataset: {}, style: { colorScheme: '' } });
     localStorage.setItem('kc.theme', '<script>');
     const { el } = await openApp('/');
-    expect(radios(el).map((x) => x.checked)).toEqual([true, false, false]);
+    expect(name(el)).toBe('Theme: System. Switch to Light');
     expect(localStorage.getItem('kc.theme')).toBeNull();
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
   });

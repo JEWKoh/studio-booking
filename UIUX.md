@@ -1,6 +1,6 @@
 # UIUX.md: studio-booking look and behaviour
 
-Status: Parts 1 to 8 are built; Part 9 refines look, layout and copy (SPEC.md 4.10, D-84 to D-87). The tokens below are defined once here and copied unchanged into `frontend/src/styles/tokens.css` (batch 1.3). Requirements that refer to the look say "per UIUX.md". Decisions: D-05 (Tailwind with tokens as CSS custom properties), D-06 (system fonts), D-24 (theme script). Contrast numbers in section 1.3 were computed in the planning task with a scratch script using the WCAG relative luminance formula; the script of batch 1.3 (NF-DM-04) is the authority and CI fails below the thresholds (text 4.5:1, large text 3:1, interface parts and focus indicators 3:1, S-13 success criteria 1.4.3 and 1.4.11).
+Status: Parts 1 to 9 are built; Part 9b is the visual design pass (SPEC.md 4.11, D-96 to D-103, section 4.10 below; not seen in a browser). The tokens below are defined once here and copied unchanged into `frontend/src/styles/tokens.css` (batch 1.3). Requirements that refer to the look say "per UIUX.md". Decisions: D-05 (Tailwind with tokens as CSS custom properties), D-06 (system fonts), D-24 (theme script). Contrast numbers in section 1.3 were computed in the planning task with a scratch script using the WCAG relative luminance formula; the script of batch 1.3 (NF-DM-04) is the authority and CI fails below the thresholds (text 4.5:1, large text 3:1, interface parts and focus indicators 3:1, S-13 success criteria 1.4.3 and 1.4.11).
 
 ## 1. Design principles
 
@@ -14,39 +14,76 @@ Status: Parts 1 to 8 are built; Part 9 refines look, layout and copy (SPEC.md 4.
 
 ### 2.1 Colour (two themes)
 
-Tokens are CSS custom properties. `:root` and `[data-theme="light"]` hold the light values, `[data-theme="dark"]` the dark values. With no `data-theme` attribute (theme choice "System"), `@media (prefers-color-scheme: dark)` selects the dark values. `theme-init.js` sets `data-theme` (only for Light and Dark) and `color-scheme` before first paint (NF-DM-02).
+Tokens are CSS custom properties. `:root` and `[data-theme="light"]` hold the light values, `[data-theme="dark"]` the dark values. With no `data-theme` attribute (theme choice "System"), `@media (prefers-color-scheme: dark)` selects the dark values. `theme-init.js` sets `data-theme` (only for Light and Dark) and `color-scheme` before first paint (NF-DM-02). Part 9b (D-97) adds a second accent hue (glaze teal), four section bands and six class tints. The dark theme is designed on its own (D-97): surfaces step lighter with height, accents are lighter and a little softer, bands are warm browns and greens that stay distinct from the page, and shadows are replaced by a 1 px ring.
 
 | Token | Role | Light | Dark |
 |---|---|---|---|
-| `--c-bg` | page background | #FBF7F2 | #1A1411 |
+| `--c-bg` | page background (cream paper) | #FBF7F2 | #1A1411 |
 | `--c-surface` | cards, fields, dialogs | #FFFFFF | #241C17 |
-| `--c-surface-2` | table header, skeleton | #F3EBE1 | #2E241E |
-| `--c-text` | body text | #2A211B | #F3EAE0 |
+| `--c-surface-2` | table header, skeleton, wells | #F3EBE1 | #2E241E |
+| `--c-text` | body text (ink) | #2B1E18 | #F5EBDD |
 | `--c-text-muted` | secondary text | #5E5147 | #C2B4A6 |
 | `--c-border` | borders of fields, buttons, cards (interface parts, 3:1) | #7D6E61 | #8F7F70 |
-| `--c-accent` | primary button fill, selected state | #A8472A | #E08A66 |
+| `--c-accent` | terracotta: primary button fill, selected state | #A8472A | #E58A67 |
 | `--c-on-accent` | text on accent | #FFFFFF | #1A1411 |
-| `--c-link` | links | #8C3A20 | #F0A585 |
+| `--c-link` | links in running text | #8C3A20 | #F0A585 |
 | `--c-focus` | focus ring | #0F5C63 | #7CC4CB |
 | `--c-success` | success text and icon | #1E6B3A | #7FD39A |
 | `--c-error` | error text and icon | #B3261E | #FF9A91 |
 | `--c-warning` | warning text and icon | #7A4F00 | #E3B450 |
 | `--c-info` | info text and icon | #1F4E79 | #8DBEF0 |
+| `--c-teal` | glaze teal: second accent, text and fill | #1D5C5A | #7CC4BE |
+| `--c-on-teal` | text on teal | #FFFFFF | #1A1411 |
+| `--c-band-sage` | sage band | #DDE8DC | #22302A |
+| `--c-band-butter` | butter band | #F6E3B4 | #352B1B |
+| `--c-band-clay` | deep clay band: hero and footer | #3B2218 | #3A2318 |
+| `--c-on-clay` | text and outline on the clay band | #FBF3EA | #F5EBDD |
+| `--c-on-clay-muted` | secondary text on the clay band | #E6D6C6 | #D9C9B8 |
+| `--c-focus-on-clay` | focus ring on the clay band | #7CC4CB | #7CC4CB |
 
-Rules: no component, template or SVG holds a colour value. Utilities and components read the variables (Tailwind theme maps `bg-bg`, `text-text`, `border-border`, `bg-accent` and so on to the variables). Illustrations and icons use `currentColor` and token variables. Disabled controls are exempt from contrast by WCAG, but still show a text reason where the action is unavailable. `forced-colors: active`: rely on system colours (`ButtonText`, `Canvas`, `Highlight`, `LinkText`), keep borders on buttons and fields, keep the focus ring as an `outline` (not `box-shadow`), and use `forced-color-adjust: auto` (default) everywhere except drawn pictures, which set `forced-color-adjust: none` only with `currentColor` fills.
+Class tints (D-97): one per class, used on its card, its details header and its drawing. The `tint` is the background, the `deep` is the glaze colour of the drawing; the drawing's lines are the ink. The tint follows the `picture` name of the class.
+
+| Token | Role | Light | Dark |
+|---|---|---|---|
+| `--c-tint-wheel` | wheel throwing tint | #F4D9CC | #3D2A22 |
+| `--c-deep-wheel` | wheel glaze | #A8472A | #E58A67 |
+| `--c-tint-bowl` | hand-building tint | #DDE8DC | #27332B |
+| `--c-deep-bowl` | bowl glaze | #4F6B4A | #9DBE93 |
+| `--c-tint-glaze` | glazing tint | #D3E8E6 | #1F3331 |
+| `--c-deep-glaze` | glaze glaze | #1D5C5A | #7CC4BE |
+| `--c-tint-kids` | small hands tint | #F6E3B4 | #3A3220 |
+| `--c-deep-kids` | small hands glaze | #9A6A12 | #E3B450 |
+| `--c-tint-mug` | mug tint | #F3D6D2 | #3C2628 |
+| `--c-deep-mug` | mug glaze | #B04A4A | #E59A9A |
+| `--c-tint-vase` | vase tint | #DCE5EE | #252F3B |
+| `--c-deep-vase` | vase glaze | #3F5F86 | #8FB1DC |
+
+Colours of the Home still life on the clay band (decorative, the same in both themes because the band is dark in both):
+
+| Token | Role | Light | Dark |
+|---|---|---|---|
+| `--c-art-1` | terracotta pot | #E58A67 | #E58A67 |
+| `--c-art-2` | teal pot | #7CC4BE | #7CC4BE |
+| `--c-art-3` | butter pot | #F6E3B4 | #F6E3B4 |
+| `--c-art-4` | sage pot | #DDE8DC | #DDE8DC |
+
+Shadows are tokens too and differ per theme: light `--shadow-1`, `--shadow-2` and `--shadow-bar` are soft warm drops; dark replaces them by a 1 px ring (`0 0 0 1px` of the text colour at 8 percent), so a card edge is visible without a glow. Forced colours drop shadows and keep borders.
+
+Rules: no component, template or SVG holds a colour value. Utilities and components read the variables (Tailwind theme maps `bg-bg`, `text-text`, `border-border`, `bg-accent` and so on to the variables). Illustrations and icons use `currentColor` and token variables. On the clay band the primary button is the cream `--c-on-clay` fill with clay text and the secondary button is a 2 px cream outline, because terracotta and teal fills do not reach 3 to 1 against the clay band in the light theme. Disabled controls are exempt from contrast by WCAG, but still show a text reason where the action is unavailable. `forced-colors: active`: rely on system colours (`ButtonText`, `Canvas`, `Highlight`, `LinkText`), keep borders on buttons and fields, keep the focus ring as an `outline` (not `box-shadow`), and use `forced-color-adjust: auto` (default) everywhere except drawn pictures, which set `forced-color-adjust: none` only with `currentColor` fills.
+
 
 ### 2.2 Other tokens
 
 | Group | Tokens |
 |---|---|
-| Type (system stack, D-06) | `--font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`; `--font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif` for headings; sizes in `rem`: `--text-xs .8125`, `--text-sm .9375`, `--text-base 1`, `--text-lg 1.1875`, `--text-xl 1.5`, `--text-2xl 2`, `--text-3xl 2.5`; line heights `--lh-tight 1.2`, `--lh-body 1.55`; weights 400, 600, 700 |
+| Type (system stack, D-06) | `--font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`; `--font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif` for headings; sizes in `rem`: `--text-xs .8125`, `--text-sm .9375`, `--text-base 1.0625` (17 px, 1.125 from 48rem), `--text-lg 1.1875`, and fluid `clamp()` values for `--text-xl` (1.5 to 1.875), `--text-2xl` and `--text-3xl` (2.375 to 4.5, the Home hero) (D-102); line heights `--lh-tight 1.15`, `--lh-body 1.6`; weights 400, 600, 700 |
 | Spacing (4 px grid, `rem`) | `--s-1 .25`, `--s-2 .5`, `--s-3 .75`, `--s-4 1`, `--s-5 1.5`, `--s-6 2`, `--s-7 3`, `--s-8 4` |
 | Radius | `--r-sm .375rem`, `--r-md .75rem`, `--r-lg 1.25rem`, `--r-pill 999px` |
 | Elevation | `--shadow-1: 0 1px 2px rgb(0 0 0 / .12)`, `--shadow-2: 0 4px 12px rgb(0 0 0 / .18)`; in dark the shadow is paired with a 1 px border so the card edge is visible; in forced colours shadows are dropped and borders remain |
-| Motion | `--dur-fast 120ms`, `--dur-base 200ms`, `--ease: cubic-bezier(.2, 0, 0, 1)`; under `prefers-reduced-motion: reduce` every duration is `0.01ms` and no transform animation runs (NF-A11Y-04). One rule (U-02): durations only from the two tokens (the skeleton pulse is `calc(var(--dur-base) * 6)`, 1.2 s, opacity only, declared only for `no-preference`), one curve `--ease`, never `transition: all`, only `transform`, `opacity` and colour properties change, never a size or position. Card hover (border colour) sits in `@media (hover: hover)`; button press is `scale(.97)` on `:active:not(:focus-visible)`; the skip link and every keyboard action appear without animation. Tests T-UX-036 to T-UX-039 |
+| Motion | `--dur-fast 120ms`, `--dur-base 200ms`, `--ease: cubic-bezier(.23, 1, .32, 1)` (D-101); under `prefers-reduced-motion: reduce` every duration is `0.01ms` and no transform animation runs (NF-A11Y-04). One rule (U-02): durations only from the two tokens (the skeleton pulse is `calc(var(--dur-base) * 6)`, 1.2 s, opacity only, declared only for `no-preference`), one curve `--ease`, never `transition: all`, only `transform`, `opacity` and colour properties change, never a size or position. Card hover (border colour) sits in `@media (hover: hover)`; button press is `scale(.97)` on `:active:not(:focus-visible)`; the skip link and every keyboard action appear without animation. Tests T-UX-036 to T-UX-039 |
 | Scale rules (U-04 to U-09, D-93) | Headings take their size from the type tokens: `h1` `--text-2xl` (`--text-3xl` in the Home hero from 48rem), `h2` `--text-xl`, `h3` `--text-lg`; card titles are `--text-lg`. Prose in `main` has a line length of at most `65ch`. Space between blocks comes from `--s-3` to `--s-7`, never a literal. No new token. Tests T-UX-033 |
-| Layout | `--content-max 72rem`, `--target-min 2.75rem` (44 px), `--focus-ring 3px`, `--focus-offset 2px`, `--sticky-header-h` used by `scroll-padding-top` and `scroll-margin-top` |
-| Breakpoints | 320 (base, no horizontal scroll), 768 and 1280 CSS px; layout is mobile first |
+| Layout | `--content-max 72rem`, `--target-min 2.75rem` (44 px), `--focus-ring 3px`, `--focus-offset 2px`, `--sticky-header-h 4rem` (the header is one row of at most 64 px at every width, D-98, D-106) used by `scroll-padding-top` and `scroll-margin-top`, `--bar-h 4.5rem` (the fixed bottom bar) used by `scroll-padding-bottom`, `--chip-h 2rem`, `--section-y` (a clamp of 3 to 6rem), `--z-bar 20`, `--z-header 40`, `--z-skip 60` |
+| Breakpoints | 320 (base, no horizontal scroll), 40rem (two card columns), 48rem (body 18 px, filters shown, details card beside the text, two-column bands), 64rem (menu row instead of the panel, three card columns, summary beside the form) and 1280 CSS px; layout is mobile first |
 
 Sizes in `rem` so text zoom to 200 percent and 400 percent reflow works (NF-A11Y-05). The 44 px target size is the project rule; the WCAG 2.2 Target Size (Minimum) criterion asks for 24 by 24 CSS px, with exceptions (S-13). Both are recorded in docs/ACCESSIBILITY.md.
 
@@ -55,6 +92,8 @@ Sizes in `rem` so text zoom to 200 percent and 400 percent reflow works (NF-A11Y
 Light: text on bg 14.78, muted on bg 7.18, on-accent on accent 5.83, link on bg 7.18, error on bg 6.13, success on bg 6.12, warning on bg 6.68, info on bg 8.12; border on bg 4.61 and on surface-2 4.16; focus on bg 7.21; accent on bg 5.47.
 Dark: text on bg 15.33, muted on bg 9.00, on-accent on accent 6.94, link on bg 9.05, error on bg 8.93, success on bg 10.14, warning on bg 9.47, info on bg 9.34; border on bg 4.72, on surface 4.34, on surface-2 3.92; focus on bg 9.21; accent on bg 6.94.
 Every pair listed in the table of section 2.1 against `--c-bg`, `--c-surface` and `--c-surface-2` was at or above its threshold in both themes in this run. Pairs the CI script must check (NF-DM-04): every text token on every surface token, `on-accent` on `accent`, and every interface-part token (`border`, `focus`, `accent`) on every surface token.
+
+Part 9b: `scripts/check-contrast.mjs` checks 113 pairs in each theme (226 in all) of the table in 2.1: text tokens on the surfaces, the bands (sage, butter, clay), the six class tints and the four art colours, `on-teal` on teal, `on-clay` and `on-clay-muted` on the clay band, and the interface parts (border, focus, teal, accent, the art colours as 3:1 parts). Text needs 4.5, a part of the interface needs 3. On the clay band the primary button is cream and the secondary is a cream outline, because terracotta is 2.5 and teal is 1.9 against light clay (D-97). Tests T-VIS-035, T-VIS-036 and T-UX-041.
 
 ## 3. Page chrome (F-SHELL-01 to 05)
 
@@ -83,7 +122,7 @@ Common rules: native elements first (`button`, `a`, `input`, `select`, `fieldset
 - States: default, focus, filled, error, disabled, read-only. The border is 2px in every state: focus adds the outline, error changes the border colour to `--c-error` (`aria-invalid="true"`), neither changes a width, height or padding, so a field never moves. The label is bold (600). The error summary and each message stay next to the fields (U-06, T-UX-032).
 
 ### 4.3 Stepper (F-SHELL-02)
-- An ordered list "Step 1 of 4: Choose a time" with four items: Choose a time, Your details, Review, Confirmation. Current item `aria-current="step"`; done items carry a check shape and the word "done" for screen readers; future items are not links. Done items link back to their route.
+- An ordered list "Step 1 of 4: Choose a time" with four items: Choose a time, Your details, Review, Confirmation. Current item `aria-current="step"`; done items carry a check shape and the text ", done" for screen readers ("Choose a time, done"); future items are not links. Below 40rem the stepper is one row of at most 56 px: four circles and "Step 2 of 4: Your details" (D-107). Done items link back to their route.
 - At 320 px it shows "Step 2 of 4: Your details", a progress bar with text, and the four items as one column of rows of at least 44 px (no bullets, the current row has a 4px accent bar and bold text); from 40rem the four items sit in one row of four equal columns. Links in the list keep the 44 px target (U-05, T-UX-033).
 
 ### 4.4 Session card (F-SESS-02 to 04)
@@ -124,6 +163,34 @@ Common rules: native elements first (`button`, `a`, `input`, `select`, `fieldset
 ### 4.9 Banners and notices
 - Offline banner ("You are offline. Your details are saved on this device. Reconnect to continue."), draft restored notice ("Draft restored. Start over" with a button), price changed notice, rate limit notice ("Too many tries. You can try again in 12 seconds." with a countdown in text updated in the live region at most once per 5 seconds).
 
+### 4.10 Visual design of Part 9b (F-VIS-01 to F-VIS-08, D-96 to D-103)
+
+Not seen in a browser; judged from templates and style sheets until the owner's screenshots and the next e2e run.
+
+- Header: sticky at every width, one row of `--sticky-header-h`, the brand mark (SVG) and name on the left, the navigation (Classes, About, Manage a booking), the primary link "Book a class" and one theme button. The scroll shadow is the opacity of a pseudo element, switched by an IntersectionObserver sentinel. Below 64rem the links fold into a panel opened by the menu button (`aria-expanded`, `aria-controls`); Escape closes it and returns the focus to the button, a focus that leaves the header closes it, and opening it has no animation. The current page is a pill with a 2 px border and `aria-current="page"`.
+- Theme button: one button that cycles System, Light and Dark with a sun, moon or half-circle icon; the storage key `kc.theme` is unchanged; the name states the current and the next choice and the live region says the new one.
+- Footer: a deep clay band with three columns (studio, links, help); not shown until the first navigation has ended (NF-VIS-02).
+- Bands: sage, butter and clay change the paper; a band's padding follows the content width so it runs edge to edge.
+- Class card: the tint of its class (`data-tint`), a large drawing, the level as a teal pill, duration and price as chips, the next session with seats, ONE link styled as the primary button and no link on the title (one tab stop, D-100). It lifts by `translateY(-4px)` only for a pointer that hovers or for `:focus-within`, and never under reduced motion. The grid is 1 column at 320 px, 2 from 40rem and 3 from 64rem.
+- Home: a clay hero with a fluid headline, one line, two buttons and a layered SVG still life; a wave; three numbered steps with icons in a tinted band; the six cards; a "Next available" strip of three sessions with a book link each and a same-size placeholder; About in two columns; no testimonials, ratings, logos or photos.
+- Classes page: a sage band with the h1 and one line, the search with an icon, a "Filters" button below 48rem (count badge, `aria-expanded`, `aria-controls`) over level, price, duration and day, removable chips, and the sort field outside the panel. Field ids, names and labels are unchanged.
+- Class details: a head band in the tint of the class; from 48rem a sticky booking card (price, sessions, "Book this class") beside the text; below 48rem its one action is a bar fixed to the bottom with `env(safe-area-inset-bottom)`, `scroll-padding-bottom` and extra page padding through the `has-bar` class on the root. Cancellation is its own section.
+- Booking steps: the stepper shows each step as a number in a circle (a check when done, a ring when current, an outline when next) with the state as hidden text after a comma (", done") and `aria-current="step"`. A summary card (class, time on step 1, people, total) sits beside the form from 64rem and is a button that opens a list below it. The Continue and Review buttons are a bottom bar below 48rem. A field has a 2 px border in every state; its error shows an icon, the word Error and the text under the field. Placeholders have a rule with a reserved size.
+- Confirmation: a ring and two strokes drawn by transform transitions and `@starting-style` (no keyframes, only with `no-preference`), the reference in a frame with a "Copy reference" button that says "Copied" only after the clipboard accepted it, then Add to calendar (primary), Print this page and Manage this booking.
+- Links: underlined in running text only. Navigation, buttons, cards, the stepper, the breadcrumb and the footer use a pill, a border, a bar, a button shape or weight, never colour alone.
+- Type and motion: system fonts only, a serif stack for headings, body 17 px (18 px from 48rem), prose at most 65 characters; durations from the two tokens, transform and opacity only, `prefers-reduced-motion` honoured.
+
+### 4.11 Phone rules of Part 9c (F-VIS-09 to F-VIS-15, D-104 to D-111)
+
+Not seen in a browser; every width is calculated from the style sheets (design.md 5.2) and unverified until the owner's screenshots and the next e2e run.
+
+- Header: one row of at most 64 px (`--sticky-header-h 4rem`). The brand is the mark (hidden under 22.5rem, where it does not fit) and "Kiln and Clay" at 17 px under 40rem and "Kiln and Clay Studio" from 40rem, `nowrap`; the link name is always "Kiln and Clay Studio". Menu, theme button and the primary link are `flex: none`, `nowrap`, at least 44 by 44 px. The menu button is named "Menu" by `aria-label` at every width; the word shows from 27rem. The primary link reads "Book" on a phone and is named "Book a class".
+- Stepper: under 40rem one compact row; from 40rem the grid of four. The state is text after a comma, never brackets.
+- Class details: one primary action "Book this class" (the bar below 48rem, the booking card from 48rem), on one line with the price; no gap over 24 px above the drawing.
+- Class card: the one link is stretched over the card (one tab stop, the focus ring on the card). Home name "View and book <title>"; Classes name "Book <title>" (D-110).
+- Time page: placeholders have the height of the loaded rows, summary and quote (`--session-row-h`, `--quote-h`).
+- Every page at 320 px: flex and grid children can shrink, long words break (`overflow-wrap: anywhere`), short button labels do not wrap, primary buttons are at least 44 px high and other controls at least 24 px. Not testable without a browser: real wrapping, clipping and scroll width.
+
 ## 5. Content rules
 
 - Plain language, short sentences, no jargon ("Choose a time", not "Select a session slot"). Reading level around grade 8.
@@ -150,6 +217,7 @@ Common rules: native elements first (`button`, `a`, `input`, `select`, `fieldset
 
 ## 7. Responsive behaviour
 
+- Manual check (Part 9d, F-VIS-OVF-1): at 320, 360, 390 and 430 px on /book/time, /book/details, /book/review and the confirmation page, `document.documentElement.scrollWidth` equals `clientWidth` (no sideways scroll), and the "Your booking" toggle is one line of at most 48 px. Tests T-VIS-066 to T-VIS-069 read the style sheet only.
 - 320 px: single column, stepper collapsed, no horizontal scroll at any state (checked at 200 percent text zoom and at 400 percent zoom equivalent). 768 px: two-column class grid, filters beside results. 1280 px: three columns, content width capped by `--content-max`.
 - Orientation is never locked. Text spacing overrides (line height 1.5, paragraph spacing 2x, letter spacing .12em, word spacing .16em, S-13 text-spacing criterion) do not clip content (test in batch 8.2).
 

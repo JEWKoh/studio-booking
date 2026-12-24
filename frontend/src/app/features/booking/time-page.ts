@@ -10,6 +10,8 @@ import { BROWSER_ZONE, STUDIO_ZONE, formatSession, formatStudioDay, formatStudio
 import { LiveRegionService } from '../../core/live-region.service';
 import { count } from '../../core/plural';
 import { DAYS, LEVELS } from '../../core/validation/validators';
+import { BookingSummary } from '../../ui/booking-summary';
+import { useBottomBar } from '../../ui/bottom-bar';
 import { Status } from '../../ui/status';
 import { Stepper } from '../../ui/stepper';
 import { BookingStore } from './booking-store';
@@ -59,10 +61,17 @@ function readUrl(map: { get(name: string): string | null }): UrlState {
 /** Step 1 of the booking flow (F-SESS-02 to F-SESS-05, F-TIME-01). The URL holds the class, filters, session and participants. */
 @Component({
   selector: 'app-time-page',
-  imports: [RouterLink, Status, Stepper, PriceArea],
+  imports: [RouterLink, Status, Stepper, PriceArea, BookingSummary],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<h1>Choose a time</h1>
     <app-stepper [current]="1" />
+    <div class="flow">
+    @if (classTitle(); as title) {
+      <app-booking-summary [title]="title" [when]="selected() ? studioText(selected()!) : ''" [participants]="url().participants" [total]="quoted()?.total ?? ''" />
+    } @else if (view().kind === 'loading' && url().classSlug !== '') {
+      <div class="summary-skeleton skeleton-fill" aria-hidden="true"></div>
+    }
+    <div class="flow-main">
     <div class="time-controls">
       <div class="field">
         <label for="time-class">Class</label>
@@ -102,6 +111,9 @@ function readUrl(map: { get(name: string): string | null }): UrlState {
         </select>
       </div>
     </div>
+    @if (classSlug() !== '') {
+      <p class="about-link"><a [routerLink]="['/classes', classSlug()]">About this class</a></p>
+    }
     @if (url().participantsChanged) {
       <p class="note">The number of participants was changed to 1. Choose from 1 to 4.</p>
     }
@@ -112,9 +124,10 @@ function readUrl(map: { get(name: string): string | null }): UrlState {
           <p>Choose a class to see its times.</p>
         }
         @case ('loading') {
+          <div class="session-day-skeleton skeleton-fill" aria-hidden="true"></div>
           <ul class="session-list" aria-hidden="true">
             @for (n of skeletons; track n) {
-              <li class="session skeleton-card"><span class="skeleton-line"></span></li>
+              <li class="session skeleton-card"><span class="session-skeleton skeleton-fill"></span></li>
             }
           </ul>
         }
@@ -189,6 +202,8 @@ function readUrl(map: { get(name: string): string | null }): UrlState {
       @if (selected() === null) {
         <span id="continue-hint">Choose a time to continue</span>
       }
+    </div>
+    </div>
     </div>`,
 })
 export class TimePage {
@@ -239,6 +254,7 @@ export class TimePage {
     }
     return groups;
   });
+  protected readonly classTitle = computed(() => this.classes().find((c) => c.slug === this.classSlug())?.title ?? '');
   protected readonly selected = computed(() => this.sessions().find((s) => s.id === this.url().session && this.canSelect(s)) ?? null);
   protected readonly selectedId = () => this.selected()?.id ?? null;
   protected readonly errorMessage = () => {
@@ -247,6 +263,7 @@ export class TimePage {
   };
 
   constructor() {
+    useBottomBar(() => true);
     combineLatest([
       this.route.queryParamMap.pipe(
         map(readUrl),

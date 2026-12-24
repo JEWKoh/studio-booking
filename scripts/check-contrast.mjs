@@ -4,11 +4,25 @@
 import { readFileSync } from 'node:fs';
 import { isMain, report } from './lib.mjs';
 
-export const TEXT_TOKENS = ['--c-text', '--c-text-muted', '--c-link', '--c-success', '--c-error', '--c-warning', '--c-info'];
+export const TEXT_TOKENS = ['--c-text', '--c-text-muted', '--c-link', '--c-success', '--c-error', '--c-warning', '--c-info', '--c-teal'];
 export const PART_TOKENS = ['--c-border', '--c-focus', '--c-accent'];
 export const SURFACES = ['--c-bg', '--c-surface', '--c-surface-2'];
 export const TEXT_MIN = 4.5;
 export const PART_MIN = 3;
+
+// Part 9b (D-97, NF-VIS-01). The two bands and the six class tints carry text, links, the teal and the interface parts of cards and buttons.
+export const BANDS = ['--c-band-sage', '--c-band-butter'];
+const CLASS_NAMES = ['wheel', 'bowl', 'glaze', 'kids', 'mug', 'vase'];
+export const TINTS = CLASS_NAMES.map((n) => `--c-tint-${n}`);
+/** The glaze of a drawing against its tint: a graphic, 3 to 1. */
+export const DEEPS = CLASS_NAMES.map((n) => [`--c-deep-${n}`, `--c-tint-${n}`]);
+export const BAND_TEXT = ['--c-text', '--c-text-muted', '--c-link', '--c-teal'];
+export const BAND_PARTS = ['--c-border', '--c-focus', '--c-accent', '--c-teal'];
+/** The clay band (hero and footer): text, secondary text, the outline of the secondary button and the focus ring; the art colours are graphics. */
+export const CLAY = '--c-band-clay';
+export const CLAY_TEXT = ['--c-on-clay', '--c-on-clay-muted'];
+export const CLAY_PARTS = ['--c-on-clay', '--c-focus-on-clay'];
+export const ART = ['--c-art-1', '--c-art-2', '--c-art-3', '--c-art-4'];
 
 function channel(v) {
   const c = v / 255;
@@ -68,6 +82,16 @@ export function checkContrast(themes) {
       for (const fg of PART_TOKENS) check(fg, s, PART_MIN);
     }
     check('--c-on-accent', '--c-accent', TEXT_MIN);
+    check('--c-on-teal', '--c-teal', TEXT_MIN);
+    // The bands and the tints are surfaces too, but text on them is checked per pair, not "every text token", so the list stays what is used.
+    for (const surface of [...BANDS, ...TINTS]) {
+      for (const fg of BAND_TEXT) check(fg, surface, TEXT_MIN);
+      for (const fg of BAND_PARTS) check(fg, surface, PART_MIN);
+    }
+    for (const fg of CLAY_TEXT) check(fg, CLAY, TEXT_MIN);
+    for (const fg of CLAY_PARTS) check(fg, CLAY, PART_MIN);
+    for (const [deep, tint] of DEEPS) check(deep, tint, PART_MIN);
+    for (const art of ART) check(art, CLAY, PART_MIN);
   }
   return { problems, pairs, lines };
 }

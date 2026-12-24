@@ -36,7 +36,7 @@ const CODE_MAX = 32; // the pattern of SPEC.md 5.5 allows at most 32 characters;
 
     @switch (view().kind) {
       @case ('loading') {
-        <p class="skeleton-line" aria-hidden="true"></p>
+        <div class="quote-skeleton skeleton-fill" aria-hidden="true"></div>
       }
       @case ('error') {
         <div class="state-box">

@@ -1,6 +1,6 @@
 @import './styles/tokens.css';
 
-/* Global styles (D-05). Colours come from tokens.css only; check-no-hardcoded-colour.mjs enforces it. */
+/* Global styles (D-05, D-102). Colours come from tokens.css only; check-no-hardcoded-colour.mjs enforces it. */
 
 *,
 *::before,
@@ -10,8 +10,11 @@
 
 html {
   scroll-padding-top: var(--sticky-header-h);
+  /* The scrollbar has its room from the first paint, so one that appears when a list loads does not move the page (NF-VIS-02, D-99). */
+  scrollbar-gutter: stable;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 [id],
@@ -34,6 +37,8 @@ h2,
 h3 {
   font-family: var(--font-serif);
   line-height: var(--lh-tight);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 h1 {
@@ -48,14 +53,18 @@ h3 {
   font-size: var(--text-lg);
 }
 
-/* Prose keeps a readable line length of about 65 characters; cards and tables are narrower than that already. */
+/* Prose keeps a readable line length of at most 65 characters; cards and tables are narrower than that already. */
 main p {
   max-inline-size: 65ch;
+  text-wrap: pretty;
 }
 
+/* A link is underlined in running text only (D-102). Navigation, buttons, cards, the stepper and the footer links turn the underline off below
+   and show the current page and the focus by a pill, a border or a bar. */
 a {
   color: var(--c-link);
   text-underline-offset: 0.2em;
+  text-decoration-thickness: 0.08em;
 }
 
 /* Targets of 44 px (NF-A11Y-03). The WCAG 2.2 minimum is 24 px; the project rule is the stricter one. */
@@ -72,6 +81,21 @@ textarea {
   border: 2px solid var(--c-border);
   border-radius: var(--r-sm);
   padding: var(--s-2) var(--s-3);
+}
+
+button,
+.btn {
+  border-radius: var(--r-pill);
+  padding-inline: var(--s-4);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled,
+.btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 /* Fields: the border is 2px in every state. Focus and error change colour and outline only, so a field never moves (U-06). */
@@ -105,10 +129,11 @@ textarea[aria-invalid="true"] {
   position: absolute;
   inset-inline-start: var(--s-2);
   inset-block-start: var(--s-2);
-  z-index: 10;
+  z-index: var(--z-skip);
   padding: var(--s-3) var(--s-4);
   background: var(--c-surface);
   border: 2px solid var(--c-border);
+  border-radius: var(--r-md);
   transform: translateY(-300%);
 }
 
@@ -116,10 +141,51 @@ textarea[aria-invalid="true"] {
   transform: none;
 }
 
-/* Header, navigation, footer */
+/* The sentinel at the top of the page: when it leaves the window the header shows its shadow. */
+.top-sentinel {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 1px;
+  block-size: 1px;
+  pointer-events: none;
+}
+
+/* ---- Header (F-VIS-01, D-98). One row, one fixed height token, sticky at every width. ---- */
 header.site-header {
-  background: var(--c-surface);
-  border-block-end: 1px solid var(--c-border);
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  min-block-size: var(--sticky-header-h);
+  background: var(--c-bg);
+}
+
+/* The shadow is a layer whose opacity changes, so scrolling never changes the size or position of anything. */
+header.site-header::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 1px;
+  box-shadow: var(--shadow-header);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease);
+}
+
+header.site-header.is-scrolled::after {
+  opacity: 1;
+}
+
+.header-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--s-3);
+  max-inline-size: var(--content-max);
+  min-block-size: var(--sticky-header-h);
+  margin-inline: auto;
+  padding-inline: var(--s-4);
 }
 
 .offline-banner {
@@ -130,62 +196,207 @@ header.site-header {
   text-align: center;
 }
 
-.header-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-3) var(--s-5);
-  max-inline-size: var(--content-max);
-  margin-inline: auto;
-  padding: var(--s-3) var(--s-4);
-}
-
 .brand {
   display: inline-flex;
   min-inline-size: 0;
+  white-space: nowrap;
   align-items: center;
+  gap: var(--s-2);
   min-height: var(--target-min);
+  margin-inline-end: auto;
   font-family: var(--font-serif);
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-weight: 700;
+  line-height: 1.1;
   color: var(--c-text);
   text-decoration: none;
+}
+
+.brand-rest,
+.cta-rest {
+  display: none;
+}
+
+.brand-mark {
+  flex: none;
+  inline-size: 2rem;
+  block-size: 2rem;
+  color: var(--c-accent);
+}
+
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  padding-inline: var(--s-3);
+  border: 2px solid transparent;
+  border-radius: var(--r-pill);
+  font-weight: 600;
+  color: var(--c-text);
+  text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+/* The current page is a pill with a 2 px border and a heavier weight, not an underline and not a colour alone (D-102). */
+.site-nav a[aria-current="page"] {
+  background: var(--c-surface-2);
+  border-color: var(--c-accent);
+  border-radius: var(--r-pill);
+  font-weight: 700;
 }
 
 .site-nav ul,
 .site-footer ul {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s-1) var(--s-3);
+  gap: var(--s-1);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.site-nav a,
-.site-footer nav a {
+.nav-theme {
+  display: none;
+}
+
+.nav-cta {
+  flex: none;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.theme-button {
   display: inline-flex;
+  flex: none;
+  white-space: nowrap;
   align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
   min-height: var(--target-min);
-  padding-inline: var(--s-2);
+  min-width: var(--target-min);
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--c-text);
 }
 
-.site-nav a.is-current {
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 0.2em;
+.theme-button-labelled {
+  inline-size: 100%;
+  justify-content: flex-start;
+  padding-inline: var(--s-3);
 }
 
-/* The Book a class link is the one primary action of the header: the button look of .btn-primary, inside the list. */
-.site-nav a.btn {
-  padding-inline: var(--s-4);
+.theme-desktop {
+  display: none;
+}
+
+.menu-button {
+  display: inline-flex;
+  flex: none;
+  white-space: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-height: var(--target-min);
+  min-width: var(--target-min);
+  padding-inline: var(--s-3);
+  background: var(--c-surface);
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.icon svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+/* Below 64rem the navigation is a panel under the row, closed by default. It is out of the tab order while closed (display: none). */
+@media (max-width: 63.99rem) {
+  .site-nav {
+    display: none;
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 100%;
+    padding: var(--s-3) var(--s-4) var(--s-4);
+    background: var(--c-surface);
+    border-block: 1px solid var(--c-border);
+    box-shadow: var(--shadow-2);
+  }
+
+  .site-nav.is-open {
+    display: block;
+  }
+
+  .site-nav ul {
+    flex-direction: column;
+    align-items: stretch;
+    max-inline-size: var(--content-max);
+    margin-inline: auto;
+  }
+
+  .site-nav a {
+    inline-size: 100%;
+  }
+
+  .nav-theme {
+    display: block;
+  }
+}
+
+/* From 64rem the row holds the navigation, the primary link and the theme button, and the menu button is gone. */
+@media (min-width: 64rem) {
+  .menu-button {
+    display: none;
+  }
+
+  .theme-desktop {
+    display: flex;
+  }
+}
+
+/* The menu word is shown from 27rem; the button is named "Menu" by aria-label at every width, so the name never depends on it. */
+.menu-label {
+  display: none;
+}
+
+@media (min-width: 27rem) {
+  .menu-label {
+    display: inline;
+  }
+}
+
+/* The full name and "Book a class" show from 40rem; below it the row holds "Kiln and Clay", "Book" and the menu button (D-106). */
+@media (min-width: 40rem) {
+  .brand-rest {
+    display: inline;
+  }
+
+  .cta-rest {
+    display: inline;
+  }
+}
+
+/* Under 40rem the brand is 17 px (--text-base) so "Kiln and Clay" fits beside "Book" and the menu button at 320 px (D-106). */
+@media (max-width: 39.99rem) {
+  .brand {
+    font-size: var(--text-base);
+  }
+}
+
+/* Under 22.5rem (360 px) the mark goes first so the row fits in 64 px of height at 320 px; from 360 px the mark fits (design.md 5.2). */
+@media (max-width: 22.49rem) {
+  .brand-mark {
+    display: none;
+  }
 }
 
 main {
   display: block;
-  max-inline-size: var(--content-max);
-  margin-inline: auto;
-  padding: var(--s-5) var(--s-4);
+  padding: 0;
 }
 
 main:focus {
@@ -196,23 +407,48 @@ h1:focus {
   outline: none;
 }
 
+/* Every page is a container of the content width. Pages with full-width bands (Home, Classes, class details) take the width back and
+   hold their own containers. */
+main > :not(router-outlet) {
+  display: block;
+  max-inline-size: var(--content-max);
+  margin-inline: auto;
+  padding: var(--s-5) var(--s-4) var(--s-7);
+}
+
+main > app-home-page,
+main > app-classes-page,
+main > app-class-details-page {
+  max-inline-size: none;
+  padding: 0;
+}
+
+.wrap {
+  max-inline-size: var(--content-max);
+  margin-inline: auto;
+  padding-inline: var(--s-4);
+}
+
+/* ---- Footer (F-VIS-02 R5): the deep clay band with three columns. Not shown until the first route has rendered (NF-VIS-02). ---- */
 .site-footer {
-  border-block-start: 1px solid var(--c-border);
-  background: var(--c-surface-2);
-  padding: var(--s-5) var(--s-4);
+  background: var(--c-band-clay);
+  color: var(--c-on-clay);
+  padding: var(--s-7) var(--s-4) var(--s-6);
+}
+
+.site-footer.is-pending {
+  display: none;
 }
 
 .footer-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3) var(--s-5);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-6);
   max-inline-size: var(--content-max);
   margin-inline: auto;
 }
 
-.footer-row > * {
+.footer-col > * {
   min-inline-size: 0;
 }
 
@@ -222,48 +458,96 @@ h1:focus {
 
 .footer-name {
   font-family: var(--font-serif);
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
   font-weight: 700;
 }
 
-/* Theme control */
-.theme-control {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-1) var(--s-3);
-  margin: 0;
-  padding: 0;
-  border: 0;
+.footer-line {
+  margin-block-start: var(--s-2);
+  color: var(--c-on-clay-muted);
 }
 
-.theme-control legend {
-  padding: 0;
+.footer-title {
+  margin-block-end: var(--s-2);
+  color: var(--c-on-clay-muted);
   font-size: var(--text-sm);
 }
 
-.theme-option {
+.site-footer a {
+  color: var(--c-on-clay);
+}
+
+.site-footer nav a {
   display: inline-flex;
   align-items: center;
   min-height: var(--target-min);
-  gap: var(--s-1);
+  font-weight: 600;
+  text-decoration: none;
 }
 
-.theme-option input {
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
-  margin: 0;
-  accent-color: var(--c-accent);
+.site-footer ul {
+  flex-direction: column;
+  gap: 0;
 }
 
-.theme-option label {
+.on-clay :focus-visible,
+.site-footer :focus-visible {
+  outline-color: var(--c-focus-on-clay);
+}
+
+@media (min-width: 48rem) {
+  .footer-row {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--s-7);
+  }
+}
+
+/* ---- Buttons (D-102). The primary is the accent fill, the secondary keeps the 2 px border, the quiet one has a transparent border so
+   it never changes size. On a clay band the primary is the cream fill and the secondary a cream outline (D-97). ---- */
+.btn {
   display: inline-flex;
   align-items: center;
-  min-height: var(--target-min);
-  padding-inline-end: var(--s-2);
+  justify-content: center;
+  gap: var(--s-2);
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  border-color: var(--c-accent);
+}
+
+.btn-quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--c-link);
+}
+
+.on-clay .btn-primary {
+  background: var(--c-on-clay);
+  border-color: var(--c-on-clay);
+  color: var(--c-band-clay);
+}
+
+.on-clay .btn-secondary {
+  background: transparent;
+  border-color: var(--c-on-clay);
+  color: var(--c-on-clay);
+}
+
+.state-box {
+  padding: var(--s-4);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
 }
 
 /* Stepper */
+.stepper-nav {
+  position: relative;
+}
+
 .stepper-summary {
   margin-block: var(--s-3);
   font-weight: 600;
@@ -284,24 +568,60 @@ h1:focus {
 }
 
 .stepper li {
+  position: relative;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0 var(--s-2);
   min-block-size: var(--target-min);
-  padding-inline-start: calc(var(--s-2) + 4px);
+  padding-inline: var(--s-2);
+  border-radius: var(--r-md);
 }
 
 .stepper a {
   display: inline-flex;
   align-items: center;
+  gap: var(--s-2);
   min-height: var(--target-min);
+  text-decoration: none;
+}
+
+/* A step is a number in a circle: done is a filled circle with a check, current is a filled circle with a ring, next is an outline.
+   The shape, the word in brackets and aria-current carry the state, never the colour alone (NF-VIS-04). */
+.step-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--s-5);
+  block-size: var(--s-5);
+  border: 2px solid var(--c-border);
+  border-radius: var(--r-pill);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.step-mark .icon svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.stepper li[data-state="done"] .step-mark {
+  background: var(--c-teal);
+  border-color: var(--c-teal);
+  color: var(--c-on-teal);
+}
+
+.stepper li[data-state="current"] .step-mark {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px var(--c-surface), 0 0 0 5px var(--c-accent);
+  color: var(--c-on-accent);
 }
 
 .stepper li[aria-current="step"] {
   font-weight: 700;
-  border-inline-start: 4px solid var(--c-accent);
-  padding-inline-start: var(--s-2);
+  background: var(--c-surface-2);
 }
 
 @media (min-width: 40rem) {
@@ -311,8 +631,80 @@ h1:focus {
   }
 }
 
+/* The state word is read, not shown: the shape (check, ring, number) shows it (D-107). */
 .step-state {
-  color: var(--c-text-muted);
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  overflow: clip;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Under 40rem the stepper is one row of at most 3.5rem: the summary beside four small circles; the labels stay for assistive technology. */
+@media (max-width: 39.99rem) {
+  .stepper-nav {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    max-block-size: 3.5rem;
+  }
+
+  .stepper-summary {
+    min-inline-size: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: var(--text-sm);
+    line-height: var(--lh-tight);
+  }
+
+  .stepper-bar {
+    display: none;
+  }
+
+  .stepper {
+    display: flex;
+    flex: none;
+    gap: var(--s-1);
+    margin: 0;
+  }
+
+  .stepper li {
+    position: relative;
+    min-block-size: 0;
+    padding-inline: 0;
+    background: transparent;
+  }
+
+  .stepper li[aria-current="step"] {
+    background: transparent;
+  }
+
+  .stepper a {
+    min-height: 0;
+  }
+
+  .step-mark {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+
+  .step-label {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    overflow: clip;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* Status: a word and a shape as well as a colour (NF-DM-06) */
@@ -349,53 +741,55 @@ h1:focus {
   color: var(--c-text-muted);
 }
 
-/* Wide screens: the header stays visible, so scroll padding equals its height (NF-A11Y-02, F-UX-01, D-88, D-89).
-   From 48rem the header always has two rows: the brand and the theme control, then the navigation on its own row
-   (flex-basis 100%), so one value holds at every wider width and no width needs a guess about how many links fit a row.
-   Each row is the 2.75rem target; the rows add the 0.75rem row gap, 1.5rem of padding and the 1px border:
-   2 x 2.75rem + 0.75rem + 1.5rem + 1px = 7.8125rem, rounded up to 8rem. The header has min-block-size equal to the token,
-   so it is never shorter than the offset; a third row must raise the token. The row-one content (brand about 16.5rem, theme
-   control about 24rem) fits the 46rem of 768 px; if it did not, the theme control would wrap inside itself and the header
-   would grow past the token. Computed from the CSS, not measured: no browser ran (unverified until the e2e run). */
-@media (min-width: 48rem) {
-  header.site-header {
-    position: sticky;
-    top: 0;
-    z-index: 5;
-    --sticky-header-h: 8rem;
-    min-block-size: var(--sticky-header-h);
-  }
-
-  html {
-    --sticky-header-h: 8rem;
-  }
-
-  .header-row app-theme-control {
-    margin-inline-start: auto;
-  }
-
-  .site-nav {
-    flex-basis: 100%;
-  }
-}
-
-/* Feedback (U-02). Hover only where a pointer hovers; it changes colour, never size or position, so neighbours do not move.
+/* Feedback (U-02, D-101). Hover only where a pointer hovers; it changes colour, and a card lifts by translateY, which moves no neighbour.
    Press scales the button a little and not for keyboard focus, so nothing animates for a key press. */
 .btn {
-  transition: transform var(--dur-fast) var(--ease);
+  transition: transform var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 
 .btn:active:not(:focus-visible) {
   transform: scale(0.97);
 }
 
+.menu-button:active:not(:focus-visible),
+.theme-button:active:not(:focus-visible) {
+  transform: scale(0.97);
+}
+
 @media (hover: hover) {
-  .class-card {
-    transition: border-color var(--dur-fast) var(--ease);
+  .btn-primary:hover {
+    background: var(--c-link);
+    border-color: var(--c-link);
+  }
+
+  .site-nav a:hover {
+    background: var(--c-surface-2);
+  }
+
+  .theme-button:hover,
+  .menu-button:hover {
+    background: var(--c-surface-2);
   }
 
   .class-card:hover {
     border-color: var(--c-accent);
+  }
+}
+
+/* The lift is a short translateY, never under reduced motion, and it moves no neighbour (D-101). */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .class-card:hover {
+    transform: translateY(-4px);
+  }
+}
+
+.class-card:focus-within {
+  border-color: var(--c-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .class-card:focus-within {
+    transform: translateY(-4px);
   }
 }
 
@@ -417,7 +811,6 @@ h1:focus {
   select,
   textarea,
   .skip-link,
-  header.site-header,
   .site-footer,
   .hero,
   .home-step,
@@ -429,9 +822,21 @@ h1:focus {
   .price-area,
   .state-box,
   .problem-box,
-  .class-head-art {
+  .class-head-art,
+  .booking-card,
+  .book-bar,
+  .policy,
+  .summary-card {
     border: 2px solid ButtonText;
     box-shadow: none;
+  }
+
+  header.site-header {
+    border-block-end: 1px solid ButtonText;
+  }
+
+  .site-nav a[aria-current="page"] {
+    border-color: Highlight;
   }
 
   :focus-visible {
@@ -440,16 +845,33 @@ h1:focus {
 }
 
 /* Classes page and class cards (F-SRCH-01 to F-SRCH-05). Colours from tokens only. */
-main {
-  max-inline-size: var(--content-max);
-  margin-inline: auto;
-  padding: var(--s-4);
-}
-
 .field {
   display: flex;
   flex-direction: column;
   gap: var(--s-1);
+}
+
+/* Classes page head (F-VIS-04): a sage band with the heading and one line, then the search, the Filters button and the results. */
+.page-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding-block: var(--s-6);
+}
+
+.page-hero h1 {
+  margin: 0;
+  font-size: var(--text-2xl);
+  line-height: var(--lh-tight);
+}
+
+.page-hero .lead {
+  margin: 0;
+  max-inline-size: 36rem;
+}
+
+.classes-body {
+  padding-block: var(--s-5) var(--s-7);
 }
 
 .search-row {
@@ -458,15 +880,88 @@ main {
   gap: var(--s-2);
 }
 
-.search-row input {
+.search-box {
+  position: relative;
+  display: flex;
   flex: 1 1 14rem;
+  min-inline-size: 0;
+}
+
+.search-box .icon {
+  position: absolute;
+  inset-inline-start: var(--s-3);
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  color: var(--c-text-muted);
+  pointer-events: none;
+}
+
+.search-box input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding-inline-start: var(--s-7);
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-block-start: var(--s-4);
+}
+
+/* Short button labels stay on one line (F-VIS-15 R2); they are one or two words and the buttons grow, not wrap. */
+.filters-toggle,
+.clear-search,
+.book-bar .btn,
+.copy-reference {
+  white-space: nowrap;
+}
+
+.filters-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--s-5);
+  padding-inline: var(--s-1);
+  background: var(--c-teal);
+  color: var(--c-on-teal);
+  border-radius: var(--r-pill);
+  font-size: var(--text-sm);
+}
+
+.sort-field {
+  min-inline-size: 11rem;
 }
 
 .filters {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-3);
   margin-block: var(--s-4);
+}
+
+@media (max-width: 47.9375rem) {
+  .filters.is-closed {
+    display: none;
+  }
+}
+
+@media (min-width: 48rem) {
+  .filters-toggle {
+    display: none;
+  }
+
+  .filters {
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  }
 }
 
 .note {
@@ -506,52 +1001,142 @@ main {
   inline-size: 8rem;
 }
 
+/* ---- Class cards (F-VIS-03): 1 column at 320 px, 2 from 40rem, 3 from 64rem. A card has the tint of its class and no border of its own. ---- */
 .class-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
-  gap: var(--s-4);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-5);
+  margin: 0;
   padding: 0;
   list-style: none;
+}
+
+@media (min-width: 40rem) {
+  .class-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .class-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .class-grid > * {
   min-inline-size: 0;
 }
 
+/* The tint of a class: the card, the next-session item and the details head read these two variables, the drawing reads --tint-deep. */
+[data-tint="wheel"] {
+  --tint: var(--c-tint-wheel);
+  --tint-deep: var(--c-deep-wheel);
+}
+
+[data-tint="bowl"] {
+  --tint: var(--c-tint-bowl);
+  --tint-deep: var(--c-deep-bowl);
+}
+
+[data-tint="glaze"] {
+  --tint: var(--c-tint-glaze);
+  --tint-deep: var(--c-deep-glaze);
+}
+
+[data-tint="kids"] {
+  --tint: var(--c-tint-kids);
+  --tint-deep: var(--c-deep-kids);
+}
+
+[data-tint="mug"] {
+  --tint: var(--c-tint-mug);
+  --tint-deep: var(--c-deep-mug);
+}
+
+[data-tint="vase"] {
+  --tint: var(--c-tint-vase);
+  --tint-deep: var(--c-deep-vase);
+}
+
 .class-card {
+  position: relative;
+  min-inline-size: 0;
+  --tint: var(--c-surface-2);
+  --tint-deep: var(--c-accent);
   display: flex;
   flex-direction: column;
-  gap: var(--s-2);
-  padding: var(--s-4);
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
+  gap: var(--s-3);
+  padding-block-end: var(--s-5);
+  background: var(--tint);
+  border: 2px solid transparent;
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+  transition: transform var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+/* The parts after the picture sit inside the card's padding; the picture is the full width of the card. */
+.class-card > :not(.class-picture-slot) {
+  margin-block: 0;
+  margin-inline: var(--s-5);
 }
 
 .class-card h2,
 .class-card h3 {
-  margin: 0;
   font-size: var(--text-lg);
 }
 
 .class-card p {
-  margin: 0;
+  margin-block: 0;
 }
 
-.class-picture {
+.class-picture-slot {
+  display: grid;
+  place-items: center;
   inline-size: 100%;
-  block-size: auto;
+  aspect-ratio: 3 / 2;
+  padding: var(--s-4);
+  border-radius: calc(var(--r-lg) - 2px) calc(var(--r-lg) - 2px) 0 0;
+}
+
+.class-picture-slot > app-class-picture,
+.class-picture-slot .class-picture {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
   color: var(--c-text);
 }
 
+/* The level is a pill, the duration and the price are chips; the row wraps and keeps room for two rows (NF-VIS-02). */
 .facts {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s-2) var(--s-4);
+  gap: var(--s-2);
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--c-text-muted);
+  color: var(--c-text);
+}
+
+.facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-block-size: var(--chip-h);
+  padding-inline: var(--s-3);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.facts .pill {
+  background: var(--c-teal);
+  color: var(--c-on-teal);
+}
+
+.facts .icon svg {
+  inline-size: 1rem;
+  block-size: 1rem;
 }
 
 .match {
@@ -560,28 +1145,7 @@ main {
   text-decoration-thickness: 2px;
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-}
-
-.btn-primary {
-  background: var(--c-accent);
-  color: var(--c-on-accent);
-  border-color: var(--c-accent);
-  font-weight: 600;
-}
-
-.state-box {
-  padding: var(--s-4);
-  background: var(--c-surface-2);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-}
-
-/* The skeleton card is a .class-card: padding, gap, border and the part rules below are the card's own, so it has no size rules of its own. */
+/* The skeleton card is a .class-card: padding, gap and the part rules are the card's own, so it has no size rules of its own. */
 .skeleton-card {
   background: var(--c-surface-2);
 }
@@ -599,116 +1163,8 @@ main {
   }
 }
 
-/* Home (F-UX-02). Spacing and type from tokens; the drawing is inline SVG in currentColor, so it follows the theme and forced colours. */
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: center;
-  gap: var(--s-5);
-  padding: var(--s-5);
-  background: var(--c-surface-2);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-lg);
-  overflow-wrap: anywhere;
-}
-
-.hero-text {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--s-3);
-}
-
-.hero h1 {
-  margin: 0;
-  font-size: var(--text-2xl);
-}
-
-.hero .lead {
-  margin: 0;
-  font-size: var(--text-lg);
-  max-inline-size: 36rem;
-}
-
-.hero-art {
-  inline-size: 100%;
-  max-inline-size: 16rem;
-  block-size: auto;
-  justify-self: center;
-  color: var(--c-text);
-}
-
-.home-section {
-  margin-block-start: var(--s-7);
-}
-
-.home-section h2 {
-  margin-block: 0 var(--s-3);
-  font-size: var(--text-xl);
-}
-
-.home-section > p {
-  max-inline-size: 65ch;
-}
-
-.home-steps ol {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
-  gap: var(--s-4);
-  margin: var(--s-4) 0 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: home-step;
-}
-
-.home-step {
-  min-inline-size: 0;
-  padding: var(--s-4);
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-  counter-increment: home-step;
-}
-
-.home-step::before {
-  content: "Step " counter(home-step);
-  display: block;
-  margin-block-end: var(--s-1);
-  font-weight: 700;
-  color: var(--c-text-muted);
-  font-size: var(--text-sm);
-}
-
-.home-about {
-  padding: var(--s-5);
-  background: var(--c-surface-2);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-lg);
-}
-
-.home-about p:last-child {
-  margin-block-end: 0;
-}
-
-.home-more {
-  margin-block: var(--s-4) 0;
-}
-
-/* Card parts of the Home grid. The loaded card and the loading placeholder take their heights from these same rules, in rem,
-   so the list does not jump when the data arrives. The picture slot has the ratio of the drawing (viewBox 120 by 90). */
-.class-picture-slot {
-  inline-size: 100%;
-  aspect-ratio: 120 / 90;
-  border-radius: var(--r-sm);
-}
-
-.class-picture-slot > app-class-picture,
-.class-picture-slot .class-picture {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-}
-
+/* Card parts. The loaded card and the loading placeholder take their heights from these same rules, in rem, so the list does not jump
+   when the data arrives. The picture slot has a fixed ratio; the drawing is centred in it. */
 .card-title-slot {
   display: block;
   min-block-size: calc(2 * var(--lh-tight) * var(--text-lg));
@@ -721,21 +1177,44 @@ main {
 
 .card-facts-slot {
   display: flex;
-  min-block-size: calc(2 * var(--lh-body) * var(--text-base));
+  min-block-size: calc(2 * var(--chip-h) + var(--s-2));
+  align-content: flex-start;
 }
 
 .card-next-slot {
-  display: block;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
   min-block-size: calc(2 * var(--lh-body) * var(--text-base));
+  font-weight: 600;
+}
+
+.card-next-slot .icon {
+  margin-block-start: 0.2em;
 }
 
 .card-action-slot {
   min-block-size: var(--target-min);
+  white-space: nowrap;
 }
 
 .class-card .card-action-slot {
-  align-self: flex-start;
+  align-self: stretch;
   margin-block-start: auto;
+}
+
+/* The stretched link (D-110): the one link of the card covers the card, so the whole card is clicked and it has one tab stop. The title
+   and the picture are not links. The focus ring is drawn on the card. */
+.card-action-slot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-lg);
+}
+
+.class-card:has(a:focus-visible) {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 2px;
 }
 
 .skeleton-fill {
@@ -745,28 +1224,270 @@ main {
   opacity: 0.4;
 }
 
-.skeleton-card .card-action-slot {
-  inline-size: 8rem;
+/* ---- Bands and the Home sections (F-VIS-02). A band changes the paper; its padding follows the content width, so the bands run edge to edge. ---- */
+.band {
+  padding-block: var(--section-y);
+  padding-inline: max(var(--s-4), calc((100% - var(--content-max)) / 2));
+}
+
+.band-sage {
+  background: var(--c-band-sage);
+}
+
+.band-butter {
+  background: var(--c-band-butter);
+}
+
+.band-clay {
+  background: var(--c-band-clay);
+}
+
+.on-clay,
+.on-clay a:not(.btn) {
+  color: var(--c-on-clay);
+}
+
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-6);
+  padding-block-start: var(--s-7);
+  padding-block-end: calc(var(--section-y) + 3rem);
+  overflow-wrap: anywhere;
+}
+
+.hero-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-4);
+  min-inline-size: 0;
+}
+
+.hero h1 {
+  max-inline-size: 14ch;
+  margin: 0;
+  font-size: var(--text-3xl);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.hero .lead {
+  margin: 0;
+  font-size: var(--text-lg);
+  max-inline-size: 32rem;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+
+.hero-art {
+  inline-size: 100%;
+  max-inline-size: 34rem;
+  aspect-ratio: 4 / 3;
+  block-size: auto;
+  justify-self: center;
+  color: var(--c-on-clay);
+}
+
+/* The wave is drawn in the colour of the next band, so the hero flows into it. */
+.wave {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -1px;
+  display: block;
+  inline-size: 100%;
+  block-size: clamp(2rem, 5vw, 4.5rem);
+  fill: var(--c-band-sage);
+}
+
+.home-section h2 {
+  margin-block: 0 var(--s-3);
+  font-size: var(--text-2xl);
+}
+
+.home-section > p {
+  max-inline-size: 65ch;
+}
+
+.home-steps ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: var(--s-4);
+  margin: var(--s-5) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: home-step;
+}
+
+.home-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-3);
+  min-inline-size: 0;
+  padding: var(--s-5);
+  background: var(--c-surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+  counter-increment: home-step;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.home-step::before {
+  content: counter(home-step);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: var(--r-pill);
+  background: var(--c-teal);
+  color: var(--c-on-teal);
+  font-family: var(--font-serif);
+  font-weight: 700;
+}
+
+.home-step .icon {
+  color: var(--c-teal);
+}
+
+.home-step .icon svg {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+}
+
+.home-more {
+  margin-block: var(--s-5) 0;
+}
+
+/* Next available: three sessions, each a small card in the tint of its class. The placeholder uses the same part classes. */
+.next-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+  margin: var(--s-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 48rem) {
+  .next-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.next-item {
+  --tint: var(--c-surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  min-inline-size: 0;
+  padding: var(--s-4) var(--s-5) var(--s-5);
+  background: var(--tint);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+}
+
+.next-item p {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  margin: 0;
+}
+
+.next-class {
+  display: block;
+  min-block-size: calc(2 * var(--lh-tight) * var(--text-lg));
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: var(--lh-tight);
+}
+
+.next-when,
+.next-seats {
+  min-block-size: calc(var(--lh-body) * var(--text-base));
+}
+
+.next-when {
+  font-weight: 600;
+}
+
+.next-item .icon {
+  margin-block-start: 0.2em;
+}
+
+.next-action {
+  align-self: stretch;
+  min-block-size: var(--target-min);
+  margin-block-start: var(--s-2);
+}
+
+.skeleton-card.next-item {
+  background: var(--c-surface-2);
+}
+
+.home-about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-6);
+}
+
+.about-text {
+  min-inline-size: 0;
+}
+
+.about-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--s-5);
+  list-style: none;
+  background: var(--c-teal);
+  color: var(--c-on-teal);
+  border-radius: var(--r-lg);
+  font-weight: 600;
+}
+
+.about-facts li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+}
+
+.about-facts .icon {
+  margin-block-start: 0.15em;
 }
 
 @media (min-width: 48rem) {
   .hero {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    padding: var(--s-7) var(--s-6);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   }
 
-  .hero h1 {
-    font-size: var(--text-3xl);
+  .home-about {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 }
 
-/* Class details (U-04): the head block holds the title, the summary, the facts and the one Book link, with the drawing beside it from
-   48rem and below it on a phone. The drawing is capped, so it never pushes the head far down. */
+/* Class details (F-VIS-05): a head band in the tint of the class with the title, the summary, the facts and the one Book link, the drawing
+   beside it from 48rem and below it on a phone, then the sections and the booking card. The drawing is capped (U-04). */
 .class-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--s-4);
-  margin-block-end: var(--s-5);
+  gap: var(--s-3);
+  padding-block: var(--s-6);
+  background: var(--tint);
+  color: var(--c-text);
 }
 
 .class-head > * {
@@ -774,8 +1495,10 @@ main {
 }
 
 .class-head-text {
+  min-inline-size: 0;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--s-3);
 }
 
@@ -788,22 +1511,158 @@ main {
   font-size: var(--text-lg);
 }
 
-.class-head .facts {
-  flex-direction: column;
-}
-
 .class-head-art {
   max-inline-size: 20rem;
   padding: var(--s-3);
+}
+
+.breadcrumb {
+  padding-block: var(--s-3);
+}
+
+.breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.details-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-6);
+  padding-block: var(--s-6) var(--s-7);
+}
+
+.details-main,
+.booking-card {
+  min-inline-size: 0;
+}
+
+.details-section {
+  margin-block-end: var(--s-6);
+  padding-block-end: var(--s-5);
+  border-block-end: 1px solid var(--c-border);
+}
+
+.details-section > :first-child {
+  margin-block-start: 0;
+}
+
+.policy {
+  padding: var(--s-5);
   background: var(--c-surface-2);
   border: 1px solid var(--c-border);
   border-radius: var(--r-lg);
 }
 
+.booking-card {
+  padding: var(--s-5);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+}
+
+.booking-card h2 {
+  margin-block-start: var(--s-4);
+  font-size: var(--text-lg);
+}
+
+.booking-price {
+  margin: 0;
+}
+
+.price-big {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.booking-card .sessions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Below 48rem the action of the card is a bar fixed to the bottom of the screen. The page sets has-bar on the root element, so the end of
+   the page and scroll-padding-bottom leave room for it and a focused control is never hidden behind it. */
+.book-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-block-start: var(--s-4);
+}
+
+.bar-price {
+  display: none;
+  margin: 0;
+  font-weight: 600;
+}
+
+.book-bar .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 47.9375rem) {
+  html.has-bar {
+    scroll-padding-bottom: calc(var(--bar-h) + var(--s-3));
+  }
+
+  html.has-bar main > * {
+    padding-block-end: calc(var(--bar-h) + var(--s-5));
+  }
+
+  .book-bar {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: var(--z-bar);
+    margin: 0;
+    padding: var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom, 0px));
+    background: var(--c-surface);
+    border-block-start: 1px solid var(--c-border);
+    box-shadow: var(--shadow-2);
+  }
+
+  .bar-price {
+    display: block;
+    min-inline-size: 0;
+    white-space: nowrap;
+  }
+
+  /* "per person" is read but not shown on a phone, so the price and "Book this class" share one row at 320 px (D-108). */
+  .bar-unit {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    clip-path: inset(50%);
+  }
+}
+
 @media (min-width: 48rem) {
   .class-head {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--s-5);
     align-items: start;
+  }
+
+  .details-layout {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .booking-card {
+    position: sticky;
+    inset-block-start: calc(var(--sticky-header-h) + var(--s-4));
   }
 }
 
@@ -836,6 +1695,7 @@ main {
 .session {
   display: flex;
   flex-wrap: wrap;
+  min-block-size: var(--session-row-h);
   align-items: center;
   gap: var(--s-2) var(--s-3);
   padding: var(--s-3);
@@ -860,6 +1720,169 @@ main {
   align-items: center;
   gap: var(--s-3);
   margin-block: var(--s-4);
+}
+
+/* The booking steps (F-VIS-06): the form or the list, and beside it from 64rem the summary card that stays in view. Below 64rem the summary
+   comes first and is one button that opens its list. Placeholders have a size, so what loads later does not push the page (NF-VIS-02). */
+.flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+}
+
+.flow-main,
+.summary-card {
+  min-inline-size: 0;
+}
+
+.summary-card {
+  display: block;
+  padding: var(--s-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+}
+
+.summary-title {
+  display: none;
+  margin: 0 0 var(--s-3);
+  font-size: var(--text-lg);
+}
+
+.summary-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  max-block-size: 3rem;
+  gap: var(--s-3);
+  padding-block: 0;
+  line-height: var(--lh-tight);
+}
+
+.summary-toggle > span {
+  white-space: nowrap;
+}
+
+.summary-total {
+  margin-inline-start: auto;
+}
+
+.summary-list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--s-1) var(--s-4);
+  margin: var(--s-3) 0 0;
+}
+
+.summary-list dt {
+  color: var(--c-text-muted);
+}
+
+.summary-list dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.about-link {
+  margin-block: 0 var(--s-3);
+}
+
+/* The placeholders take the size of what replaces them, so nothing below them moves (D-109). */
+.session.skeleton-card {
+  padding: 0;
+  border: 0;
+}
+
+.session-skeleton {
+  flex: 1 1 100%;
+  min-block-size: var(--session-row-h);
+}
+
+.session-day-skeleton {
+  inline-size: 12rem;
+  min-block-size: calc(1 * var(--lh-tight) * var(--text-xl));
+  margin-block: calc(0.83 * var(--text-xl));
+}
+
+.summary-skeleton {
+  min-block-size: 5rem;
+  border-radius: var(--r-lg);
+}
+
+.quote-skeleton {
+  min-block-size: var(--quote-h);
+}
+
+.price-table {
+  min-block-size: var(--quote-h);
+}
+
+@media (max-width: 63.9375rem) {
+  .summary-list.is-closed {
+    display: none;
+  }
+}
+
+@media (min-width: 64rem) {
+  .flow {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    align-items: start;
+    gap: var(--s-6);
+  }
+
+  .summary-skeleton {
+    grid-column: 2;
+    grid-row: 1;
+    min-block-size: 12rem;
+  }
+
+  .flow-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .summary-card {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    inset-block-start: calc(var(--sticky-header-h) + var(--s-4));
+  }
+
+  .summary-title {
+    display: block;
+  }
+
+  .summary-toggle {
+    display: none;
+  }
+}
+
+/* The Continue and Review buttons become a bar fixed to the bottom of a phone screen on the pages that set has-bar. */
+@media (max-width: 47.9375rem) {
+  html.has-bar .continue-row {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: var(--z-bar);
+    margin: 0;
+    padding: var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom, 0px));
+    background: var(--c-surface);
+    border-block-start: 1px solid var(--c-border);
+    box-shadow: var(--shadow-2);
+  }
+}
+
+/* The pages that load data keep at least one screen of height while they load, so the footer is never seen above the content and then
+   pushed down when the content arrives (D-99). */
+main > app-home-page,
+main > app-classes-page,
+main > app-class-details-page,
+main > app-time-page {
+  min-block-size: 100svh;
 }
 
 /* Price area (F-PRICE-08, F-PRICE-09, UIUX.md 4.7). Colours from tokens only. */
@@ -1020,6 +2043,55 @@ form .field {
   font-size: var(--text-lg);
 }
 
+/* The check mark (F-VIS-07): a ring and two strokes, each a horizontal line turned to its angle so that scaleX draws it along its length.
+   They are drawn by transitions and a starting style, never by keyframes, and only when the visitor has not asked for less motion. */
+.check-art {
+  inline-size: 4rem;
+  block-size: 4rem;
+  color: var(--c-success);
+}
+
+.check-a,
+.check-b {
+  transform-origin: 0 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .check-ring {
+    transform-origin: 32px 32px;
+    transition: transform var(--dur-base) var(--ease), opacity var(--dur-base) var(--ease);
+  }
+
+  .check-a,
+  .check-b {
+    transition: transform var(--dur-base) var(--ease);
+  }
+
+  .check-b {
+    transition-delay: var(--dur-base);
+  }
+
+  @starting-style {
+    .check-ring {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+
+    .check-a,
+    .check-b {
+      transform: scaleX(0);
+    }
+  }
+}
+
+.copy-reference {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-inline-start: auto;
+  font-size: var(--text-base);
+}
+
 .reference {
   font-family: var(--font-serif);
   font-size: var(--text-2xl);
@@ -1048,6 +2120,8 @@ form .field {
   .site-footer,
   .stepper-nav,
   .skip-link,
+  .book-bar,
+  .summary-card,
   .no-print {
     display: none;
   }

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { byText, corpus, wait } from '../../../testing/booking-flow';
 import { readExample } from '../../../testing/contract';
 import { allCss, mediaBlocks, readSrc } from '../../../testing/files';
-import { openApp, resetBrowserState } from '../../../testing/harness';
+import { openApp, resetBrowserState, strayElements } from '../../../testing/harness';
 import { DEMO_MODE } from '../../core/demo-mode';
 import { BookingApi } from '../../core/api/booking-api';
 import { Booking } from '../../core/api/generated';
@@ -164,7 +164,7 @@ describe('NF-SEC-17 the corpus in the confirmation', () => {
     const main = el.querySelector('main')!;
     const shown = Array.from(main.querySelectorAll('.review-value')).map((e) => e.textContent);
     expect(shown).toContain(value);
-    expect(main.querySelector('script, img, iframe, object, embed, svg:not(.status-icon)')).toBeNull();
+    expect(strayElements(main)).toEqual([]);
     expect(main.querySelectorAll('[onerror], [onload], [onmouseover], [onclick]').length).toBe(0);
     expect((window as unknown as Record<string, unknown>)['__pwned']).toBeUndefined();
   });
