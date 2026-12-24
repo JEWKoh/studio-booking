@@ -295,9 +295,15 @@ export function safeText(text, secrets, max = SHOWN_CUT) {
 const SECRET_ENV = ['DJANGO_ADMIN_PASSWORD', 'DJANGO_SECRET_KEY'];
 const secretsOfEnv = () => SECRET_ENV.map((name) => process.env[name] ?? '');
 
+const ALERT_CUT = 200;
+/** The elements whose text says why a step failed: role alert, any class with "error" in it (error, error-summary, status-error), and the problem box of the review page. */
+const ALERT_SELECTOR = '[role="alert"]:visible, [class*="error"]:visible, .problem-box:visible';
+
 /**
- * What the page shows now: the visible text of the first element with role alert or class error, or else the text of main (cut to 300
- * characters), and the current URL. Never throws: a page that is gone is described as such.
+ * What the page shows now: the text of every visible element with role alert or a class with "error" in it (the first 200 characters,
+ * a text that is inside another is not repeated), the text of main (cut to 300 characters), and the current URL. The alert text comes
+ * first in the message because main is cut and the reason of a refused booking stands in a box below the long text (K-8.11.1).
+ * Never throws: a page that is gone is described as such.
  */
 export async function describePage(page, secrets = secretsOfEnv()) {
   let url = '(no URL)';
@@ -306,24 +312,29 @@ export async function describePage(page, secrets = secretsOfEnv()) {
   } catch {
     /* the page is closed */
   }
-  const read = async (selector) => {
-    try {
-      const element = page.locator(selector).first();
-      if ((await element.count()) === 0) return null;
-      return safeText(await element.innerText({ timeout: 2000 }), secrets);
-    } catch {
-      return null;
-    }
-  };
-  const alert = await read('[role="alert"]:visible, .error:visible');
-  if (alert) return { url, kind: 'alert or error', text: alert };
-  const main = await read('main');
-  return { url, kind: 'main', text: main ?? '(no main element)' };
+  let alert = null;
+  try {
+    const texts = (await page.locator(ALERT_SELECTOR).allInnerTexts()).map(oneLine).filter((t) => t !== '');
+    const own = texts.filter((t, i) => !texts.some((other, j) => j !== i && other.length > t.length && other.includes(t)));
+    const joined = [...new Set(own)].join(' | ');
+    if (joined) alert = safeText(joined, secrets, ALERT_CUT);
+  } catch {
+    /* an element that cannot be read is skipped */
+  }
+  let main = null;
+  try {
+    const element = page.locator('main').first();
+    if ((await element.count()) > 0) main = safeText(await element.innerText({ timeout: 2000 }), secrets);
+  } catch {
+    /* no main to read */
+  }
+  return { url, alert, text: main ?? '(no main element)' };
 }
 
 /**
  * Runs `wait` (a function that waits for an element, a URL or a download). When it throws, the error that comes out says what was
- * waited for, what the page shows instead, the URL and the 429 answers of the test, so a timeout of 30 s needs no second run (K-8.10.1).
+ * waited for, the URL, the text of any alert or error element (first 200 characters) BEFORE the main text, the 429 answers of the test
+ * and the cause, so a timeout of 30 s needs no second run (K-8.10.1, K-8.11.1). Secrets are replaced by [hidden].
  */
 export async function waitShown(page, what, wait) {
   try {
@@ -331,7 +342,8 @@ export async function waitShown(page, what, wait) {
   } catch (error) {
     const shown = await describePage(page);
     const reason = safeText(error instanceof Error ? error.message.split('\n')[0] : String(error), secretsOfEnv());
-    const failure = new Error(`${what} did not appear. URL: ${shown.url}. The page shows (${shown.kind}): "${shown.text}". 429 answers in this test: ${peekLimited()}. Cause: ${reason}`);
+    const alert = shown.alert === null ? 'none' : `"${shown.alert}"`;
+    const failure = new Error(`${what} did not appear. URL: ${shown.url}. Alert or error text: ${alert}. Main text: "${shown.text}". 429 answers in this test: ${peekLimited()}. Cause: ${reason}`);
     failure.cause = error;
     throw failure;
   }
