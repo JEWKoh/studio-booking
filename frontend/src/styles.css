@@ -569,6 +569,7 @@ main > app-class-details-page {
 .stepper a {
   display: inline-flex;
   align-items: center;
+  gap: var(--s-2);
   min-height: var(--target-min);
   text-decoration: none;
 }
@@ -618,8 +619,72 @@ main > app-class-details-page {
   }
 }
 
+/* The state word is read, not shown: the shape (check, ring, number) shows it (D-107). */
 .step-state {
-  color: var(--c-text-muted);
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Under 40rem the stepper is one row of at most 3.5rem: the summary beside four small circles; the labels stay for assistive technology. */
+@media (max-width: 39.99rem) {
+  .stepper-nav {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    max-block-size: 3.5rem;
+  }
+
+  .stepper-summary {
+    min-inline-size: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .stepper-bar {
+    display: none;
+  }
+
+  .stepper {
+    display: flex;
+    flex: none;
+    gap: var(--s-1);
+    margin: 0;
+  }
+
+  .stepper li {
+    position: relative;
+    min-block-size: 0;
+    padding-inline: 0;
+    background: transparent;
+  }
+
+  .stepper li[aria-current="step"] {
+    background: transparent;
+  }
+
+  .stepper a {
+    min-height: 0;
+  }
+
+  .step-mark {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+
+  .step-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* Status: a word and a shape as well as a colour (NF-DM-06) */
