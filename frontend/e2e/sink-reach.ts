@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseSpecRates } from '../../scripts/check-no-bypass.mjs';
-import { countSeats, findSeat, noteLimited, noteRequest, recordSeats, waitForRetryAfter as retryAfter, waitShown } from './proof-lib.mjs';
+import { countSeats, findSeat, noteLimited, noteRequest, recordSeats, studioDayOf, waitForRetryAfter as retryAfter, waitShown } from './proof-lib.mjs';
 import { loadRegistry } from './sinks.mjs';
 
 export type Entry = { id: string; category: string; value: string; expect: Record<string, unknown> };
@@ -43,8 +43,8 @@ const reserve = (scope: string, n = 1) => reserveFrom(scope, n);
  */
 export const PAGE_READS = 3;
 
-/** A seat for one booking: the session and the slug of its class, read together from the API (K-8.11.1). */
-export type Seat = { session: number; slug: string };
+/** A seat for one booking: the session, the slug of its class and its studio day (the day to choose in the calendar of the time page, Part 10), read together from the API (K-8.11.1). */
+export type Seat = { session: number; slug: string; day: string };
 type SessionsPage = { results: { id: number; seats_left: number; sold_out: boolean; starts_at: string; class: { slug: string } }[]; next: string | null };
 
 /** One page of GET /api/v1/sessions/ (every class). It is reserved and counted by hand: page.request raises no page event. */
@@ -66,9 +66,15 @@ async function readSessions(request: APIRequestContext, url: string): Promise<Se
  * of the wheel class are never taken. A page is opened with this class slug and this session, not with a fixed class.
  */
 export async function openSession(page: Page): Promise<Seat> {
-  const seat = (await findSeat((url: string) => readSessions(page.request, url))) as Seat | null;
+  // The day comes from the same pages of sessions that findSeat reads, so there is no extra request (PAGE_READS and the shared budget stay as they are).
+  const starts = new Map<number, string>();
+  const seat = (await findSeat(async (url: string) => {
+    const body = await readSessions(page.request, url);
+    for (const s of body.results) starts.set(s.id, s.starts_at);
+    return body;
+  })) as { session: number; slug: string } | null;
   if (!seat) throw new Error('no session with a free seat in any class');
-  return seat;
+  return { ...seat, day: studioDayOf(starts.get(seat.session) as string) };
 }
 
 /**

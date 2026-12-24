@@ -633,6 +633,13 @@ export async function findSeat(readPage, { now = Date.now(), lead = SEAT_LEAD_MS
   return fallback;
 }
 
+/** The studio day (Asia/Singapore, UTC+8, no daylight saving) of an instant as `YYYY-MM-DD`: the day the calendar of the time page names for it (Part 10). */
+export function studioDayOf(instant) {
+  const time = Date.parse(instant);
+  if (Number.isNaN(time)) throw new Error(`not an instant: ${instant}`);
+  return new Date(time + 8 * 3_600_000).toISOString().slice(0, 10);
+}
+
 /** The free seats of every upcoming session now: { sessions, free, free_wheel, free_other } (all pages are read). */
 export async function countSeats(readPage) {
   const seats = { sessions: 0, free: 0, free_wheel: 0, free_other: 0 };

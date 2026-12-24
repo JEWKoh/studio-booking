@@ -188,6 +188,25 @@ async function arrowToSession(page: Page, session: number): Promise<void> {
 }
 
 /**
+ * Chooses `day` in the calendar of the time page by keys only (Part 10, F-CAL-04): Tab to the one tab stop of the grid, then the arrow keys to the day, then Enter.
+ * The seat is a session of the class of the page and the page starts on the first day with a session of that class, so the day is the same or later and the key
+ * is ArrowRight; ArrowLeft is there for the other case. The key presses are the keys a visitor presses, no pointer event is sent (T-PROOF-001).
+ */
+async function chooseDay(page: Page, day: string, problems: string[]): Promise<void> {
+  await tabTo(page, page.locator('[role="grid"] button.cal-day[tabindex="0"]'), problems);
+  for (let i = 0; i < 45; i++) {
+    const current = await page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset['day'] ?? '');
+    if (current === day) {
+      await page.keyboard.press('Enter');
+      return;
+    }
+    if (current !== '' && current > day) await page.keyboard.press('ArrowLeft');
+    else await page.keyboard.press('ArrowRight');
+  }
+  await shown(page, `the focus on the day ${day} of the calendar`, () => Promise.reject(new Error(`the arrow keys never reached the day ${day}`)));
+}
+
+/**
  * Reads what the fields hold right before Enter and throws when one is missing, empty or not what was typed. The message names the field, shows the
  * first 12 characters of what it holds (fake reference and e-mail values, no secrets) and the URL. It does not type again and does not retry: a form
  * that lost its values must show up as a failure here, not as "Enter both the booking reference and the e-mail address" after the Enter (K-8.12.3).
@@ -222,6 +241,7 @@ async function walkByKeyboard(page: Page, onStep: (name: string) => Promise<void
   await tabTo(page, main.getByRole('link', { name: /^Book / }).and(page.locator(`[href*="class=${seat.slug}"]`)), problems);
   await page.keyboard.press('Enter');
   await urlIs(page, '**/book/time**');
+  await chooseDay(page, seat.day, problems);
   await tabTo(page, page.locator('input[name="session"]:not([disabled])'), problems);
   await arrowToSession(page, seat.session);
   await page.keyboard.press('Space');
