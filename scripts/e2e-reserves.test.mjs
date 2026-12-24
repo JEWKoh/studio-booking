@@ -152,7 +152,7 @@ test('T-PROOF-018: every reach action and helper of sink-reach.ts reserves every
 
 test('T-PROOF-018: every helper of proof.e2e.ts that walks the app reserves every throttled scope its calls make', () => {
   const units = unitsOf(PROOF);
-  for (const name of ['walkByKeyboard', 'lookUp', 'checkStates', 'shortFlow', 'visit', 'openSession', 'bookOne', 'sweep']) assert.ok(units[name], `proof.e2e.ts has the helper ${name}`);
+  for (const name of ['walkByKeyboard', 'lookUp', 'checkStates', 'shortFlow', 'visit', 'bookOne', 'sweep']) assert.ok(units[name], `proof.e2e.ts has the helper ${name}`);
   for (const name of Object.keys(units)) assert.deepEqual(missing(units, name), [], `${name} of proof.e2e.ts causes a call with no reserve of its scope`);
   const walk = analyse(units, 'walkByKeyboard');
   for (const scope of ['catalog_read', 'quote', 'booking_create', 'booking_lookup', 'booking_change']) assert.ok(walk.needs.has(scope), `the walk causes ${scope}`);

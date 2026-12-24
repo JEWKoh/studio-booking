@@ -295,9 +295,15 @@ export function safeText(text, secrets, max = SHOWN_CUT) {
 const SECRET_ENV = ['DJANGO_ADMIN_PASSWORD', 'DJANGO_SECRET_KEY'];
 const secretsOfEnv = () => SECRET_ENV.map((name) => process.env[name] ?? '');
 
+const ALERT_CUT = 200;
+/** The elements whose text says why a step failed: role alert, any class with "error" in it (error, error-summary, status-error), and the problem box of the review page. */
+const ALERT_SELECTOR = '[role="alert"]:visible, [class*="error"]:visible, .problem-box:visible';
+
 /**
- * What the page shows now: the visible text of the first element with role alert or class error, or else the text of main (cut to 300
- * characters), and the current URL. Never throws: a page that is gone is described as such.
+ * What the page shows now: the text of every visible element with role alert or a class with "error" in it (the first 200 characters,
+ * a text that is inside another is not repeated), the text of main (cut to 300 characters), and the current URL. The alert text comes
+ * first in the message because main is cut and the reason of a refused booking stands in a box below the long text (K-8.11.1).
+ * Never throws: a page that is gone is described as such.
  */
 export async function describePage(page, secrets = secretsOfEnv()) {
   let url = '(no URL)';
@@ -306,24 +312,29 @@ export async function describePage(page, secrets = secretsOfEnv()) {
   } catch {
     /* the page is closed */
   }
-  const read = async (selector) => {
-    try {
-      const element = page.locator(selector).first();
-      if ((await element.count()) === 0) return null;
-      return safeText(await element.innerText({ timeout: 2000 }), secrets);
-    } catch {
-      return null;
-    }
-  };
-  const alert = await read('[role="alert"]:visible, .error:visible');
-  if (alert) return { url, kind: 'alert or error', text: alert };
-  const main = await read('main');
-  return { url, kind: 'main', text: main ?? '(no main element)' };
+  let alert = null;
+  try {
+    const texts = (await page.locator(ALERT_SELECTOR).allInnerTexts()).map(oneLine).filter((t) => t !== '');
+    const own = texts.filter((t, i) => !texts.some((other, j) => j !== i && other.length > t.length && other.includes(t)));
+    const joined = [...new Set(own)].join(' | ');
+    if (joined) alert = safeText(joined, secrets, ALERT_CUT);
+  } catch {
+    /* an element that cannot be read is skipped */
+  }
+  let main = null;
+  try {
+    const element = page.locator('main').first();
+    if ((await element.count()) > 0) main = safeText(await element.innerText({ timeout: 2000 }), secrets);
+  } catch {
+    /* no main to read */
+  }
+  return { url, alert, text: main ?? '(no main element)' };
 }
 
 /**
  * Runs `wait` (a function that waits for an element, a URL or a download). When it throws, the error that comes out says what was
- * waited for, what the page shows instead, the URL and the 429 answers of the test, so a timeout of 30 s needs no second run (K-8.10.1).
+ * waited for, the URL, the text of any alert or error element (first 200 characters) BEFORE the main text, the 429 answers of the test
+ * and the cause, so a timeout of 30 s needs no second run (K-8.10.1, K-8.11.1). Secrets are replaced by [hidden].
  */
 export async function waitShown(page, what, wait) {
   try {
@@ -331,7 +342,8 @@ export async function waitShown(page, what, wait) {
   } catch (error) {
     const shown = await describePage(page);
     const reason = safeText(error instanceof Error ? error.message.split('\n')[0] : String(error), secretsOfEnv());
-    const failure = new Error(`${what} did not appear. URL: ${shown.url}. The page shows (${shown.kind}): "${shown.text}". 429 answers in this test: ${peekLimited()}. Cause: ${reason}`);
+    const alert = shown.alert === null ? 'none' : `"${shown.alert}"`;
+    const failure = new Error(`${what} did not appear. URL: ${shown.url}. Alert or error text: ${alert}. Main text: "${shown.text}". 429 answers in this test: ${peekLimited()}. Cause: ${reason}`);
     failure.cause = error;
     throw failure;
   }
@@ -428,4 +440,77 @@ export function recordSurvival(dir, { reference, email }) {
   }
   report.survival = { reference, email, measured: true };
   writeFileSync(file, `${JSON.stringify(report, null, 2)}\n`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// K-8.11.1: where the seats of the suite come from. Every booking of the suite takes one seat; the sessions of ALL classes are read
+// from GET /api/v1/sessions/?page_size=100 (each result names its class as `class.slug`), and a seat of any class other than the wheel
+// class is preferred, so that the 60 seats of the wheel class stay for the flows that need its seed state (D-78, D-82).
+
+/** The class whose first two upcoming sessions the seed makes sold out and nearly full (seed.py bookings(), D-78). Never booked there by a helper. */
+export const WHEEL = 'wheel-throwing-basics';
+/** A session that starts sooner than this is not taken: a booking sent after it started is refused with E_SESSION_CLOSED. */
+export const SEAT_LEAD_MS = 10 * 60_000;
+/** The first request: every class, the largest page the API allows (MAX_SESSION_PAGE_SIZE 100 in catalog.py). */
+export const SESSIONS_URL = '/api/v1/sessions/?page_size=100';
+const SESSIONS_NEXT = /^\/api\/v1\/sessions\/\?/;
+/** At most this many pages are read (1000 sessions; the seed makes 6 classes x 12 days = 72). */
+const MAX_SESSION_PAGES = 10;
+
+/** The pages of the sessions list: `readPage(url)` answers { results, next }; `next` is followed while it is a relative link of the sessions API. */
+async function* sessionPages(readPage) {
+  let url = SESSIONS_URL;
+  for (let n = 0; url !== null && n < MAX_SESSION_PAGES; n++) {
+    const body = await readPage(url);
+    yield body;
+    const next = body.next ?? null;
+    if (next !== null && (typeof next !== 'string' || !SESSIONS_NEXT.test(next))) throw new Error('the sessions list names a next page that is not a link of /api/v1/sessions/');
+    url = next;
+  }
+}
+
+/**
+ * The seat a booking helper takes: { session, slug } of the earliest session with a free seat that is not sold out and starts at least
+ * `lead` ms from `now`, from a class other than the wheel class; else the earliest such session of the wheel class, never one of its
+ * first two sessions in the list (the sold-out and the nearly-full session of the seed are always among them). null when there is none.
+ * Pages are read one at a time and reading stops at the first seat of another class.
+ */
+export async function findSeat(readPage, { now = Date.now(), lead = SEAT_LEAD_MS } = {}) {
+  let wheelSeen = 0;
+  let fallback = null;
+  for await (const body of sessionPages(readPage)) {
+    for (const s of body.results) {
+      const slug = s.class?.slug;
+      const isWheel = slug === WHEEL;
+      const wheelIndex = isWheel ? wheelSeen++ : -1;
+      if (typeof slug !== 'string' || !(s.seats_left >= 1) || s.sold_out || !(Date.parse(s.starts_at) - now >= lead)) continue;
+      if (!isWheel) return { session: s.id, slug };
+      if (wheelIndex >= 2 && fallback === null) fallback = { session: s.id, slug };
+    }
+  }
+  return fallback;
+}
+
+/** The free seats of every upcoming session now: { sessions, free, free_wheel, free_other } (all pages are read). */
+export async function countSeats(readPage) {
+  const seats = { sessions: 0, free: 0, free_wheel: 0, free_other: 0 };
+  for await (const body of sessionPages(readPage)) {
+    for (const s of body.results) {
+      const left = Number.isInteger(s.seats_left) && s.seats_left > 0 ? s.seats_left : 0;
+      seats.sessions += 1;
+      seats.free += left;
+      seats[s.class?.slug === WHEEL ? 'free_wheel' : 'free_other'] += left;
+    }
+  }
+  return seats;
+}
+
+/** Writes the seat count `which` ("before" or "after" the run) into `seats` of <dir>/proof-report.json, with the time it was read. */
+export function recordSeats(dir, which, seats) {
+  if (which !== 'before' && which !== 'after') throw new Error('seats are recorded as "before" or "after"');
+  for (const key of ['sessions', 'free', 'free_wheel', 'free_other']) if (!isCount(seats[key])) throw new Error(`seats ${which}: ${key} is not a count`);
+  const report = readReport(dir) ?? {};
+  const section = (report.seats ??= { measured: true });
+  section[which] = { ...seats, at: new Date().toISOString() };
+  writeReport(dir, report);
 }

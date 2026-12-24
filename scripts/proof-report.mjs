@@ -66,7 +66,7 @@ export function validateReport(data, { dir } = {}) {
   for (const section of ['layout_shift', 'layout_shift_classes']) {
     for (const entry of data[section] ?? []) if (entry.measured !== true) problems.push(`${section} has an entry that is not marked measured`);
   }
-  problems.push(...validateRequests(data.requests), ...validateCorpus(data.corpus));
+  problems.push(...validateRequests(data.requests), ...validateCorpus(data.corpus), ...validateSeats(data.seats));
   return problems;
 }
 
@@ -91,6 +91,19 @@ export function validateRequests(requests) {
       counts(`requests ${id}`, entry);
       if (typeof entry?.duration_ms !== 'number' || !Number.isFinite(entry.duration_ms) || entry.duration_ms < 0) problems.push(`requests ${id} has no duration_ms`);
     }
+  }
+  return problems;
+}
+
+/** Problems of the `seats` section the run wrote (recordSeats, K-8.11.1): the free seats before and after, counts, measured. Absent, or only one of the two, is fine. */
+export function validateSeats(seats) {
+  if (seats === undefined) return [];
+  if (seats === null || typeof seats !== 'object') return ['seats is not an object'];
+  const problems = [];
+  if (seats.measured !== true) problems.push('seats is not marked measured');
+  for (const which of ['before', 'after']) {
+    if (seats[which] === undefined) continue;
+    for (const key of ['sessions', 'free', 'free_wheel', 'free_other']) if (!isCount(seats[which]?.[key])) problems.push(`seats ${which}: ${key} is not a count`);
   }
   return problems;
 }

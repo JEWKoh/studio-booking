@@ -9,8 +9,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { EXPECTED_CONSOLE, SHIFT_SCRIPT, layoutShiftBudget, noteLimited, noteRequest, overLimit, readCorpus, readCorpusModes, recordProof, recordRequests, recordSurvival, scopeOf, sharedBudget, suiteLog, takeCounts, unexpectedConsole, violationsError, waitForRetryAfter, waitShown } from './proof-lib.mjs';
 import { GUARD_SCRIPT, corpusProblems, loadCorpus, loadRegistry, runCorpusThroughSinks, samplingProblems } from './sinks.mjs';
-import { LIMITS, PAGE_READS, book, reach, setReserve, type Entry } from './sink-reach';
+import { LIMITS, PAGE_READS, book, choice, openSession, reach, recordFreeSeats, setReserve, type Entry, type Seat } from './sink-reach';
 
+// The wheel class: only for pages that are looked at and not booked (its page, its time page with the sold-out and the nearly-full session of the
+// seed, D-78). Every flow that books takes its class and session from openSession() of sink-reach.ts (K-8.11.1).
 const SLUG = 'wheel-throwing-basics';
 const PLAIN = { name: 'Mei Tan', email: 'mei.tan@example.com' };
 const DRAFT_KEY = '3f2b8c1e-5a47-4d9e-8b21-6c0d9a7e4f10';
@@ -32,6 +34,18 @@ const cspViolations: string[] = [];
 
 test.describe.configure({ mode: 'serial', timeout: 30 * 60 * 1000 });
 test.afterEach(async ({}, testInfo) => recordRequests(PROOF_DIR, testInfo.title.split(':')[0], takeCounts(), testInfo.duration));
+
+// The end of the run: the free seats are read once more and recorded as `seats.after` of proof-report.json (T-SEC-051 recorded `seats.before`).
+// A hook runs also when a test failed and the rest of the serial tests were skipped, so the report shows the seats a failed run left.
+// The context of a hook does not take baseURL from the config, so it is given here (the same expression as playwright.config.ts).
+test.afterAll(async ({ browser }) => {
+  const { page, close } = await openPage(browser, { baseURL: process.env['BASE_URL'] ?? 'http://127.0.0.1:8000' });
+  try {
+    await recordFreeSeats(page, PROOF_DIR, 'after');
+  } finally {
+    await close();
+  }
+});
 
 /** A page of a new context with the guard script, the reporting of requests, console messages and 429 answers, and a saved theme. */
 async function openPage(browser: Browser, options: BrowserContextOptions & { theme?: string } = {}): Promise<{ page: Page; close: () => Promise<void> }> {
@@ -86,21 +100,6 @@ async function visit(page: Page, url: string): Promise<void> {
   await collectViolations(page);
 }
 
-async function openSession(page: Page): Promise<number> {
-  await budget.reserve('catalog_read', 1);
-  noteRequest('catalog_read'); // page.request does not raise the page 'request' event, so it is logged here
-  const response = await page.request.get(`/api/v1/sessions/?class=${SLUG}&page_size=100`);
-  if (response.status() === 429) {
-    noteLimited(); // and no 'response' event either: the 429 is counted by hand
-    throw new Error(`the sessions read of openSession was answered 429 (Retry-After ${response.headers()['retry-after'] ?? 'not sent'})`);
-  }
-  const body = (await response.json()) as { results: { id: number; seats_left: number; sold_out: boolean }[] };
-  const found = body.results.find((s) => s.seats_left >= 1 && !s.sold_out);
-  if (!found) throw new Error('no session with a free seat');
-  return found.id;
-}
-
-const choice = (session: number) => `class=${SLUG}&session=${session}&participants=1`;
 const shot = (page: Page, name: string) => page.screenshot({ path: join(PROOF_DIR, 'screenshots', `${name}.png`) });
 
 /** Books one seat through the pages (pointer and fill allowed here) and stays on the confirmation page. */
@@ -124,8 +123,8 @@ async function lookUp(page: Page, reference: string): Promise<void> {
 }
 
 /** Saves a draft of one participant, so that the review step opens without a booking write. */
-async function seedDraft(page: Page, session: number): Promise<void> {
-  const draft = { version: 1, class: SLUG, session, participants: 1, ...PLAIN, key: DRAFT_KEY, quote: null };
+async function seedDraft(page: Page, seat: Seat): Promise<void> {
+  const draft = { version: 1, class: seat.slug, session: seat.session, participants: 1, ...PLAIN, key: DRAFT_KEY, quote: null };
   await visit(page, '/');
   await page.evaluate((text) => localStorage.setItem('kc.draft.v1', text), JSON.stringify(draft));
 }
@@ -170,10 +169,25 @@ async function focusProblem(page: Page): Promise<string | null> {
 const shown = <T>(page: Page, what: string, wait: () => Promise<T>): Promise<T> => waitShown(page, what, wait);
 const urlIs = (page: Page, pattern: string): Promise<void> => shown(page, `the URL ${pattern}`, () => page.waitForURL(pattern));
 
+/**
+ * The radios of the sessions are one group with one Tab stop (the first one that can be chosen). Arrow Down moves the focus, and the choice, to the next
+ * one that can be chosen, until the focus is on `session`. Usually the first one is the seat and no key is pressed.
+ */
+async function arrowToSession(page: Page, session: number): Promise<void> {
+  const wanted = page.locator(`#session-${session}`);
+  for (let i = 0; i < 60; i++) {
+    if (await wanted.evaluate((el) => el === document.activeElement, undefined, { timeout: 2000 }).catch(() => false)) return;
+    await page.keyboard.press('ArrowDown');
+  }
+  await shown(page, `the focus on the session ${session}`, () => Promise.reject(new Error(`ArrowDown never reached the session ${session}`)));
+}
+
 /** The whole flow with keys only: Home, Classes, the time, details, review, confirmation, then manage, cancel and restore. */
 async function walkByKeyboard(page: Page, onStep: (name: string) => Promise<void>): Promise<{ reference: string; problems: string[] }> {
   const problems: string[] = [];
   const main = page.locator('main');
+  // The class and the session come from the same helper as every other booking (any class with a free seat, K-8.11.1), not from a fixed class.
+  const seat = await openSession(page);
   // The catalog reads and the 2 quotes (time page, review page) are spent first. Each write is reserved just before the key that sends it,
   // so that the time the budget records is the time the server counts (a reserve at the start of the walk is up to a minute early).
   await budget.reserve('catalog_read', 24);
@@ -185,10 +199,11 @@ async function walkByKeyboard(page: Page, onStep: (name: string) => Promise<void
   await page.keyboard.press('Enter');
   await urlIs(page, '**/classes');
   await onStep('02-classes');
-  await tabTo(page, main.getByRole('link', { name: /^Book / }), problems);
+  await tabTo(page, main.getByRole('link', { name: /^Book / }).and(page.locator(`[href*="class=${seat.slug}"]`)), problems);
   await page.keyboard.press('Enter');
   await urlIs(page, '**/book/time**');
   await tabTo(page, page.locator('input[name="session"]:not([disabled])'), problems);
+  await arrowToSession(page, seat.session);
   await page.keyboard.press('Space');
   await onStep('03-time');
   await tabTo(page, page.getByRole('button', { name: 'Continue' }), problems);
@@ -325,10 +340,10 @@ async function sweep(browser: Browser, width: number, theme: (typeof THEMES)[num
       await check(url, url);
     }
     await checkStates(page, check);
-    const session = await openSession(page);
-    await check('details', `/book/details?${choice(session)}`);
-    await seedDraft(page, session);
-    await check('review', `/book/review?${choice(session)}`);
+    const seat = await openSession(page); // a session of any class with a free seat (K-8.11.1), its own class in the URLs and in the draft
+    await check('details', `/book/details?${choice(seat)}`);
+    await seedDraft(page, seat);
+    await check('review', `/book/review?${choice(seat)}`);
     const { reference } = await bookOne(page);
     await check('confirmation');
     await lookUp(page, reference);
