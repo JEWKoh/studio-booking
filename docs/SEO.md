@@ -4,7 +4,7 @@ Status: built in Part 2 batch 2.4 (prerendered demo build, metadata, sitemap, ro
 
 ## 1. Scope, honestly
 
-The business is fictional and the Pages site is a demo. The public pages are indexable so the project shows good practice. The booking steps, the confirmation and the manage pages belong to one visitor: they carry `noindex` and stay out of the sitemap. No score or ranking claim is made anywhere; numbers are written only after a measurement exists.
+The site presents a pottery studio and its classes. The public pages are indexable so search engines can list them. This repository is a portfolio project, and the site itself carries no wording about that. The booking steps, the confirmation and the manage pages belong to one visitor: they carry `noindex` and stay out of the sitemap. No score or ranking claim is made anywhere; numbers are written only after a measurement exists.
 
 ## 2. Public and private pages
 
@@ -61,7 +61,7 @@ For a project site the Pages pattern is `https://<owner>.github.io/<repository>/
 
 ## 9. Structured data: omitted
 
-The business is fictional. Publishing a made-up address or phone number as if it were real would be false, and JSON-LD `LocalBusiness` without an address adds nothing. schema.org has no field that marks a business as a demo. Decision (D-25): no structured data. If it is added later it is built with `JSON.stringify` from static data and never from visitor text.
+The site holds no street address or phone number, and inventing one would be false. JSON-LD `LocalBusiness` without an address adds nothing. Decision (D-25): no structured data. If it is added later it is built with `JSON.stringify` from static data and never from visitor text.
 
 ## 10. The check script (NF-SEO-06)
 
