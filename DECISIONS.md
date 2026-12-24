@@ -618,3 +618,8 @@ Bundle size measured here: Bootstrap 5.3.9 `bootstrap.min.css` is 232360 bytes, 
 - Why (FRAMEWORK.md section 6): accessibility and correctness first. (a) and (b) rely on a width nobody measured or remove navigation. (c) costs about 3.5rem of height on wide screens against a one-row header, and the height is true at every width. Row one holds about 16.5rem of brand and 24rem of theme control, both estimates from the CSS, so it fits the 46rem of 768 px.
 - Not verified: computed from the CSS, no browser ran; the e2e focus-not-covered checks are the first real measurement.
 
+
+### D-90 Bundle budget after the shell and Home refinement (K-9.5.2)
+- Measured in the sandbox with `node scripts/bundle-size.mjs frontend/dist/studio/browser` after `ng build`: before batch 9.5 the total was 309015 bytes (budget 309648); after it `theme-init.js` 543 bytes, `styles-VK3HJC7A.css` 13915 bytes, `main-ODQTFUD5.js` 297521 bytes, total 311979 bytes. The growth of 2964 bytes is the style rules of the header, footer and Home (the stylesheet is in the initial bundle) and the longer shell template. The Home page itself loads lazily and is not in the total. The limit of Part 9 is 325130 bytes (5 percent over 309648); this is 13151 bytes below it.
+- `scripts/bundle-budget.json` is raised from 309648 to the measured 311979, no margin, as in D-69. Not measured in GitHub Actions.
+- Why (FRAMEWORK.md section 6): correctness over a smaller change; the rules are needed for the finished look. Lost: a budget with zero headroom again.
