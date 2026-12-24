@@ -1,5 +1,9 @@
+import { TestBed } from '@angular/core/testing';
+import { readExample } from '../testing/contract';
 import { allCss } from '../testing/files';
 import { openApp, resetBrowserState, seedDraft } from '../testing/harness';
+import { BookingStore } from './features/booking/booking-store';
+import { Quote } from './core/api/generated';
 import { decl, mediaList, px, rules } from '../testing/phone';
 
 // Part 9d (F-VIS-OVF-1): the visually hidden stepper text must not widen the page, and the summary toggle is one line. jsdom has no layout,
@@ -27,13 +31,11 @@ describe('F-VIS-OVF-1 hidden stepper text stays inside its box', () => {
     expect(css).not.toMatch(/(?:html|body)\s*\{[^}]*overflow-x/);
   });
 
-  it('T-VIS-067: the stepper list keeps its words for assistive technology on every page that shows it', async () => {
+  it.each(['/book/details', '/book/review'])('T-VIS-067: the stepper list on %s keeps its words for assistive technology', async (url: string) => {
     seedDraft();
-    for (const url of ['/book/details', '/book/review']) {
-      const { el } = await openApp(url);
-      expect(el.querySelector('ol.stepper li[aria-current="step"]')).not.toBeNull();
-      expect(el.querySelector('.step-state')!.textContent).toMatch(/^, (done|current|not reached)$/);
-    }
+    const { el } = await openApp(url);
+    expect(el.querySelector('ol.stepper li[aria-current="step"]')).not.toBeNull();
+    expect(el.querySelector('.step-state')!.textContent).toMatch(/^, (done|current|not reached)$/);
   });
 });
 
@@ -50,7 +52,9 @@ describe('F-VIS-OVF-1 summary toggle on one line', () => {
 
   it('T-VIS-069: the toggle is still a button with aria-expanded, aria-controls and the name "Your booking SGD ..." with the label first', async () => {
     seedDraft();
-    const { el } = await openApp('/book/details');
+    const { el, fixture } = await openApp('/book/details');
+    TestBed.inject(BookingStore).setQuote(readExample('quotes.ok').response.body as Quote);
+    fixture.detectChanges();
     const button = el.querySelector<HTMLButtonElement>('button.summary-toggle')!;
     expect(button.getAttribute('aria-controls')).toBe('summary-panel');
     expect(button.getAttribute('aria-expanded')).toBe('false');
