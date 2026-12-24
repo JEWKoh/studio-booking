@@ -8,7 +8,7 @@ import { expect, test, type Browser, type BrowserContextOptions, type Locator, t
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EXPECTED_CONSOLE, FIRST_FRAME_SCRIPT, SHIFT_SCRIPT, appendSuite, corpusRecordMissing, firstFrameProblems, keepSuite, layoutShiftBudget, noteLimited, noteRequest, overLimit, readCorpus, readCorpusModes, readSuite, recordProof, recordRequests, recordSurvival, scopeOf, sharedBudget, takeCounts, typedProblem, unexpectedConsole, violationsError, waitForRetryAfter, waitShown } from './proof-lib.mjs';
+import { EXPECTED_CONSOLE, FIRST_FRAME_SCRIPT, SHIFT_SCRIPT, appendSuite, corpusRecordMissing, firstFrameProblems, keepSuite, layoutShiftBudget, noteLimited, noteRequest, overLimit, readCorpus, readCorpusModes, readSuite, recordProof, recordRequests, recordSurvival, scopeOf, sharedBudget, takeCounts, typedProblem, unexpectedConsole, violationsError, waitForRetryAfter, waitShown, withFocus } from './proof-lib.mjs';
 import { GUARD_SCRIPT, corpusProblems, loadCorpus, loadRegistry, runCorpusThroughSinks, samplingProblems } from './sinks.mjs';
 import { LIMITS, PAGE_READS, book, choice, openSession, reach, recordFreeSeats, setReserve, type Entry, type Seat } from './sink-reach';
 
@@ -216,7 +216,12 @@ async function checkTyped(page: Page, fields: { field: string; selector: string;
   for (const { field, selector, typed } of fields) {
     const held = await page.locator(selector).inputValue({ timeout: 2000 }).catch(() => null);
     const problem = typedProblem({ field, selector, typed, held, url: page.url() });
-    if (problem) problems.push(problem);
+    // Where the focus is, so that a repeat of the failure says which element took it (Part 10b). Read only, once, after the problem is known.
+    const active = !problem ? null : await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      return el ? { tag: el.tagName, id: el.id, className: el.getAttribute('class') ?? '', text: (el.textContent ?? '').slice(0, 30) } : null;
+    });
+    if (problem) problems.push(withFocus(problem, active) as string);
   }
   if (problems.length > 0) throw new Error(problems.join(' '));
 }
