@@ -44,5 +44,7 @@ None. No request, no error code, no visitor value in a template.
 | T-VIS-084 | F-VIS-OVF-2 | unit | `.summary-toggle` children have `min-inline-size: 0` and no `nowrap`, the toggle has no fixed or maximum block size, `min-block-size` 48px, `padding-inline`, and the chevron is `flex: none` |
 | T-VIS-085 | F-VIS-OVF-2 | unit | Audit: no `nowrap` rule outside the short-label list; stepper, header, continue row and bar price can shrink |
 | T-VIS-086 | F-VIS-OVF-2 | script | The failure message of T-PROOF-007 lists the first five elements beyond `clientWidth`; the limit line is unchanged |
+| T-VIS-087 | F-VIS-OVF-2 | unit | The toggle is a flex row with a gap, no width on label, price or chevron, and border, block padding and one line fit in 48px (replaces the one-line part of T-VIS-068) |
+| T-VIS-088 | F-VIS-OVF-2 | script | The T-PROOF-007 message reads `getAttribute('class')`, not `className` |
 
 Changed on purpose: T-VIS-066, T-VIS-072, T-VIS-074 (assert `contain: paint` instead of `overflow: clip`) and T-VIS-068 (no `nowrap`, no maximum height). The real check is the owner's end-to-end run: T-PROOF-007 and T-PROOF-008.
