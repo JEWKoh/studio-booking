@@ -44,7 +44,8 @@ test('T-PROOF-032: the real docs/UX-CASE-STUDY.md passes', () => {
 
 const DOCS = ['A.md', 'B.md'];
 const RUN = 'https://github.com/o/r/actions/runs/123';
-const SECTIONS = ['## Proof', '## What it does', '## Built with', '## Quick start', '## Honest limits', '## More', '## Licence'];
+const SECTIONS = ['## Contents', '## About', '## Features', '## Tech stack', '## Project structure', '## Getting started', '## Tests and proof', '## Known limitations', '## License', '## Author'];
+const anchor = (h) => `[${h.slice(3)}](#${h.slice(3).toLowerCase().replace(/ /g, '-')})`;
 // A README with the required sections in order. `tweak` may change the section list or the text before it is joined.
 const README = ({ sections = SECTIONS, status = `**Status:** the end-to-end proof ran green, see [run 123](${RUN}).`, extra = '' } = {}) =>
   [
@@ -57,11 +58,15 @@ const README = ({ sections = SECTIONS, status = `**Status:** the end-to-end proo
     ...sections.flatMap((h) => [
       h,
       '',
-      h === '## Honest limits'
-        ? 'The Pages site is the demo build and has limits. Lighthouse has not run. See [docs/LIMITATIONS.md](docs/LIMITATIONS.md).'
-        : h === '## More'
-          ? '[A](docs/A.md) [B](docs/B.md)'
-          : 'Text.',
+      h === '## Contents'
+        ? sections.filter((s) => s !== '## Contents').map(anchor).join(' · ')
+        : h === '## Known limitations'
+          ? 'The Pages site is the demo build and has limits. Lighthouse has not run. See [docs/LIMITATIONS.md](docs/LIMITATIONS.md).'
+          : h === '## Project structure'
+            ? '[A](docs/A.md) [B](docs/B.md)'
+            : h === '## Author'
+              ? 'Built by [JEWKoh](https://github.com/JEWKoh)'
+              : 'Text.',
       '',
     ]),
     extra,
@@ -79,8 +84,8 @@ function tmpRoot(files) {
 test('T-DOC-001: a README with all sections, a run link and every doc passes', () => {
   assert.deepEqual(checkReadme(README(), DOCS), []);
 });
-test('T-DOC-001: at most 70 lines', () => {
-  assert.match(checkReadme(README({ extra: 'x\n'.repeat(70) }), DOCS)[0], /at most 70/);
+test('T-DOC-001: at most 120 lines', () => {
+  assert.match(checkReadme(README({ extra: 'x\n'.repeat(120) }), DOCS)[0], /at most 120/);
 });
 test('T-DOC-002: the Pages build and a link to each doc are required', () => {
   assert.match(checkReadme(README().replace('demo build', 'site'), DOCS).join('\n'), /demo build/);
@@ -103,20 +108,20 @@ test('T-DOC-004: the Status line is required', () => {
 test('T-DOC-004: the title must be "# studio-booking"', () => {
   assert.match(checkReadme(README().replace('# studio-booking', '# other'), DOCS).join('\n'), /first line/);
 });
-test('T-DOC-004: Honest limits must link docs/LIMITATIONS.md', () => {
+test('T-DOC-004: Known limitations must link docs/LIMITATIONS.md', () => {
   const text = README().replace('See [docs/LIMITATIONS.md](docs/LIMITATIONS.md).', '');
-  assert.match(checkReadme(text, DOCS).join('\n'), /Honest limits.*LIMITATIONS/);
+  assert.match(checkReadme(text, DOCS).join('\n'), /Known limitations.*LIMITATIONS/);
 });
-test('T-DOC-002: Honest limits must state what was not tested or not run', () => {
+test('T-DOC-002: Known limitations must state what was not tested or not run', () => {
   const text = README().replace('Lighthouse has not run. ', '');
-  assert.match(checkReadme(text, DOCS).join('\n'), /Honest limits.*not tested or not run/);
+  assert.match(checkReadme(text, DOCS).join('\n'), /Known limitations.*not tested or not run/);
   // the statement elsewhere in the README does not count: it must be inside the section
   assert.match(checkReadme(README({ extra: 'Lighthouse has not run.' }).replace('Lighthouse has not run. ', ''), DOCS).join('\n'), /not tested or not run/);
   for (const phrase of ['Not tested: a screen reader.', 'Playwright is not run on Pages.', 'No screen reader test.']) {
     assert.deepEqual(checkReadme(README().replace('Lighthouse has not run.', phrase), DOCS), []);
   }
 });
-test('T-DOC-002: a claim that everything was tested does not satisfy Honest limits', () => {
+test('T-DOC-002: a claim that everything was tested does not satisfy Known limitations', () => {
   for (const phrase of ['Nothing here is untested.', 'Everything here was tested.', 'All of it has been run.']) {
     assert.match(checkReadme(README().replace('Lighthouse has not run.', phrase), DOCS).join('\n'), /not tested or not run/);
   }
