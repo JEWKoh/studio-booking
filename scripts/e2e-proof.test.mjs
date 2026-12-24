@@ -670,3 +670,9 @@ test('T-VIS-086: the T-PROOF-007 failure message lists the first 5 elements beyo
   assert.match(zoom, /\.slice\(0,\s*5\)/, 'the message lists the first 5 elements');
   assert.ok(zoom.includes('toBeLessThanOrEqual(wide.clientWidth + 1)'), 'the limit line stays');
 });
+
+test('T-VIS-088: the T-PROOF-007 failure message names an element by getAttribute class, so an svg does not print [object SVGAnimatedString] (F-VIS-OVF-2)', () => {
+  const zoom = E2E.slice(E2E.indexOf("'T-PROOF-007:"), E2E.indexOf("'T-PROOF-008:"));
+  assert.match(zoom, /getAttribute\('class'\)/, 'the class comes from the attribute');
+  assert.ok(!/\$\{el\.className\}/.test(zoom), 'el.className is an SVGAnimatedString on an svg');
+});
