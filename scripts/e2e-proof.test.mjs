@@ -530,34 +530,34 @@ test('T-PROOF-001: the first test of proof.e2e.ts waits for an empty rate window
   assert.doesNotMatch(E2E, /setTimeout|waitForTimeout\(\s*6\d{3,}/, 'no fixed sleep of a minute');
 });
 
-/** A page stand-in with url() and locator(selector).first().{count,innerText}. `texts` maps a selector to the text it shows (absent: no element). */
-function textPage(url, texts) {
+/**
+ * A page stand-in with url(), locator(ALERT).allInnerTexts() and locator('main').first().{count,innerText}. `alerts` is the list of texts of the
+ * elements with role alert or class error (in document order), `main` the text of main (absent: no main), `broken` makes the alert read throw.
+ */
+function textPage(url, { alerts = [], main, broken = false } = {}) {
   return {
     url: () => url,
-    locator: (selector) => ({
-      first: () => ({
-        count: async () => (selector in texts ? 1 : 0),
-        innerText: async () => {
-          if (texts[selector] instanceof Error) throw texts[selector];
-          return texts[selector];
-        },
-      }),
-    }),
+    locator: (selector) => {
+      if (selector === ALERT) return { allInnerTexts: async () => { if (broken) throw new Error('page closed'); return alerts; } };
+      assert.equal(selector, 'main');
+      return { first: () => ({ count: async () => (main === undefined ? 0 : 1), innerText: async () => main }) };
+    },
   };
 }
-const ALERT = '[role="alert"]:visible, .error:visible';
+const ALERT = '[role="alert"]:visible, [class*="error"]:visible, .problem-box:visible';
 
-test('T-PROOF-001: a wait that times out says what the page shows (the alert, else main cut to 300 characters), the URL and the 429 count', async () => {
+test('T-PROOF-001: a wait that times out says the alert or error text (200 characters) before the main text (300), the URL and the 429 count', async () => {
   takeCounts();
   noteLimited();
   noteLimited();
-  const alerting = textPage('http://127.0.0.1:8000/manage', { [ALERT]: 'Too many tries.\n  Wait 12 seconds.', main: 'ignored' });
+  const alerting = textPage('http://127.0.0.1:8000/manage', { alerts: ['Too many tries.\n  Wait 12 seconds.'], main: 'Find my booking' });
   await assert.rejects(
     () => waitShown(alerting, 'the booking after Find my booking', async () => { throw new Error('locator.waitFor: Timeout 30000ms exceeded.\n  - waiting for locator'); }),
     (error) => {
       assert.match(error.message, /^the booking after Find my booking did not appear\./);
       assert.match(error.message, /URL: http:\/\/127\.0\.0\.1:8000\/manage\./);
-      assert.match(error.message, /\(alert or error\): "Too many tries\. Wait 12 seconds\."/);
+      assert.match(error.message, /Alert or error text: "Too many tries\. Wait 12 seconds\."\. Main text: "Find my booking"\./);
+      assert.ok(error.message.indexOf('Alert or error text') < error.message.indexOf('Main text'), 'the alert comes before the main text');
       assert.match(error.message, /429 answers in this test: 2\./);
       assert.match(error.message, /Cause: locator\.waitFor: Timeout 30000ms exceeded\.$/);
       assert.ok(error.cause instanceof Error);
@@ -565,21 +565,51 @@ test('T-PROOF-001: a wait that times out says what the page shows (the alert, el
     },
   );
   assert.equal(peekLimited(), 2, 'looking does not reset the count');
-  const plain = await describePage(textPage('http://x/classes', { main: `${'a '.repeat(400)}` }));
-  assert.equal(plain.kind, 'main');
-  assert.ok(plain.text.length <= 303, 'main is cut to 300 characters (and "...")');
-  assert.deepEqual(await describePage(textPage('http://x/blank', {})), { url: 'http://x/blank', kind: 'main', text: '(no main element)' });
-  const broken = await describePage(textPage('http://x/', { [ALERT]: new Error('page closed') }));
-  assert.equal(broken.kind, 'main', 'an element that cannot be read is skipped, not thrown');
-  assert.equal(await waitShown(plain, 'x', async () => 7), 7, 'a wait that works returns its value');
   takeCounts();
+});
+
+test('T-PROOF-001: the alert text is cut to 200 characters and the main text to 300, so a long main text no longer hides the reason', async () => {
+  const reason = 'That time is full and no other time has room. ';
+  const long = `${reason}${'x'.repeat(400)}`;
+  const page = textPage('http://x/book/review', { alerts: [long], main: `${'a '.repeat(400)}` });
+  const shown = await describePage(page);
+  assert.ok(shown.alert.length <= 203, 'cut to 200 characters (and "...")');
+  assert.ok(shown.alert.startsWith('That time is full'), 'the reason is at the start');
+  assert.ok(shown.text.length <= 303, 'main is cut to 300 characters (and "...")');
+  await assert.rejects(() => waitShown(page, 'x', async () => { throw new Error('t'); }), (error) => {
+    const at = error.message;
+    assert.ok(at.indexOf('That time is full') > 0 && at.indexOf('That time is full') < at.indexOf('Main text: "a a'), 'the reason is read before the long main text');
+    return true;
+  });
+});
+
+test('T-PROOF-001: every alert or error element is shown (one with no text is skipped, one inside another is not repeated), and nothing found says so', async () => {
+  const many = await describePage(textPage('http://x/', { alerts: ['', 'Error: Seats are gone. Retry', 'Error: Seats are gone.', 'Name is required', 'Name is required'], main: 'm' }));
+  assert.equal(many.alert, 'Error: Seats are gone. Retry | Name is required');
+  assert.equal((await describePage(textPage('http://x/', { alerts: ['', '  '], main: 'm' }))).alert, null, 'empty live regions are not an alert');
+  await assert.rejects(() => waitShown(textPage('http://x/', { main: 'm' }), 'x', async () => { throw new Error('t'); }), /Alert or error text: none\. Main text: "m"\./);
+  assert.deepEqual(await describePage(textPage('http://x/blank', {})), { url: 'http://x/blank', alert: null, text: '(no main element)' });
+  const broken = await describePage(textPage('http://x/', { broken: true, main: 'm' }));
+  assert.equal(broken.alert, null, 'an element that cannot be read is skipped, not thrown');
+  assert.equal(await waitShown(textPage('http://x/', { main: 'm' }), 'x', async () => 7), 7, 'a wait that works returns its value');
+});
+
+test('T-PROOF-001: the selector of the alert text matches the markup of the review page that shows a refused booking', () => {
+  // The reason of a refused booking stands in <div class="problem-box"><p><app-status kind="error"> (review-page.ts); its class is status-error, not error.
+  const review = readFileSync(join(ROOT, 'frontend/src/app/features/booking/review-page.ts'), 'utf8');
+  assert.match(review, /<div class="problem-box">\s*<p><app-status kind="error">\{\{ p\.message \}\}/);
+  const status = readFileSync(join(ROOT, 'frontend/src/app/ui/status.ts'), 'utf8');
+  assert.match(status, /'status status-' \+ kind\(\)/);
+  assert.match(ALERT, /\[class\*="error"\]/);
+  assert.match(ALERT, /\.problem-box/);
+  assert.ok(readFileSync(join(ROOT, 'frontend/e2e/proof-lib.mjs'), 'utf8').includes(ALERT), 'proof-lib.mjs uses this selector');
 });
 
 test('T-PROOF-001: the text of a failed wait never holds the admin password or the secret key', async () => {
   const before = { ...process.env };
   process.env.DJANGO_ADMIN_PASSWORD = 'hunter2-hunter2';
   try {
-    const page = textPage('http://x/admin/login/?pw=hunter2-hunter2', { main: 'Wrong password hunter2-hunter2 for staff' });
+    const page = textPage('http://x/admin/login/?pw=hunter2-hunter2', { alerts: ['Error: wrong password hunter2-hunter2'], main: 'Wrong password hunter2-hunter2 for staff' });
     await assert.rejects(() => waitShown(page, 'the admin list', async () => { throw new Error('Timeout while typing hunter2-hunter2'); }), (error) => {
       assert.doesNotMatch(error.message, /hunter2/);
       assert.match(error.message, /\[hidden\]/);
