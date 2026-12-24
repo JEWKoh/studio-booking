@@ -1940,6 +1940,12 @@ main > app-time-page {
     display: block;
   }
 
+  /* The caption is a table-caption box; in a block table it would shrink to nothing (one letter per line, D-113). */
+  .price-table caption {
+    display: block;
+    inline-size: 100%;
+  }
+
   .price-table td {
     display: flex;
     justify-content: space-between;
