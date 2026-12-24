@@ -118,6 +118,10 @@ test('T-DOC-003: with no run link the text must say no proof has run yet, and th
   const honest = README({ status: '**Status:** built. No proof has run yet.' });
   assert.deepEqual(checkReadme(honest, DOCS), []);
 });
+test('T-DOC-003: "no proof has run yet" does not excuse a sentence that says the proof ran', () => {
+  const text = README({ status: '**Status:** No proof has run yet. The end-to-end proof ran green.' });
+  assert.match(checkReadme(text, DOCS).join('\n'), /claims a proof ran/);
+});
 test('T-DOC-003: "no proof has run yet" next to a run link contradicts it and fails', () => {
   assert.match(checkReadme(README({ extra: 'No proof has run yet.' }), DOCS).join('\n'), /contradict/);
 });
