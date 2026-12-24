@@ -68,6 +68,8 @@ function readUrl(map: { get(name: string): string | null }): UrlState {
     <div class="flow">
     @if (classTitle(); as title) {
       <app-booking-summary [title]="title" [when]="selected() ? studioText(selected()!) : ''" [participants]="url().participants" [total]="quoted()?.total ?? ''" />
+    } @else if (view().kind === 'loading' && url().classSlug !== '') {
+      <div class="summary-skeleton skeleton-fill" aria-hidden="true"></div>
     }
     <div class="flow-main">
     <div class="time-controls">
@@ -122,6 +124,7 @@ function readUrl(map: { get(name: string): string | null }): UrlState {
           <p>Choose a class to see its times.</p>
         }
         @case ('loading') {
+          <div class="session-day-skeleton skeleton-fill" aria-hidden="true"></div>
           <ul class="session-list" aria-hidden="true">
             @for (n of skeletons; track n) {
               <li class="session skeleton-card"><span class="session-skeleton skeleton-fill"></span></li>

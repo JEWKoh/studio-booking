@@ -1664,6 +1664,7 @@ main > app-class-details-page {
 .session {
   display: flex;
   flex-wrap: wrap;
+  min-block-size: var(--session-row-h);
   align-items: center;
   gap: var(--s-2) var(--s-3);
   padding: var(--s-3);
@@ -1750,12 +1751,34 @@ main > app-class-details-page {
   margin-block: 0 var(--s-3);
 }
 
+/* The placeholders take the size of what replaces them, so nothing below them moves (D-109). */
+.session.skeleton-card {
+  padding: 0;
+  border: 0;
+}
+
 .session-skeleton {
-  min-block-size: 3.5rem;
+  flex: 1 1 100%;
+  min-block-size: var(--session-row-h);
+}
+
+.session-day-skeleton {
+  inline-size: 12rem;
+  min-block-size: calc(1 * var(--lh-tight) * var(--text-xl));
+  margin-block: calc(0.83 * var(--text-xl));
+}
+
+.summary-skeleton {
+  min-block-size: 5rem;
+  border-radius: var(--r-lg);
 }
 
 .quote-skeleton {
-  min-block-size: 12rem;
+  min-block-size: var(--quote-h);
+}
+
+.price-table {
+  min-block-size: var(--quote-h);
 }
 
 @media (max-width: 63.9375rem) {
@@ -1769,6 +1792,12 @@ main > app-class-details-page {
     grid-template-columns: minmax(0, 1fr) 20rem;
     align-items: start;
     gap: var(--s-6);
+  }
+
+  .summary-skeleton {
+    grid-column: 2;
+    grid-row: 1;
+    min-block-size: 12rem;
   }
 
   .flow-main {

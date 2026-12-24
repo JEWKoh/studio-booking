@@ -231,6 +231,9 @@
   --focus-offset: 2px;
   --sticky-header-h: 4rem;
   --bar-h: 4.5rem;
+  /* Placeholder sizes of the time page (D-109): a session row is three lines of body text, its padding and its border; the quote is at least 16rem. */
+  --session-row-h: calc(3 * var(--lh-body) * var(--text-base) + 2 * var(--s-3) + 2px);
+  --quote-h: 16rem;
   --z-bar: 20;
   --z-header: 40;
   --z-skip: 60;
