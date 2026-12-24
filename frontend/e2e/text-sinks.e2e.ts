@@ -8,7 +8,7 @@ import { expect, test } from '@playwright/test';
 import { join } from 'node:path';
 import { recordCorpus, recordRequests, sharedBudget, takeCounts, watchRequests } from './proof-lib.mjs';
 import { loadCorpus, loadRegistry, runCorpusThroughSinks } from './sinks.mjs';
-import { LIMITS, reach, setReserve, type Entry } from './sink-reach';
+import { LIMITS, reach, recordFreeSeats, setReserve, type Entry } from './sink-reach';
 
 const PROOF_DIR = process.env['PROOF_DIR'] ?? join(process.cwd(), 'test-results', 'proof');
 const budget = sharedBudget(LIMITS, PROOF_DIR); // writes its window to PROOF_DIR/rate-window.json: proof.e2e.ts runs in another worker (another project) and reads it
@@ -19,6 +19,8 @@ test.afterEach(async ({}, testInfo) => recordRequests(PROOF_DIR, testInfo.title.
 test('T-SEC-051: the corpus runs through every sink of the registry', async ({ page }) => {
   test.setTimeout(40 * 60 * 1000);
   watchRequests(page);
+  // The first thing of the suite: the free seats of every class before any booking, recorded as `seats.before` of proof-report.json (K-8.11.1).
+  await recordFreeSeats(page, PROOF_DIR, 'before');
   let run: Awaited<ReturnType<typeof runCorpusThroughSinks>> | null = null;
   try {
     // One line when a pass starts and one when it ends, so the log of the run shows where the time goes (K-8.8.3).

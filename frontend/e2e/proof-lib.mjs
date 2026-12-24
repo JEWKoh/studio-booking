@@ -441,3 +441,76 @@ export function recordSurvival(dir, { reference, email }) {
   report.survival = { reference, email, measured: true };
   writeFileSync(file, `${JSON.stringify(report, null, 2)}\n`);
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// K-8.11.1: where the seats of the suite come from. Every booking of the suite takes one seat; the sessions of ALL classes are read
+// from GET /api/v1/sessions/?page_size=100 (each result names its class as `class.slug`), and a seat of any class other than the wheel
+// class is preferred, so that the 60 seats of the wheel class stay for the flows that need its seed state (D-78, D-82).
+
+/** The class whose first two upcoming sessions the seed makes sold out and nearly full (seed.py bookings(), D-78). Never booked there by a helper. */
+export const WHEEL = 'wheel-throwing-basics';
+/** A session that starts sooner than this is not taken: a booking sent after it started is refused with E_SESSION_CLOSED. */
+export const SEAT_LEAD_MS = 10 * 60_000;
+/** The first request: every class, the largest page the API allows (MAX_SESSION_PAGE_SIZE 100 in catalog.py). */
+export const SESSIONS_URL = '/api/v1/sessions/?page_size=100';
+const SESSIONS_NEXT = /^\/api\/v1\/sessions\/\?/;
+/** At most this many pages are read (1000 sessions; the seed makes 6 classes x 12 days = 72). */
+const MAX_SESSION_PAGES = 10;
+
+/** The pages of the sessions list: `readPage(url)` answers { results, next }; `next` is followed while it is a relative link of the sessions API. */
+async function* sessionPages(readPage) {
+  let url = SESSIONS_URL;
+  for (let n = 0; url !== null && n < MAX_SESSION_PAGES; n++) {
+    const body = await readPage(url);
+    yield body;
+    const next = body.next ?? null;
+    if (next !== null && (typeof next !== 'string' || !SESSIONS_NEXT.test(next))) throw new Error('the sessions list names a next page that is not a link of /api/v1/sessions/');
+    url = next;
+  }
+}
+
+/**
+ * The seat a booking helper takes: { session, slug } of the earliest session with a free seat that is not sold out and starts at least
+ * `lead` ms from `now`, from a class other than the wheel class; else the earliest such session of the wheel class, never one of its
+ * first two sessions in the list (the sold-out and the nearly-full session of the seed are always among them). null when there is none.
+ * Pages are read one at a time and reading stops at the first seat of another class.
+ */
+export async function findSeat(readPage, { now = Date.now(), lead = SEAT_LEAD_MS } = {}) {
+  let wheelSeen = 0;
+  let fallback = null;
+  for await (const body of sessionPages(readPage)) {
+    for (const s of body.results) {
+      const slug = s.class?.slug;
+      const isWheel = slug === WHEEL;
+      const wheelIndex = isWheel ? wheelSeen++ : -1;
+      if (typeof slug !== 'string' || !(s.seats_left >= 1) || s.sold_out || !(Date.parse(s.starts_at) - now >= lead)) continue;
+      if (!isWheel) return { session: s.id, slug };
+      if (wheelIndex >= 2 && fallback === null) fallback = { session: s.id, slug };
+    }
+  }
+  return fallback;
+}
+
+/** The free seats of every upcoming session now: { sessions, free, free_wheel, free_other } (all pages are read). */
+export async function countSeats(readPage) {
+  const seats = { sessions: 0, free: 0, free_wheel: 0, free_other: 0 };
+  for await (const body of sessionPages(readPage)) {
+    for (const s of body.results) {
+      const left = Number.isInteger(s.seats_left) && s.seats_left > 0 ? s.seats_left : 0;
+      seats.sessions += 1;
+      seats.free += left;
+      seats[s.class?.slug === WHEEL ? 'free_wheel' : 'free_other'] += left;
+    }
+  }
+  return seats;
+}
+
+/** Writes the seat count `which` ("before" or "after" the run) into `seats` of <dir>/proof-report.json, with the time it was read. */
+export function recordSeats(dir, which, seats) {
+  if (which !== 'before' && which !== 'after') throw new Error('seats are recorded as "before" or "after"');
+  for (const key of ['sessions', 'free', 'free_wheel', 'free_other']) if (!isCount(seats[key])) throw new Error(`seats ${which}: ${key} is not a count`);
+  const report = readReport(dir) ?? {};
+  const section = (report.seats ??= { measured: true });
+  section[which] = { ...seats, at: new Date().toISOString() };
+  writeReport(dir, report);
+}

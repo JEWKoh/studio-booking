@@ -2,11 +2,11 @@
 // the place that shows it), shared by text-sinks.e2e.ts (T-SEC-051) and proof.e2e.ts (T-PROOF-009 to T-PROOF-011). Runs only in
 // GitHub Actions. Throttle-safe by design (SPEC.md 5.4, D-28): every 429 is answered by waiting the seconds of Retry-After
 // (waitForRetryAfter in proof-lib.mjs), never by a bypass.
-import type { Page } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseSpecRates } from '../../scripts/check-no-bypass.mjs';
-import { noteLimited, noteRequest, waitForRetryAfter as retryAfter, waitShown } from './proof-lib.mjs';
+import { countSeats, findSeat, noteLimited, noteRequest, recordSeats, waitForRetryAfter as retryAfter, waitShown } from './proof-lib.mjs';
 import { loadRegistry } from './sinks.mjs';
 
 export type Entry = { id: string; category: string; value: string; expect: Record<string, unknown> };
@@ -16,7 +16,6 @@ export type Entry = { id: string; category: string; value: string; expect: Recor
  */
 export type Reach = { open?: (page: Page) => Promise<void>; enter: (page: Page, value: string, entry: Entry) => Promise<void> };
 
-const SLUG = 'wheel-throwing-basics';
 const PLAIN = { name: 'Mei Tan', email: 'mei.tan@example.com' };
 const DRAFT_KEY = '3f2b8c1e-5a47-4d9e-8b21-6c0d9a7e4f10';
 
@@ -44,26 +43,55 @@ const reserve = (scope: string, n = 1) => reserveFrom(scope, n);
  */
 export const PAGE_READS = 3;
 
-/** A session of the class with a free seat, read from the API. */
-async function openSession(page: Page): Promise<number> {
+/** A seat for one booking: the session and the slug of its class, read together from the API (K-8.11.1). */
+export type Seat = { session: number; slug: string };
+type SessionsPage = { results: { id: number; seats_left: number; sold_out: boolean; starts_at: string; class: { slug: string } }[]; next: string | null };
+
+/** One page of GET /api/v1/sessions/ (every class). It is reserved and counted by hand: page.request raises no page event. */
+async function readSessions(request: APIRequestContext, url: string): Promise<SessionsPage> {
   await reserve('catalog_read');
   noteRequest('catalog_read'); // page.request does not raise the page 'request' event, so it is counted here
-  const response = await page.request.get(`/api/v1/sessions/?class=${SLUG}&page_size=100`);
+  const response = await request.get(url);
   if (response.status() === 429) {
     noteLimited(); // page.request raises no page event either, so the 429 is counted by hand
     throw new Error(`the sessions read of openSession was answered 429 (Retry-After ${response.headers()['retry-after'] ?? 'not sent'})`);
   }
-  const body = (await response.json()) as { results: { id: number; seats_left: number; sold_out: boolean }[] };
-  const found = body.results.find((s) => s.seats_left >= 1 && !s.sold_out);
-  if (!found) throw new Error('no session with a free seat');
-  return found.id;
+  return (await response.json()) as SessionsPage;
 }
 
-const choice = (session: number) => `class=${SLUG}&session=${session}&participants=1`;
+/**
+ * The seat every helper that books takes: the earliest session with a free seat that is not sold out, read from ALL classes
+ * (GET /api/v1/sessions/?page_size=100, the `next` link followed), from a class other than the wheel class when there is one, so that
+ * the wheel class keeps its seats for the flows that need its seed state (sold-out and nearly-full sessions, D-78). The first two sessions
+ * of the wheel class are never taken. A page is opened with this class slug and this session, not with a fixed class.
+ */
+export async function openSession(page: Page): Promise<Seat> {
+  const seat = (await findSeat((url: string) => readSessions(page.request, url))) as Seat | null;
+  if (!seat) throw new Error('no session with a free seat in any class');
+  return seat;
+}
+
+/**
+ * Reads the free seats of every upcoming session and records them as `seats.before` or `seats.after` of proof-report.json, so that the
+ * next report shows the real figure (K-8.11.1). It reads the same API as openSession (1 catalog read per page of 100 sessions). A failed
+ * read is logged and does not fail the run: this is an observation, not a check.
+ */
+export async function recordFreeSeats(page: Page, dir: string, which: 'before' | 'after'): Promise<void> {
+  try {
+    const seats = await countSeats((url: string) => readSessions(page.request, url));
+    recordSeats(dir, which, seats);
+    console.log(`free seats ${which} the run: ${seats.free} in ${seats.sessions} sessions (wheel class ${seats.free_wheel}, other classes ${seats.free_other})`);
+  } catch (error) {
+    console.log(`free seats ${which} the run could not be read: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+/** The query of a booking page for this seat. */
+export const choice = (seat: Seat) => `class=${seat.slug}&session=${seat.session}&participants=1`;
 
 /** Books one seat through the pages with these details and stays on the confirmation page. Returns the reference. */
 export async function book(page: Page, details: { name: string; email: string }): Promise<string> {
-  const session = await openSession(page);
+  const seat = await openSession(page);
   // The reserve that can wait longest comes first and the write comes last, so that the time recorded for the write is the time it is sent.
   // Review booking loads the review page (1 sessions read, 1 quote, K-8.10.1); Confirm booking sends the one POST.
   await reserve('catalog_read', PAGE_READS);
@@ -71,7 +99,7 @@ export async function book(page: Page, details: { name: string; email: string })
   await reserve('booking_create');
   await waitForRetryAfter(page, async () => {
     await waitShown(page, 'the confirmation page after Confirm booking', async () => {
-      await page.goto(`/book/details?${choice(session)}`);
+      await page.goto(`/book/details?${choice(seat)}`);
       await page.fill('#details-name', details.name);
       await page.fill('#details-email', details.email);
       await page.getByRole('button', { name: 'Review booking' }).click();
@@ -168,7 +196,7 @@ const codeField = (id: string, selector: string): Reach => ({
   },
 });
 
-/** A booking page of the class with a free seat: the session is read once for the sink. */
+/** A booking page of a session with a free seat (any class, K-8.11.1): the session is read once for the sink. */
 const bookingPage = (path: string, selector: string, quotes = 0): Reach =>
   fieldOnPage(selector, async (page) => openRoute(`${path}?${choice(await openSession(page))}`, selector, quotes)(page));
 
@@ -201,18 +229,18 @@ const filterOnPage = (selector: string, commit: 'Enter' | 'Tab'): Reach => ({
 
 /** The review page reads the draft from localStorage at load, so it is loaded again for every value. */
 const review = (field: 'name' | 'email'): Reach => {
-  let session = 0;
+  let seat: Seat | null = null;
   return {
     enter: async (page, value) => {
-      if (session === 0) session = await openSession(page);
-      const draft = { version: 1, class: SLUG, session, participants: 1, ...PLAIN, [field]: value, key: DRAFT_KEY, quote: null };
+      const taken = (seat ??= await openSession(page));
+      const draft = { version: 1, class: taken.slug, session: taken.session, participants: 1, ...PLAIN, [field]: value, key: DRAFT_KEY, quote: null };
       if (page.url() === 'about:blank') await page.goto('/');
       await page.evaluate((text) => localStorage.setItem('kc.draft.v1', text), JSON.stringify(draft));
       await reserve('catalog_read', 2);
       await reserve('quote', 1);
       await waitForRetryAfter(page, async () => {
         await waitShown(page, 'the review page values', async () => {
-          await page.goto(`/book/review?${choice(session)}`);
+          await page.goto(`/book/review?${choice(taken)}`);
           await page.locator('main .review-value').first().waitFor();
         });
       });
