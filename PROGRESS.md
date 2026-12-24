@@ -1,5 +1,5 @@
 Last completed Part: 9 (UI and UX refinement, batches 9.1 to 9.8). Parts 1 to 8 are merged; Part 9 is built on its branch and not merged. Proof of Part 8 is e2e run 51510693939 (https://github.com/JEWKoh/studio-booking/actions/runs/51510693939), 2026-12-24, 23 Playwright tests passed.
-Branch: part-9-ux-refine. Pull request: PR number to be filled in.
+Branch: part-9-ux-refine. Pull request: #19.
 Next step: the owner merges, then runs e2e.yml with commit_proof and updates the README proof.
 Open problems:
 - The visual effect and the layout shift of Part 9 are unverified until that run (no browser ran). layout-shift-budget.json still holds 0.17473197559780546 (one value of the first run); the owner decides whether to lower it after the run.
