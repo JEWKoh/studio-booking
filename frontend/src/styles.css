@@ -1998,16 +1998,9 @@ main > app-class-details-page {
   margin-block: 0 var(--s-3);
 }
 
-/* The list of the chosen day (F-CAL-05). The panel keeps the height of a typical day while the sessions load, so what follows it does not move:
-   one row for a class, the six classes of "All classes" with their name and facts (NF-CAL-01, D-117). A day with more rows pushes the rest down. */
-.day-panel {
-  min-block-size: calc(var(--session-row-h) + 6rem);
-}
-
-.day-panel.is-all {
-  min-block-size: calc(6 * (var(--session-row-h) + 5.5rem) + 6rem);
-}
-
+/* The list of the chosen day (F-CAL-05). While the sessions load, its placeholders have the size of a typical day, so that what follows does not move
+   when the answer comes (NF-CAL-01, D-117): one row for a class, six groups (name, facts and one row) for "All classes". After that a day is as tall as its
+   rows; a change of day is the visitor's own action. */
 .day-status {
   min-block-size: calc(2 * var(--lh-body) * var(--text-base));
   margin-block: var(--s-2);
@@ -2028,8 +2021,8 @@ main > app-class-details-page {
 }
 
 .class-group-skeleton {
-  min-block-size: 7rem;
-  margin-block: var(--s-3);
+  min-block-size: calc(var(--session-row-h) + 5.5rem);
+  margin-block: var(--s-4);
   border-radius: var(--r-md);
 }
 

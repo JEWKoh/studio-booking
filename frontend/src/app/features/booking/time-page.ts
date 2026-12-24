@@ -101,7 +101,7 @@ function readUrl(map: { get(name: string): string | null }): UrlState {
           }
         </select>
       </div>
-      @if (classSlug() === '') {
+      @if (slugForUi() === '') {
         <div class="field">
           <label for="time-level">Level</label>
           <select id="time-level" (change)="go({ level: $any($event.target).value })">
@@ -113,8 +113,8 @@ function readUrl(map: { get(name: string): string | null }): UrlState {
         </div>
       }
     </div>
-    @if (classSlug() !== '') {
-      <p class="about-link"><a [routerLink]="['/classes', classSlug()]">About this class</a></p>
+    @if (slugForUi() !== '') {
+      <p class="about-link"><a [routerLink]="['/classes', slugForUi()]">About this class</a></p>
     }
     @if (url().participantsChanged) {
       <p class="note">The number of participants was changed to 1. Choose from 1 to 4.</p>
@@ -122,7 +122,7 @@ function readUrl(map: { get(name: string): string | null }): UrlState {
 
     <app-day-calendar [cutoff]="cutoff" [counts]="dayCounts()" [selected]="selectedDay()" [lastDay]="lastDay()" [loading]="view().kind !== 'ready'" (picked)="pickDay($event)" />
 
-    <section class="day-panel" [class.is-all]="url().classSlug === ''" aria-label="Sessions" [attr.aria-busy]="view().kind === 'loading' ? 'true' : 'false'">
+    <section class="day-panel" aria-label="Sessions" [attr.aria-busy]="view().kind === 'loading' ? 'true' : 'false'">
       @if (view().kind === 'ready') {
         <h2><time [attr.datetime]="selectedDay()">{{ dayHeading() }}</time></h2>
       }
@@ -259,7 +259,7 @@ export class TimePage {
   protected readonly cutoff = inject(CUTOFF_DAY);
   protected readonly levels = LEVEL_LABELS;
   protected readonly participantOptions = PARTICIPANTS;
-  protected readonly skeletons = [1, 2, 3];
+  protected readonly skeletons = [1];
   protected readonly groupSkeletons = [1, 2, 3, 4, 5, 6];
 
   protected readonly url = signal<UrlState>(readUrl({ get: () => null }));
@@ -272,6 +272,8 @@ export class TimePage {
 
   /** The chosen class: the URL value, when the studio has that class. */
   protected readonly classSlug = computed(() => (this.classes().some((c) => c.slug === this.url().classSlug) ? this.url().classSlug : ''));
+  /** The class that the filters and the link show: the chosen class, and while the classes are not here yet the one of the URL, so that the Level select and the link do not appear and go. */
+  protected readonly slugForUi = computed(() => (this.classes().length === 0 ? this.url().classSlug : this.classSlug()));
   /** The level filter is on: with "All classes" and a level. It works in the browser on the answer that is there (no request). */
   protected readonly filtered = computed(() => this.classSlug() === '' && this.url().level !== '');
   protected readonly sessions = computed(() => {
