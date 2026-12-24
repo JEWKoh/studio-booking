@@ -684,7 +684,10 @@ main > app-class-details-page {
   .price-area,
   .state-box,
   .problem-box,
-  .class-head-art {
+  .class-head-art,
+  .booking-card,
+  .book-bar,
+  .policy {
     border: 2px solid ButtonText;
     box-shadow: none;
   }
@@ -1312,13 +1315,15 @@ main > app-class-details-page {
   }
 }
 
-/* Class details (U-04): the head block holds the title, the summary, the facts and the one Book link, with the drawing beside it from
-   48rem and below it on a phone. The drawing is capped, so it never pushes the head far down. */
+/* Class details (F-VIS-05): a head band in the tint of the class with the title, the summary, the facts and the one Book link, the drawing
+   beside it from 48rem and below it on a phone, then the sections and the booking card. The drawing is capped (U-04). */
 .class-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s-4);
-  margin-block-end: var(--s-5);
+  padding-block: var(--s-6);
+  background: var(--tint);
+  color: var(--c-text);
 }
 
 .class-head > * {
@@ -1328,6 +1333,7 @@ main > app-class-details-page {
 .class-head-text {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--s-3);
 }
 
@@ -1340,22 +1346,141 @@ main > app-class-details-page {
   font-size: var(--text-lg);
 }
 
-.class-head .facts {
-  flex-direction: column;
-}
-
 .class-head-art {
   max-inline-size: 20rem;
   padding: var(--s-3);
+}
+
+.breadcrumb {
+  padding-block: var(--s-3);
+}
+
+.breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.details-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-6);
+  padding-block: var(--s-6) var(--s-7);
+}
+
+.details-main,
+.booking-card {
+  min-inline-size: 0;
+}
+
+.details-section {
+  margin-block-end: var(--s-6);
+  padding-block-end: var(--s-5);
+  border-block-end: 1px solid var(--c-border);
+}
+
+.details-section > :first-child {
+  margin-block-start: 0;
+}
+
+.policy {
+  padding: var(--s-5);
   background: var(--c-surface-2);
   border: 1px solid var(--c-border);
   border-radius: var(--r-lg);
+}
+
+.booking-card {
+  padding: var(--s-5);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+}
+
+.booking-card h2 {
+  margin-block-start: var(--s-4);
+  font-size: var(--text-lg);
+}
+
+.booking-price {
+  margin: 0;
+}
+
+.price-big {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.booking-card .sessions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Below 48rem the action of the card is a bar fixed to the bottom of the screen. The page sets has-bar on the root element, so the end of
+   the page and scroll-padding-bottom leave room for it and a focused control is never hidden behind it. */
+.book-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-block-start: var(--s-4);
+}
+
+.bar-price {
+  display: none;
+  margin: 0;
+  font-weight: 600;
+}
+
+@media (max-width: 47.9375rem) {
+  html.has-bar {
+    scroll-padding-bottom: calc(var(--bar-h) + var(--s-3));
+  }
+
+  html.has-bar main > * {
+    padding-block-end: calc(var(--bar-h) + var(--s-5));
+  }
+
+  .book-bar {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: var(--z-bar);
+    margin: 0;
+    padding: var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom, 0px));
+    background: var(--c-surface);
+    border-block-start: 1px solid var(--c-border);
+    box-shadow: var(--shadow-2);
+  }
+
+  .bar-price {
+    display: block;
+  }
 }
 
 @media (min-width: 48rem) {
   .class-head {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     align-items: start;
+  }
+
+  .details-layout {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .booking-card {
+    position: sticky;
+    inset-block-start: calc(var(--sticky-header-h) + var(--s-4));
   }
 }
 
@@ -1600,6 +1725,7 @@ form .field {
   .site-footer,
   .stepper-nav,
   .skip-link,
+  .book-bar,
   .no-print {
     display: none;
   }
