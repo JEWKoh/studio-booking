@@ -106,7 +106,7 @@ The latest end-to-end run on main passed 23 tests ([run 51606230117](https://git
 - The Pages site is the demo build: less protected than the real build, and it cannot show throttles, concurrency or the CSP header.
 - The Django backend is not hosted. All data is fake, rates are sample rates and no payment is taken.
 - Not tested: Lighthouse, Firefox, WebKit, a screen reader, or usability with people. The accessibility target is WCAG 2.2 AA with no conformance claim.
-- The end-to-end proof is one run; `e2e.yml` runs only by hand. The Pages site has a fixed clock (31 December 2026).
+- The end-to-end proof is one run; `e2e.yml` runs only by hand. The Pages site uses a fixed date: the calendar starts on 28 December 2026 and the first session is on 31 December 2026, so it never moves on with the real date.
 - All limits, with sources: [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## License
