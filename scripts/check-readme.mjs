@@ -1,27 +1,67 @@
-// NF-DOC-01: README.md has at most 70 lines, says which build the Pages site is, lists what was not tested, links every
-// document in docs/, and names the workflow run of the proof or says "no proof has run yet".
+// NF-DOC-01: README.md has at most 70 lines, starts with "# studio-booking", has a **Status:** line and the required
+// sections in order, says which build the Pages site is, links docs/LIMITATIONS.md from "Honest limits", links every
+// document in docs/, names the workflow run of the proof (or says "no proof has run yet" and claims no proof), has no
+// stale status phrase, and every relative link and image path resolves to a file.
 // Usage: check-readme.mjs [README.md]
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { isMain, lineCount, report } from './lib.mjs';
 
 export const MAX_LINES = 70;
 const RUN_LINK = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/actions\/runs\/\d+/;
+export const SECTIONS = ['## Proof', '## What it does', '## Built with', '## Quick start', '## Honest limits', '## More', '## Licence'];
+const STALE = [/has not been run end to end/i, /planning stage/i, /not seen in a browser/i];
+// "the proof ran", "the end-to-end proof passed", "ran green": a claim that needs a run link.
+const CLAIMS_PROOF = /(proof|end-to-end)[^.\n]*\b(ran|passed|green)\b/i;
 
-export function checkReadme(text, docFiles) {
-  const problems = [];
-  if (lineCount(text) > MAX_LINES) problems.push(`README has ${lineCount(text)} lines, at most ${MAX_LINES} allowed`);
-  if (!/Pages/.test(text) || !/demo build/i.test(text)) problems.push('README does not say that the Pages site is the demo build');
-  if (!/not tested|not run/i.test(text)) problems.push('README has no statement of what was not tested');
-  for (const f of docFiles) if (!text.includes(`docs/${f}`)) problems.push(`README has no link to docs/${f}`);
-  if (!RUN_LINK.test(text) && !/no proof has run yet/i.test(text)) {
-    problems.push('README names no workflow run and does not say "no proof has run yet"');
+function sectionBody(lines, heading) {
+  const start = lines.indexOf(heading);
+  if (start < 0) return '';
+  const end = lines.findIndex((l, i) => i > start && /^## /.test(l));
+  return lines.slice(start + 1, end < 0 ? undefined : end).join('\n');
+}
+
+function brokenLinks(text, baseDir) {
+  const broken = [];
+  for (const m of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+    const target = m[1].split('#')[0];
+    if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
+    if (!existsSync(resolve(baseDir, decodeURIComponent(target)))) broken.push(target);
   }
-  return problems;
+  return [...new Set(broken)];
+}
+
+// baseDir is the folder of the README; when given, every relative link and image path must exist there.
+export function checkReadme(text, docFiles, baseDir) {
+  const problems = [];
+  const lines = text.split('\n').map((l) => l.trimEnd());
+  if (lineCount(text) > MAX_LINES) problems.push(`README has ${lineCount(text)} lines, at most ${MAX_LINES} allowed`);
+  if (lines[0] !== '# studio-booking') problems.push('README first line is not "# studio-booking"');
+  if (!lines.some((l) => l.startsWith('**Status:**'))) problems.push('README has no **Status:** line');
+  if (!/Pages/.test(text) || !/demo build/i.test(text)) problems.push('README does not say that the Pages site is the demo build');
+  const at = SECTIONS.map((h) => lines.indexOf(h));
+  SECTIONS.forEach((h, i) => at[i] < 0 && problems.push(`README has no section "${h}"`));
+  const found = at.filter((i) => i >= 0);
+  if (found.some((v, i) => i > 0 && v < found[i - 1])) problems.push(`README sections are not in this order: ${SECTIONS.join(', ')}`);
+  if (!sectionBody(lines, '## Honest limits').includes('docs/LIMITATIONS.md')) {
+    problems.push('README section "Honest limits" has no link to docs/LIMITATIONS.md');
+  }
+  for (const f of docFiles) if (!text.includes(`docs/${f}`)) problems.push(`README has no link to docs/${f}`);
+  const hasRun = RUN_LINK.test(text);
+  const saysNone = /no proof has run yet/i.test(text);
+  if (!hasRun && !saysNone) problems.push('README names no workflow run and does not say "no proof has run yet"');
+  if (hasRun && saysNone) problems.push('README links a workflow run and also says "no proof has run yet", which contradict each other');
+  if (!hasRun && saysNone && CLAIMS_PROOF.test(text.replace(/no proof has run yet/gi, ''))) {
+    problems.push('README claims a proof ran but has no workflow run link');
+  }
+  for (const re of STALE) if (re.test(text)) problems.push(`README has a stale phrase: ${re.source}`);
+  if (baseDir) for (const t of brokenLinks(text, baseDir)) problems.push(`README links ${t}, which does not exist`);
+  return [...new Set(problems)];
 }
 
 if (isMain(import.meta.url)) {
   const root = resolve(import.meta.dirname, '..');
   const docs = readdirSync(join(root, 'docs')).filter((f) => f.endsWith('.md'));
-  process.exitCode = report('check-readme', checkReadme(readFileSync(process.argv[2] ?? join(root, 'README.md'), 'utf8'), docs));
+  const file = resolve(process.argv[2] ?? join(root, 'README.md'));
+  process.exitCode = report('check-readme', checkReadme(readFileSync(file, 'utf8'), docs, dirname(file)));
 }
