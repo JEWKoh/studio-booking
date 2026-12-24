@@ -628,3 +628,8 @@ Bundle size measured here: Bootstrap 5.3.9 `bootstrap.min.css` is 232360 bytes, 
 - Measured in the sandbox with `node scripts/bundle-size.mjs frontend/dist/studio/browser` after `ng build`: before batch 9.6 the total was 311979 bytes (D-90); after it `main-EBFT4B6E.js` 297521 bytes and the total 312237 bytes. The growth of 258 bytes is the skeleton component, the part rules and the hover and press rules. The limit of Part 9 is 325130 bytes (5 percent over 309648); this is 12893 bytes below it.
 - `scripts/bundle-budget.json` is raised from 311979 to the measured 312237, no margin, as in D-69 and D-90. Not measured in GitHub Actions.
 - Why (FRAMEWORK.md section 6): correctness over a smaller change; the skeleton must reserve the card size. Lost: a budget with zero headroom again.
+
+### D-92 Bundle budget after the booking pages and Manage layout (K-9.7.2)
+- Measured in the sandbox with `node scripts/bundle-size.mjs frontend/dist/studio/browser` after `ng build`: before batch 9.7 the total was 312237 bytes (D-91); after it `main-UTT7Z4E3.js` 297564 bytes, `styles-SALHYX33.css` 16137 bytes and the total 314244 bytes. The growth of 2007 bytes is the class details head, the price table restack, the framed reference, the field, stepper and type scale rules. The limit of Part 9 is 325130 bytes (5 percent over 309648); this is 10886 bytes below it.
+- `scripts/bundle-budget.json` is raised from 312237 to the measured 314244, no margin, as in D-69, D-90 and D-91. Not measured in GitHub Actions.
+- Why (FRAMEWORK.md section 6): correctness over a smaller change; the booking pages must fit 320 px. Lost: a budget with zero headroom again.
