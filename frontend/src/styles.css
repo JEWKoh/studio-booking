@@ -86,7 +86,6 @@ textarea {
   background: var(--c-surface);
   border: 2px solid var(--c-border);
   transform: translateY(-300%);
-  transition: transform var(--dur-fast) var(--ease);
 }
 
 .skip-link:focus {
@@ -331,6 +330,26 @@ h1:focus {
   }
 }
 
+/* Feedback (U-02). Hover only where a pointer hovers; it changes colour, never size or position, so neighbours do not move.
+   Press scales the button a little and not for keyboard focus, so nothing animates for a key press. */
+.btn {
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.btn:active:not(:focus-visible) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .class-card {
+    transition: border-color var(--dur-fast) var(--ease);
+  }
+
+  .class-card:hover {
+    border-color: var(--c-accent);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -423,7 +442,12 @@ main {
 }
 
 .result-count {
+  min-block-size: calc(var(--lh-body) * var(--text-base));
   font-weight: 600;
+}
+
+.result-count.skeleton-fill {
+  inline-size: 8rem;
 }
 
 .class-grid {
@@ -501,27 +525,15 @@ main {
   border-radius: var(--r-md);
 }
 
+/* The skeleton card is a .class-card: padding, gap, border and the part rules below are the card's own, so it has no size rules of its own. */
 .skeleton-card {
-  min-block-size: 8rem;
   background: var(--c-surface-2);
 }
 
-.skeleton-line {
-  display: block;
-  block-size: 1rem;
-  background: var(--c-border);
-  border-radius: var(--r-sm);
-  opacity: 0.4;
-}
-
-.skeleton-line.short {
-  inline-size: 60%;
-}
-
+/* One pulse, opacity only, 6 x --dur-base = 1.2 s. It runs only when the visitor has not asked for less motion. */
 @media (prefers-reduced-motion: no-preference) {
-  .skeleton-line,
   .skeleton-fill {
-    animation: skeleton-pulse 1.2s ease-in-out infinite alternate;
+    animation: skeleton-pulse calc(var(--dur-base) * 6) var(--ease) infinite alternate;
   }
 }
 
@@ -646,8 +658,18 @@ main {
   min-block-size: calc(2 * var(--lh-tight) * var(--text-lg));
 }
 
+.card-summary-slot {
+  display: block;
+  min-block-size: calc(3 * var(--lh-body) * var(--text-base));
+}
+
 .card-facts-slot {
   display: flex;
+  min-block-size: calc(2 * var(--lh-body) * var(--text-base));
+}
+
+.card-next-slot {
+  display: block;
   min-block-size: calc(2 * var(--lh-body) * var(--text-base));
 }
 
@@ -655,13 +677,9 @@ main {
   min-block-size: var(--target-min);
 }
 
-.home-grid .card-action-slot {
+.class-card .card-action-slot {
   align-self: flex-start;
   margin-block-start: auto;
-}
-
-.home-grid .skeleton-card {
-  min-block-size: 0;
 }
 
 .skeleton-fill {
@@ -671,7 +689,7 @@ main {
   opacity: 0.4;
 }
 
-.home-grid .skeleton-card .card-action-slot {
+.skeleton-card .card-action-slot {
   inline-size: 8rem;
 }
 

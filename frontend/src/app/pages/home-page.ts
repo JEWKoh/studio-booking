@@ -7,6 +7,7 @@ import { BookingApi } from '../core/api/booking-api';
 import { ClassListItem } from '../core/api/generated';
 import { capitalise, priceText } from '../core/format';
 import { ClassPicture } from '../features/classes/class-picture';
+import { ClassCardSkeleton } from '../ui/class-card-skeleton';
 import { Status } from '../ui/status';
 
 /** The studio has six classes; Home shows all of them, and the loading state shows the same number of placeholders. */
@@ -17,7 +18,7 @@ type View = { kind: 'loading' } | { kind: 'ready'; items: ClassListItem[] } | { 
 /** Home as a landing page (F-UX-02): hero, how booking works, the classes, a short about. Drawings are inline SVG in currentColor. */
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, ClassPicture, Status],
+  imports: [RouterLink, ClassPicture, ClassCardSkeleton, Status],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<section class="hero">
       <div class="hero-text">
@@ -54,12 +55,7 @@ type View = { kind: 'loading' } | { kind: 'ready'; items: ClassListItem[] } | { 
         @case ('loading') {
           <ul class="class-grid home-grid" aria-hidden="true">
             @for (n of slots; track n) {
-              <li class="class-card skeleton-card">
-                <span class="class-picture-slot skeleton-fill"></span>
-                <span class="card-title-slot skeleton-fill"></span>
-                <span class="facts card-facts-slot skeleton-fill"></span>
-                <span class="card-action-slot skeleton-fill"></span>
-              </li>
+              <li appClassCardSkeleton></li>
             }
           </ul>
         }

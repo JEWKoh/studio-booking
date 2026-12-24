@@ -40,7 +40,7 @@ describe('F-UX-03 class card', () => {
     const css = allCss();
     expect(ruleBody(css, /\.class-grid\s*$/)).toMatch(/display:\s*grid/);
     expect(ruleBody(css, /\.class-grid\s*$/)).toMatch(/minmax\(min\(16rem, 100%\), 1fr\)/);
-    expect(ruleBody(css, /\.class-card\s*$/)).toMatch(/flex-direction:\s*column/);
+    expect(css).toMatch(/\.class-card\s*\{[^}]*flex-direction:\s*column/);
     expect(css).toMatch(/\.class-card \.card-action-slot\s*\{[^}]*margin-block-start:\s*auto/);
   });
 });
@@ -58,7 +58,7 @@ describe('F-UX-04 skeleton that reserves the card', () => {
     expect(el.querySelectorAll('[data-testid="class-card"]').length).toBe(DEMO_SEED.classes.length);
   });
 
-  it('T-UX-028: a skeleton card has the same parts in the same order as a loaded card, and a count line is reserved', async () => {
+  it('T-UX-028: a skeleton card has the same parts in the same order as a loaded card, and a count line is reserved', () => {
     const el = mountLoading();
     const results = el.querySelector('[data-testid="results"]')!;
     expect(results.getAttribute('aria-busy')).toBe('true');
@@ -66,10 +66,9 @@ describe('F-UX-04 skeleton that reserves the card', () => {
     expect(count).not.toBeNull();
     expect(count!.getAttribute('aria-hidden')).toBe('true');
     expect(count!.nextElementSibling!.matches('ul.class-grid[aria-hidden="true"]')).toBe(true);
-    const { el: page } = await openApp('/classes');
-    const loaded = parts(page.querySelector('[data-testid="class-card"]')!);
+    // T-UX-025 proves a loaded card is made of exactly PARTS, so the skeleton must be too.
     for (const card of Array.from(el.querySelectorAll('.skeleton-card'))) {
-      expect(parts(card)).toEqual(loaded);
+      expect(parts(card)).toEqual(PARTS);
       expect(card.querySelectorAll('a, button, h2, p').length).toBe(0);
     }
   });

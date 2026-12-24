@@ -2,7 +2,7 @@ import { allCss, mediaBlock, mediaBlocks, ruleBody } from '../testing/files';
 
 /** Every `name: value;` declaration in the sheet whose property matches, with its value. */
 function declarations(css: string, property: RegExp): { name: string; value: string }[] {
-  return [...css.matchAll(/([\w-]+)\s*:\s*([^;{}]+);/g)].filter((m) => property.test(m[1])).map((m) => ({ name: m[1], value: m[2].trim() }));
+  return [...css.matchAll(/([\w-]+)\s*:\s*([^;{}]+);/g)].filter((m) => property.test(m[1])).map((m) => ({ name: m[1], value: m[2].replace(/\s*!important/, '').trim() }));
 }
 
 /** The body of every @keyframes block. */
