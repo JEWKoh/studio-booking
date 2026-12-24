@@ -58,7 +58,7 @@ Every pair listed in the table of section 2.1 against `--c-bg`, `--c-surface` an
 ## 3. Page chrome (F-SHELL-01 to 05)
 
 - Order in the DOM: skip link, header (brand "Kiln and Clay Studio", primary navigation, theme control), `<main id="main">`, footer. There is no banner and no strip about demo status on any page or build (D-85, F-UX-01); the README states the demo status.
-- Header is not sticky below 768 px; where it is sticky, `scroll-padding-top` equals the real header height (`--sticky-header-h`, derived from the header parts since Part 9 and no longer sized for two strips) so a focused element is never hidden (WCAG 2.2 Focus Not Obscured).
+- Header is not sticky below 768 px; where it is sticky, `scroll-padding-top` equals the real header height (`--sticky-header-h`, derived from the header parts since Part 9 and no longer sized for two strips: 8rem from 48rem, where the header takes two rows, and 4.5rem from 72rem, where it takes one; computed from the CSS, not measured, D-88) so a focused element is never hidden (WCAG 2.2 Focus Not Obscured).
 - Navigation: Home, Classes, Book a class (the one primary action of the header), Manage a booking, About. The current page has `aria-current="page"` and a visible non-colour marker (underline).
 - Theme control: a labelled radio group "Theme" with System, Light, Dark (visible text labels, not icons alone), arrow keys move inside the group.
 - Footer (help and contact, same place on every page, WCAG 2.2 Consistent Help): the line "Need help? Email hello@example.com" (a reserved example domain, kept as the pages hold it), links to About, Accessibility, Privacy and Manage a booking (F-UX-01).

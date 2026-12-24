@@ -54,6 +54,8 @@ Searched: frontend/src (templates, constants, route titles and descriptions), fr
 
 Noticed, not changed: `SAMPLE_LABEL` in backend/booking/quote.py:21 and the `label` field of the exchange-rates answer (the UI no longer renders it), contracts and OpenAPI descriptions, backend e-mail text, discount codes SAMPLE10, SAMPLE5OFF and SAMPLEGROUP (typed by the visitor), the word fictional in backend serializers and models.
 
+The check that guards these rows is `scripts/check-no-demo-text.mjs` (NF-UX-01). It reads string literals and template text of the frontend `.ts` files, the text and attributes of the `.html` files and the files of `public*/`, and skips comments, import paths, bindings, class and id values, spec files and `src/testing`. It bans demo, SAMPLE RATES, fictional, fake, not real and made up. Its allow list has three entries, each with a reason in the script header: the key name `kc.demo.v1` (D-87), the `label` of the generated rates data and the `description` of the generated seed (neither is rendered). It has no workflow step because `.github/workflows` is not edited in Part 9; `node --test "scripts/*.test.mjs"` runs it on the real tree (T-UX-006).
+
 ## 4. Not done and why
 
 - No web font and no photo: the CSP allows the own origin only and the budget has no room; pictures stay own SVG and CSS.
