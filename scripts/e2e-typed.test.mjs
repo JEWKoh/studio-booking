@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { TYPED_SHOWN, typedProblem } from '../frontend/e2e/proof-lib.mjs';
+import { TYPED_SHOWN, focusNote, typedProblem, withFocus } from '../frontend/e2e/proof-lib.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const E2E = readFileSync(join(ROOT, 'frontend/e2e/proof.e2e.ts'), 'utf8');
@@ -95,4 +95,29 @@ test('T-PROOF-001: checkTyped reads the fields, builds the message with typedPro
   assert.match(helper, /typedProblem\(\{ field, selector, typed, held, url: page\.url\(\) \}\)/);
   assert.match(helper, /throw new Error\(problems\.join\(' '\)\)/);
   assert.doesNotMatch(helper, /\.fill\(|keyboard\.|waitFor|reserve\(/);
+});
+
+// K-10b.2.2, F-PROOF-01 (Part 10b): the two failures of the owner's run (5 and 1 characters of 11 reached the field) say nothing about where the focus
+// went. The message now ends with the element that holds the focus. The typing, the limits and the assertions are not changed.
+test('T-PROOF-035: focusNote names tag, id, class and the first 30 characters of the text; withFocus adds it to a problem', () => {
+  const note = focusNote({ tag: 'H1', id: 'page-title', className: 'page-title big', text: 'Manage your booking and then some more words after' });
+  assert.match(note, /focus is on h1#page-title/);
+  assert.match(note, /class "page-title big"/);
+  assert.ok(note.includes(JSON.stringify('Manage your booking and then s')), 'first 30 characters');
+  assert.ok(!note.includes('some more words after'), 'no more than 30 characters');
+  assert.match(focusNote({ tag: 'BODY', id: '', className: '', text: '' }), /focus is on body#\(no id\)/);
+  assert.match(focusNote(null), /focus is on nothing/);
+  const problem = ref('KC-MH');
+  const full = withFocus(problem, { tag: 'BUTTON', id: 'menu', className: '', text: 'Menu' });
+  assert.ok(full.startsWith(problem), 'the first part of the message is unchanged');
+  assert.match(full, /focus is on button#menu/);
+  assert.equal(withFocus(null, { tag: 'BUTTON', id: 'menu', className: '', text: '' }), null, 'no problem, no note');
+});
+
+test('T-PROOF-036: checkTyped reads document.activeElement and adds the note, with no wait, retry, fill or key', () => {
+  const helper = E2E.slice(E2E.indexOf('async function checkTyped'), E2E.indexOf('/** The whole flow with keys only'));
+  assert.match(helper, /document\.activeElement/);
+  assert.match(helper, /withFocus\(problem, /);
+  assert.doesNotMatch(helper, /\.fill\(|keyboard\.|waitFor|waitFor|reserve\(|setTimeout|sleep|retry|for \(|while \(/);
+  assert.match(E2E, /expect\(.*toBeLessThanOrEqual\(wide\.clientWidth \+ 1\)/, 'the limits stay');
 });
