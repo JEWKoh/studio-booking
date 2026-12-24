@@ -1,6 +1,6 @@
-# PLANNING STAGE: this workflow is written for the planned layout (frontend/, backend/, contracts/).
-# frontend/ and backend/ do not exist yet (batches 1.1 to 1.3 create them), so the build, test and audit
-# jobs cannot pass until then. It has been checked only for YAML syntax and by scripts/check-workflows.mjs.
+# Runs on pull requests. The jobs are build, test, audit and secret-scan, for the layout frontend/, backend/, contracts/.
+# It ran green on pull request #24 (run 51604209105: pytest 832, ng test 1551 under two time zones, node 389).
+# It is also checked by scripts/check-workflows.mjs.
 # The four job names build, test, audit and secret-scan are the names the owner makes required checks.
 # Actions are pinned by full SHA from DECISIONS.md D-02 (verified with git ls-remote on the day this file was written).
 name: ci

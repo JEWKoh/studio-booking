@@ -1,6 +1,6 @@
 # SPEC.md: studio-booking master specification
 
-Status: Parts 1 to 8 are built and merged. Part 9 (look, layout and copy refinement, section 4.10) is built on branch `part-9-ux-refine` (batches 9.1 to 9.8 done, pull request open, not merged); its visual effect and layout shift are unverified until the next e2e run. The proof ran once on GitHub and passed ([run 51510693939](https://github.com/JEWKoh/studio-booking/actions/runs/51510693939), 2026-12-24); README.md, section Proof, says what it checked. This file follows FRAMEWORK.md (copied unchanged, never edited). Requirement text lives only in `.kiro/specs/part-<N>-<name>/requirements.md`; this file holds the Build plan, the contracts and constants (defined once), the agent rules and the index of every requirement. Decisions with reasons are in DECISIONS.md (`D-nn`, sources `S-nn`). Look and behaviour of the pages are in UIUX.md. A session that reads only this file and PROGRESS.md finds what to do next in sections 3, 8, 9 and 10.
+Status: Parts 1 to 10b are built and merged. The end-to-end proof ran on GitHub and passed ([run 51606230117](https://github.com/JEWKoh/studio-booking/actions/runs/51606230117), 2026-12-24, 23 tests passed); README.md and docs/PROOF.md say what it checked. This file follows FRAMEWORK.md (copied unchanged, never edited). Requirement text lives only in `.kiro/specs/part-<N>-<name>/requirements.md`; this file holds the Build plan, the contracts and constants (defined once), the agent rules and the index of every requirement. Decisions with reasons are in DECISIONS.md (`D-nn`, sources `S-nn`). Look and behaviour of the pages are in UIUX.md. A session that reads only this file and PROGRESS.md finds what to do next in sections 3, 8, 9 and 10.
 
 ## 1. Purpose
 
@@ -293,7 +293,7 @@ Completion list of Part 9 (all batches done in the sandbox; nothing was seen in 
 - 9.7: class details and booking pages layout (T-UX-031 to T-UX-035, T-UX-042, T-UX-043), D-92, D-93.
 - 9.8: close-out tests (T-UX-015, T-UX-026, T-UX-040, T-UX-041, T-UX-044, T-UX-045), UX-CASE-STUDY.md with the attribution line, PROGRESS.md, D-94, D-95.
 - Bundle: initial total 309648 at the start, 314244 at the end, limit 325130 (D-90 to D-92).
-- Status: built, not merged. Open: the visual effect and the layout shift are unverified until `e2e.yml` runs on the merged commit; the owner then updates the README proof and may lower `layout-shift-budget.json`.
+- Status: built and merged. The layout shift was measured in [run 51606230117](https://github.com/JEWKoh/studio-booking/actions/runs/51606230117): 0 on `/classes`. The visual effect has not been seen by the owner; `layout-shift-budget.json` is not edited.
 
 ### 4.11 Part 9b: Visual design
 
@@ -338,7 +338,7 @@ Completion list of Part 9b (all batches done in the sandbox; nothing was seen in
 - 9b.8: stepper, summary, placeholders, bottom bars, confirmation (T-VIS-026 to T-VIS-031).
 - 9b.9: close-out tests (T-VIS-032 to T-VIS-034, T-VIS-038, T-VIS-042 to T-VIS-045), D-103, UIUX.md 4.10, docs/UX-REFINEMENT.md Pass 2, docs/UX-CASE-STUDY.md, docs/ACCESSIBILITY.md, PROGRESS.md.
 - Bundle: initial total 314244 before, 334021 after (6.3 percent, D-103), limit 351953.
-- Status: built, not merged. Open: the visual effect and the layout shift are unverified until the owner's screenshots and `e2e.yml` run on the merged commit; `layout-shift-budget.json` is not edited.
+- Status: built and merged. The layout shift was measured in [run 51606230117](https://github.com/JEWKoh/studio-booking/actions/runs/51606230117): 0 on `/classes`. The owner's screenshots are still open; `layout-shift-budget.json` is not edited.
 
 ### 4.12 Part 9c: Phone fixes
 

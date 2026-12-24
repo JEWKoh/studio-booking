@@ -1,6 +1,6 @@
 # SEO
 
-Status: built in Part 2 batch 2.4 (prerendered demo build, metadata, sitemap, robots.txt, 404 fallback, `check-seo`); the Pages deployment is batch 2.5 and no score has been measured. Sources: Google Search Central (S-09), the Angular guides on server-side rendering and prerendering (S-04), the GitHub Pages documentation (S-10), all read 2026-12-22 (see [DECISIONS.md](../DECISIONS.md) D-25). Routes and the public or private split are [SPEC.md](../SPEC.md) section 5.11. Requirements: NF-SEO-01 to NF-SEO-07 (Parts 2 and 8).
+Status: built in Part 2 batch 2.4 (prerendered demo build, metadata, sitemap, robots.txt, 404 fallback, `check-seo`); the Pages deployment ran from `pages.yml` (run 51605853650, succeeded) and no score has been measured. Sources: Google Search Central (S-09), the Angular guides on server-side rendering and prerendering (S-04), the GitHub Pages documentation (S-10), all read 2026-12-22 (see [DECISIONS.md](../DECISIONS.md) D-25). Routes and the public or private split are [SPEC.md](../SPEC.md) section 5.11. Requirements: NF-SEO-01 to NF-SEO-07 (Parts 2 and 8).
 
 ## 1. Scope, honestly
 

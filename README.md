@@ -1,63 +1,66 @@
 # studio-booking
 
-A booking site for a fictional pottery studio, "Kiln and Clay Studio". Angular frontend, Django backend, SQLite database. It is a portfolio project about UI/UX craft: a booking flow that is easy to finish and easy to recover from, accessible by design, and backed by a real API.
+A booking site for a made-up pottery studio, "Kiln and Clay Studio": find a class, pick a session, book it, and look the booking up again.
 
-**Status: Parts 1 to 9 are built and merged into `main`. The proof ran once on GitHub and passed, see [Proof](#proof). Part 9b (visual design: sticky header, bands, tinted cards, Filters, booking bars, stepper, animated confirmation) is built on its branch and not merged; its look and the layout shift are unverified until the owner's screenshots and the next e2e run on GitHub. Lighthouse has not run.**
+**Status:** Parts 1 to 10b are built (booking site, proof, visual design, day calendar), and the end-to-end proof ran green on GitHub ([run 51606230117](https://github.com/JEWKoh/studio-booking/actions/runs/51606230117)). Nothing is hosted except the static demo build on GitHub Pages, which `pages.yml` deploys from `main`. The author opened that site on a phone.
 
-## What this is, and what it is not
-
-- A demo. The studio is made up. No payment is taken and none will be added. All data is fake: classes, sessions, bookings, discount codes and exchange rates (SAMPLE RATES).
-- The Django backend is not hosted anywhere. GitHub Pages serves static files only.
-- The Pages site is the demo build (`DemoBookingApi`, which keeps bookings in your browser). It is less protected than the real build and cannot show the server's limits (throttles, concurrency, Content-Security-Policy as a header).
-- The real build runs on your machine with `scripts/run-local.sh`, and ran in GitHub Actions for the proof.
-- The site address is `https://jewkoh.github.io/studio-booking/`. The deploy job of `pages.yml` succeeded on `main`; the site itself was not opened by the author of this README.
-
-## Run it
-
-- You need Python 3.12 or later, Node 24 and npm. The Django backend does not run on Python 3.11.
-- `scripts/run-local.sh` builds the app, creates a database with fake data and serves the site and the API on one address. `scripts/run-local.sh down` stops it. The proof run started, restarted and reset it in GitHub Actions.
-- Checks: `node --test scripts/*.test.mjs` in the repository root, `pytest` in `backend/`, `npx ng test --no-watch` in `frontend/`.
-
-## What was verified (in the build sandbox, and on GitHub where named)
-
-- Backend: pytest, 831 tests at the start of Part 8 (Python 3.12, Django 6.1). Includes real-server concurrency tests on a copy of the SQLite file.
-- Frontend: `ng test`, 1381 tests under two time zones, and `ng build`. Angular unit tests use the demo API and stand-in pages.
-- Scripts: `node --test scripts/*.test.mjs`, which also checks the Playwright helper logic, the workflow files and this README (`scripts/check-readme.mjs`).
-- Checks: contrast of every colour pair in both themes, no float money, no raw SQL, no unsafe HTML, no rate-limit bypass, pinned packages, secret scan.
-- The UX case study, [docs/UX-CASE-STUDY.md](docs/UX-CASE-STUDY.md), names the test behind each decision. It is a design rationale, not research.
-
-## What was not tested
-
-- Lighthouse has not run (it needs a package that DECISIONS.md D-72 does not record). No score is claimed.
-- Browser: Chromium only. No Firefox, no WebKit.
-- `ci.yml` (build, test, audit, secret-scan) runs on pull requests, and `e2e.yml` only by hand. A required-check rule on `main` was not read.
-- No usability test with real people, no screen reader test. Accessibility target: WCAG 2.2 AA, with no conformance claim.
+Live site: https://jewkoh.github.io/studio-booking/ (static build: bookings stay in your browser).
 
 ## Proof
 
-Run [51510693939](https://github.com/JEWKoh/studio-booking/actions/runs/51510693939) of `e2e.yml` on `main`, commit `e9a63ee`, 2026-12-24, 25 min 31 s. All 23 Playwright tests passed in Chromium against the real server of `scripts/run-local.sh`. The screenshots and `proof-report.json` are the run artifact `proof-out` (kept 14 days, not committed).
-- Keyboard: the whole flow from Home to a restored booking with no pointer event; the focus indicator is visible and not covered by the header. axe: no violation at 320, 768 and 1280 px in both themes.
-- Hostile corpus (75 entries) through 19 sinks, no script ran, no CSP violation. Full: form name and e-mail, search, chips, filters, manage reference and e-mail. Sampled: discount code 16 of 75; review, confirmation and manage name 13 of 54, e-mail 3 of 3; `.ics` and admin list 13 of 54.
-- Limits of SPEC.md 5.4 kept, not raised or bypassed: 806 counted requests, no 429. A booking survived a server restart.
-- Layout shift of `/classes` at 1280 px: 0.1747, now the budget in `frontend/e2e/layout-shift-budget.json`. Lighthouse: not run.
+Real screenshots from the end-to-end run, not edited. All 130 are in [docs/PROOF.md](docs/PROOF.md).
 
-## Documents
+![Home page, light theme, 1280 px.](docs/proof/screenshots/light-1280--.png)
+Home page, light theme, 1280 px.
 
-- [SPEC.md](SPEC.md): Parts, contracts, constants and the index of every requirement.
-- [UIUX.md](UIUX.md): look and behaviour: tokens, pages, flows, states.
-- [DECISIONS.md](DECISIONS.md): every choice with options, reasons and measured results.
-- [FRAMEWORK.md](FRAMEWORK.md): the working method. [PROGRESS.md](PROGRESS.md): where the work stands.
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): folders, routes, data flow, state ownership.
-- [docs/API.md](docs/API.md): the REST API under `/api/v1/` and its error codes.
-- [docs/DATA-MODEL.md](docs/DATA-MODEL.md): tables, constraints, how overbooking is prevented.
-- [docs/PRICING.md](docs/PRICING.md): money, rounding, discounts, display-only currency conversion.
-- [docs/SECURITY.md](docs/SECURITY.md): threats, controls, the hostile input corpus and the [trust boundaries](docs/SECURITY.md#1a-trust-boundaries).
-- [docs/SEO.md](docs/SEO.md): public and private pages, sitemap, what is not claimed.
-- [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md): WCAG 2.2 A and AA criteria and how each is met or not.
-- [docs/UX-CASE-STUDY.md](docs/UX-CASE-STUDY.md): seventeen UX decisions with problem, decision, rejected alternative, heuristic and test.
-- [docs/UX-REFINEMENT.md](docs/UX-REFINEMENT.md): the Part 9 audit of the pages, the visible-copy hits and what was not done, and the Pass 2 map of the Part 9b visual design.
-- [docs/BUILD-PROMPT.md](docs/BUILD-PROMPT.md): the prompt the owner pastes to build the next Part.
-- `.kiro/specs/part-<N>-<name>/`: requirements, design and tasks for each Part.
+![Choosing a day and a time on the calendar, light theme, 1280 px.](docs/proof/screenshots/light-1280--book-time-class-wheel-throwing-basics.png)
+Choosing a day and a time on the calendar, light theme, 1280 px.
+
+![Choosing a day and a time on the calendar, dark theme, 320 px.](docs/proof/screenshots/dark-320--book-time-class-wheel-throwing-basics.png)
+Choosing a day and a time on the calendar, dark theme, 320 px.
+
+## What it does
+
+- Class search with filters, and a details page for each class.
+- A booking flow (time, details, review, confirmation) with a price frozen at booking, and a page to look up, change or cancel a booking.
+- Discount codes that do not stack. Currency conversion is display only and uses sample rates; the studio charges SGD.
+- Month and day calendar for choosing a session; dark and light theme; keyboard use and accessibility checks with axe.
+- Rate limits and input hardening, tried with a hostile input corpus.
+- A real REST API under `/api/v1/`; the Pages demo build keeps bookings in your browser instead.
+
+## Built with
+
+- Web: Angular 22, @ngrx/signals, plain CSS with design tokens
+- Server: Django 6.1 and Django REST framework, SQLite
+- Tests: Vitest, pytest, Playwright with axe
+
+## Quick start
+
+```bash
+scripts/run-local.sh        # build, seed and serve the site and API on http://127.0.0.1:8000
+scripts/run-local.sh down   # stop it
+```
+
+You need Python 3.12 or later, Node 24 and npm, and curl; macOS and Linux. `reset` deletes `.local/` and the database. More in [docs/RUN-LOCALLY.md](docs/RUN-LOCALLY.md).
+
+## Honest limits
+
+- The Pages site is the demo build: less protected than the real build, and it cannot show the server's limits (throttles, concurrency, CSP as a header).
+- Rates are sample rates and all data is fake. No payment is taken. No usability test with people, no screen reader test; the target is WCAG 2.2 AA with no conformance claim.
+- The hostile corpus ran in full on 10 sinks and was sampled on 9. Lighthouse has not run.
+- All of them, with sources: [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+
+## More
+
+| Link | What is in it |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/API.md](docs/API.md), [docs/DATA-MODEL.md](docs/DATA-MODEL.md) | Folders and data flow, REST API, tables and constraints |
+| [docs/PRICING.md](docs/PRICING.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/SEO.md](docs/SEO.md) | Money and discounts, threats and controls, public pages |
+| [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md), [docs/UX-CASE-STUDY.md](docs/UX-CASE-STUDY.md), [docs/UX-REFINEMENT.md](docs/UX-REFINEMENT.md) | WCAG criteria, 17 UX decisions with tests, the Part 9 audit |
+| [docs/RUN-LOCALLY.md](docs/RUN-LOCALLY.md), [docs/TESTING.md](docs/TESTING.md) | Run it on your machine, test kinds and commands |
+| [docs/LIMITATIONS.md](docs/LIMITATIONS.md), [docs/PROOF.md](docs/PROOF.md) | All limits, the proof run and its screenshots |
+| [SPEC.md](SPEC.md), [DECISIONS.md](DECISIONS.md), [UIUX.md](UIUX.md) | Requirements, every choice and its reason, look and behaviour |
+| [FRAMEWORK.md](FRAMEWORK.md), [PROGRESS.md](PROGRESS.md), [docs/BUILD-PROMPT.md](docs/BUILD-PROMPT.md), `.kiro/specs/` | Working method, state, next-Part prompt, specs per Part |
 
 ## Licence
 

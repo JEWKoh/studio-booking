@@ -1,6 +1,6 @@
 # API
 
-Status: planning stage. Nothing is built yet. This file describes every endpoint of the REST API that the Django backend will offer. Paths, throttle scopes, error codes, check order, input rules, money rules and headers are defined once in [SPEC.md](../SPEC.md) (sections 5.2 to 5.9); this file shows how a client uses them and points to the example files in [contracts/](../contracts/). Where this file and SPEC.md differ, SPEC.md wins.
+Status: Parts 1 to 10b are built; the end-to-end proof ran green on main ([run 51606230117](https://github.com/JEWKoh/studio-booking/actions/runs/51606230117), 23 tests passed). This file describes every endpoint of the REST API that the Django backend offers. Paths, throttle scopes, error codes, check order, input rules, money rules and headers are defined once in [SPEC.md](../SPEC.md) (sections 5.2 to 5.9); this file shows how a client uses them and points to the example files in [contracts/](../contracts/). Where this file and SPEC.md differ, SPEC.md wins.
 
 ## 1. Is an API needed, and why REST
 

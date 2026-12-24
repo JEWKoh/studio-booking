@@ -1,6 +1,6 @@
 # Architecture
 
-Status: planning stage. Nothing is built yet. This file explains how the parts connect. Contracts, numbers and rules are defined once in [SPEC.md](../SPEC.md) and are referred to here, not repeated. Reasons for choices are in [DECISIONS.md](../DECISIONS.md).
+Status: Parts 1 to 10b are built; the end-to-end proof ran green on main ([run 51606230117](https://github.com/JEWKoh/studio-booking/actions/runs/51606230117), 23 tests passed). This file explains how the parts connect. Contracts, numbers and rules are defined once in [SPEC.md](../SPEC.md) and are referred to here, not repeated. Reasons for choices are in [DECISIONS.md](../DECISIONS.md).
 
 ## 1. How the parts connect
 
