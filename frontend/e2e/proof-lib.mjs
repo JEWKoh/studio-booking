@@ -1,7 +1,7 @@
 // F-PROOF-02, F-PROOF-06, F-PROOF-08, NF-PERF-02: the helpers of frontend/e2e/proof.e2e.ts. Plain ES module without
 // dependencies, so its logic is tested in Node (scripts/e2e-proof.test.mjs) and the browser run in GitHub Actions uses the same code.
 // Throttle-safe by design (SPEC.md 5.4, D-28): the suite waits, it never raises a limit or sends a bypass.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const MINUTE = 60_000;
@@ -272,14 +272,16 @@ export function recordProof(dir, section, entry) {
 // the counts and the budget live on globalThis and both files draw from the same sliding window (SPEC.md 5.4, D-28).
 
 const SUITE = Symbol.for('kc.proof.suite');
-const suite = (globalThis[SUITE] ??= { suiteLog: [], counts: { per_scope: {}, rate_limited: 0 }, budget: null });
+const suite = (globalThis[SUITE] ??= { suiteLog: [], counts: { per_scope: {}, rate_limited: 0 }, budget: null, recordDir: null });
 
 /** Every throttled request of the worker as { scope, at }: the log T-PROOF-018 checks against the limits. */
 export const suiteLog = suite.suiteLog;
 
 /** Logs one request of `scope` and counts it. */
 export function noteRequest(scope) {
-  suite.suiteLog.push({ scope, at: Date.now() });
+  const at = Date.now();
+  suite.suiteLog.push({ scope, at });
+  if (suite.recordDir !== null) appendSuite(suite.recordDir, 'api', { scope, at });
   suite.counts.per_scope[scope] = (suite.counts.per_scope[scope] ?? 0) + 1;
 }
 
@@ -293,6 +295,58 @@ export function takeCounts() {
   const taken = suite.counts;
   suite.counts = { per_scope: {}, rate_limited: 0 };
   return taken;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The record of the proof worker that outlives it (K-8.12.4). Playwright starts a new worker after a test failed, and a new worker has empty
+// module state. The checks that look at the whole run (T-PROOF-012, 013, 018, 020) therefore read this file, not arrays of one worker.
+
+const SUITE_FILE = 'suite-record.jsonl';
+/** What the record holds: every throttled API request (`api`: { scope, at }), the URL of every request, of every 429 answer, and the requests with a header that could change the client address, and every CSP violation. */
+export const SUITE_KINDS = ['api', 'request', 'throttled', 'bypass', 'csp'];
+
+/** Appends one entry to <dir>/suite-record.jsonl, one JSON line, written at once. A kind that is not in SUITE_KINDS is refused. */
+export function appendSuite(dir, kind, value) {
+  if (!SUITE_KINDS.includes(kind)) throw new Error(`the suite record has no kind ${kind}`);
+  mkdirSync(dir, { recursive: true });
+  appendFileSync(join(dir, SUITE_FILE), `${JSON.stringify({ kind, value })}\n`);
+}
+
+/**
+ * From now on noteRequest() also writes the throttled requests of this worker to the record in `dir`. Only the proof worker calls it: T-PROOF-018
+ * judges the requests of the proof project, as before (the sinks worker has its own log and its own test).
+ */
+export function keepSuite(dir) {
+  suite.recordDir = dir;
+}
+
+/**
+ * The record of the whole proof run so far: { api, request, throttled, bypass, csp } with the entries of every worker in the order they were
+ * written, or null when no entry was ever written (no file). A line that is not an entry of a known kind is an error, not a missing record:
+ * a record that is there and wrong must fail the test that reads it.
+ */
+export function readSuite(dir) {
+  let text;
+  try {
+    text = readFileSync(join(dir, SUITE_FILE), 'utf8');
+  } catch (error) {
+    if (error?.code === 'ENOENT') return null;
+    throw error;
+  }
+  const record = Object.fromEntries(SUITE_KINDS.map((kind) => [kind, []]));
+  text.split('\n').forEach((line, i) => {
+    if (line === '') return;
+    let entry;
+    try {
+      entry = JSON.parse(line);
+    } catch {
+      throw new Error(`${SUITE_FILE} line ${i + 1} is not JSON`);
+    }
+    if (!SUITE_KINDS.includes(entry?.kind) || !('value' in entry)) throw new Error(`${SUITE_FILE} line ${i + 1} is not an entry of a known kind`);
+    if (entry.kind === 'api' && !(typeof entry.value?.scope === 'string' && Number.isFinite(entry.value?.at))) throw new Error(`${SUITE_FILE} line ${i + 1}: an api entry needs a scope and a time`);
+    record[entry.kind].push(entry.value);
+  });
+  return record;
 }
 
 const WINDOW_FILE = 'rate-window.json';
@@ -484,6 +538,27 @@ export function recordCorpus(dir, results, modes) {
 /** The results T-SEC-051 recorded (`corpus.sinks`), or null when there is no report or no corpus section. */
 export function readCorpus(dir) {
   return readReport(dir)?.corpus?.sinks ?? null;
+}
+
+/**
+ * True when T-SEC-051 left no corpus record: there is no proof-report.json, or it has no `corpus` section. A report that is there and cannot be read
+ * as JSON is an error, not a missing record: the test that asks must fail on it, not be skipped.
+ */
+export function corpusRecordMissing(dir) {
+  let text;
+  try {
+    text = readFileSync(join(dir, 'proof-report.json'), 'utf8');
+  } catch (error) {
+    if (error?.code === 'ENOENT') return true;
+    throw error;
+  }
+  let report;
+  try {
+    report = JSON.parse(text);
+  } catch {
+    throw new Error('proof-report.json is there but is not JSON, so the corpus record cannot be judged');
+  }
+  return report === null || typeof report !== 'object' || report.corpus === undefined || report.corpus === null;
 }
 
 /** The mode of every sink T-SEC-051 recorded (`corpus.modes`), or null. */

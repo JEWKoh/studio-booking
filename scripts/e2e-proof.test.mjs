@@ -307,8 +307,12 @@ test('T-PROOF-018: the reach actions of the corpus tests reserve from the same b
   assert.match(sinks, /watchRequests\(page\)/);
   assert.match(sinks, /recordRequests\(PROOF_DIR, testInfo\.title\.split\(':'\)\[0\], takeCounts\(\), testInfo\.duration\)/);
   assert.match(E2E, /recordRequests\(PROOF_DIR, testInfo\.title\.split\(':'\)\[0\], takeCounts\(\), testInfo\.duration\)/);
-  assert.match(E2E, /const apiLog = suiteLog/);
-  assert.match(section('T-PROOF-018', 'T-PROOF-019').slice(0, 400), /overLimit\(apiLog, LIMITS\)/);
+  // K-8.12.4: T-PROOF-018 judges the record every worker of the proof project wrote (PROOF_DIR/suite-record.jsonl), not the array of one worker:
+  // after a failed test Playwright starts a new worker, and its module state is empty.
+  assert.match(E2E, /keepSuite\(PROOF_DIR\);/);
+  assert.doesNotMatch(E2E, /const apiLog = suiteLog/);
+  assert.match(section('T-PROOF-018', 'T-PROOF-019'), /overLimit\(record!\.api, LIMITS\)/);
+  assert.match(section('T-PROOF-018', 'T-PROOF-019'), /expect\(record!\.throttled\)\.toEqual\(\[\]\)/);
   // book() reserves itself: callers must not reserve the same booking a second time.
   assert.doesNotMatch(E2E.slice(E2E.indexOf('async function bookOne'), E2E.indexOf('async function lookUp')), /reserve\('booking_create'/);
   assert.doesNotMatch(section('T-PROOF-011', 'T-PROOF-012'), /reserve\('booking_create'/);

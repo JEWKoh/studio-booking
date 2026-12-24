@@ -8,7 +8,7 @@ import { expect, test, type Browser, type BrowserContextOptions, type Locator, t
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EXPECTED_CONSOLE, FIRST_FRAME_SCRIPT, SHIFT_SCRIPT, firstFrameProblems, layoutShiftBudget, noteLimited, noteRequest, overLimit, readCorpus, readCorpusModes, recordProof, recordRequests, recordSurvival, scopeOf, sharedBudget, suiteLog, takeCounts, typedProblem, unexpectedConsole, violationsError, waitForRetryAfter, waitShown } from './proof-lib.mjs';
+import { EXPECTED_CONSOLE, FIRST_FRAME_SCRIPT, SHIFT_SCRIPT, appendSuite, corpusRecordMissing, firstFrameProblems, keepSuite, layoutShiftBudget, noteLimited, noteRequest, overLimit, readCorpus, readCorpusModes, readSuite, recordProof, recordRequests, recordSurvival, scopeOf, sharedBudget, takeCounts, typedProblem, unexpectedConsole, violationsError, waitForRetryAfter, waitShown } from './proof-lib.mjs';
 import { GUARD_SCRIPT, corpusProblems, loadCorpus, loadRegistry, runCorpusThroughSinks, samplingProblems } from './sinks.mjs';
 import { LIMITS, PAGE_READS, book, choice, openSession, reach, recordFreeSeats, setReserve, type Entry, type Seat } from './sink-reach';
 
@@ -24,19 +24,20 @@ const PROOF_DIR = process.env['PROOF_DIR'] ?? join(process.cwd(), 'test-results'
 const budget = sharedBudget(LIMITS, PROOF_DIR); // one window: the calls of text-sinks.e2e.ts (another worker, so read from PROOF_DIR/rate-window.json) count too
 setReserve((scope, n) => budget.reserve(scope, n)); // the reach actions of sink-reach.ts count against the same limits
 
-// What every page of the suite reports. Read by the checks of own origin, console and CSP at the end of the file.
-const apiLog = suiteLog; // the log of the whole worker, T-SEC-051 included (T-PROOF-018 checks it against the limits)
-const throttled: string[] = [];
-const requests: string[] = [];
+// What every page of the suite reports. Playwright starts a new worker after a failed test, and a new worker has empty module state, so what the checks
+// at the end of the file judge (every throttled request with its time, every request URL, every 429, the bypass headers, the CSP violations) is written
+// to PROOF_DIR/suite-record.jsonl as it happens and read from there (K-8.12.4). The console messages are judged by the test that makes them.
+keepSuite(PROOF_DIR);
 const consoleLog: { type: string; text: string }[] = [];
-const bypassHeaders: string[] = [];
-const cspViolations: string[] = [];
 
-test.describe.configure({ mode: 'serial', timeout: 30 * 60 * 1000 });
+// Not serial: in serial mode the first failure skipped every later test of the file ("21 did not run", "19 did not run"). Every test runs, in file order, in one
+// worker at a time, also after a failure (Playwright then starts a new worker, which reads the rate window and the record from PROOF_DIR).
+test.describe.configure({ mode: 'default', timeout: 30 * 60 * 1000 });
 test.afterEach(async ({}, testInfo) => recordRequests(PROOF_DIR, testInfo.title.split(':')[0], takeCounts(), testInfo.duration));
 
 // The end of the run: the free seats are read once more and recorded as `seats.after` of proof-report.json (T-SEC-051 recorded `seats.before`).
-// A hook runs also when a test failed and the rest of the serial tests were skipped, so the report shows the seats a failed run left.
+// A hook runs at the end of every worker, also after a failed test (Playwright then starts a new worker for the next test), and the last write wins,
+// so the report shows the seats at the end of the run, also of a run with a failure.
 // The context of a hook does not take baseURL from the config, so it is given here (the same expression as playwright.config.ts).
 test.afterAll(async ({ browser }) => {
   const { page, close } = await openPage(browser, { baseURL: process.env['BASE_URL'] ?? 'http://127.0.0.1:8000' });
@@ -61,14 +62,14 @@ async function openPage(browser: Browser, options: BrowserContextOptions & { the
 
 function track(page: Page): void {
   page.on('request', (r) => {
-    requests.push(r.url());
-    for (const name of ['x-forwarded-for', 'x-real-ip']) if (name in r.headers()) bypassHeaders.push(`${name} on ${r.url()}`);
+    appendSuite(PROOF_DIR, 'request', r.url());
+    for (const name of ['x-forwarded-for', 'x-real-ip']) if (name in r.headers()) appendSuite(PROOF_DIR, 'bypass', `${name} on ${r.url()}`);
     const scope = scopeOf(r.method(), r.url());
     if (scope) noteRequest(scope);
   });
   page.on('response', (r) => {
     if (r.status() === 429) {
-      throttled.push(r.url());
+      appendSuite(PROOF_DIR, 'throttled', r.url());
       noteLimited();
     }
   });
@@ -79,7 +80,7 @@ function track(page: Page): void {
 /** Reads the CSP violations the guard script collected on the current page. */
 async function collectViolations(page: Page): Promise<string[]> {
   const found = await page.evaluate(() => (window as unknown as { __violations?: string[] }).__violations ?? []);
-  cspViolations.push(...found);
+  for (const violation of found) appendSuite(PROOF_DIR, 'csp', violation);
   return found;
 }
 
@@ -467,6 +468,10 @@ const registry = loadRegistry() as { id: string; kind: string; stored?: boolean 
 // T-PROOF-009 has no sink run of its own: T-SEC-051 (text-sinks.e2e.ts) already ran every sink with every entry once and recorded
 // each result in proof-report.json. This test asserts from that record, so a sink, an entry or a failure cannot be skipped silently.
 test('T-PROOF-009: every corpus entry is shown as text in the form and on review, and a sample on confirmation and manage; window.__pwned stays unset', async () => {
+  // It needs the record of T-SEC-051 (another project, another worker). No record means T-SEC-051 did not get as far as writing it (it stopped on an error
+  // or on its timeout, and its own result says why): this test says so and is skipped, it does not report "no result" for every sink and entry as
+  // a failure of its own (K-8.12.4). A record that is there is judged in full, whatever the results in it are.
+  test.skip(corpusRecordMissing(PROOF_DIR), 'skipped: T-SEC-051 wrote no record of the corpus run to proof-report.json (corpus.sinks), so there is nothing to assert from');
   const sinks = registry.filter((s) => s.kind === 'field' || s.kind === 'shown');
   expect(corpusProblems(readCorpus(PROOF_DIR), { registry: sinks, corpus: loadCorpus() })).toEqual([]);
   // Every category ran on every sink, and a sink is sampled only if it is on the list of limited sinks (K-8.8.3, D-79).
@@ -509,7 +514,7 @@ test('T-PROOF-012: no securitypolicyviolation event was seen on any page of the 
     expect(await page.evaluate(() => (window as unknown as { __violations: string[] }).__violations), url).toEqual([]);
   }
   await close();
-  expect(cspViolations).toEqual([]);
+  expect(readSuite(PROOF_DIR)?.csp ?? [], 'violations of every page of the suite').toEqual([]);
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -531,7 +536,7 @@ test('T-PROOF-013: every network request of the suite goes to the own origin', a
   await shortFlow(page);
   await close();
   const origin = new URL(baseURL ?? 'http://127.0.0.1:8000').origin;
-  const foreign = requests.filter((u) => !/^(data|blob|about):/.test(u) && new URL(u).origin !== origin);
+  const foreign = (readSuite(PROOF_DIR)?.request ?? []).filter((u) => !/^(data|blob|about):/.test(u) && new URL(u).origin !== origin);
   expect(foreign).toEqual([]);
 });
 
@@ -618,8 +623,12 @@ test('T-PERF-004: the Classes page does not jump while it loads from its skeleto
 
 test('T-PROOF-018: no minute of the suite went over a limit of SPEC.md 5.4 and no 429 came', async () => {
   expect(Object.keys(LIMITS).sort()).toEqual(['booking_change', 'booking_create', 'booking_lookup', 'catalog_read', 'discount_apply', 'quote']);
-  expect(overLimit(apiLog, LIMITS)).toEqual([]);
-  expect(throttled).toEqual([]);
+  // It judges the request record of the whole proof run (PROOF_DIR/suite-record.jsonl, written by every worker of the project). No record at all means no
+  // test before it sent a throttled request: skipped. A record that is there and over a limit, or with a 429 in it, fails; so does one that cannot be read.
+  const record = readSuite(PROOF_DIR);
+  test.skip(record === null || record.api.length === 0, 'skipped: no request record of the proof run (PROOF_DIR/suite-record.jsonl has no throttled request), so no minute can be judged');
+  expect(overLimit(record!.api, LIMITS)).toEqual([]);
+  expect(record!.throttled).toEqual([]);
 });
 
 test('T-PROOF-019: the helper waits the seconds of Retry-After and tries once more', async ({ page }) => {
@@ -636,9 +645,8 @@ test('T-PROOF-019: the helper waits the seconds of Retry-After and tries once mo
   });
   expect(Date.now() - started).toBeGreaterThanOrEqual(2000);
   expect(runs).toBeGreaterThanOrEqual(2);
-  throttled.length = 0;
 });
 
 test('T-PROOF-020: no request of the suite carried a header that could change the client address the limits count', async () => {
-  expect(bypassHeaders).toEqual([]);
+  expect(readSuite(PROOF_DIR)?.bypass ?? [], 'requests with a header that could change the client address').toEqual([]);
 });
