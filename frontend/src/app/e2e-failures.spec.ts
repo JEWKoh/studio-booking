@@ -41,6 +41,26 @@ describe('F-VIS-OVF-2 rows wrap instead of overflowing at 320 px with text spaci
     expect(decl(rules(css, '.summary-toggle > app-icon'), 'flex')).toBe('none');
   });
 
+  it('T-VIS-087: the toggle keeps its one-row layout: flex with a gap, no width on the label, price or chevron, and one line plus padding and border fit in 48 px', () => {
+    const toggle = rules(css, '.summary-toggle');
+    expect(decl(toggle, 'display')).toBe('flex');
+    expect(decl(toggle, 'gap'), 'a gap, not a margin, separates label, price and chevron').not.toBeNull();
+    expect(decl(toggle, 'flex-direction') ?? 'row').toBe('row');
+    for (const selector of ['.summary-toggle > *', '.summary-toggle > span', '.summary-toggle > app-icon', '.summary-total']) {
+      const body = rules(css, selector);
+      for (const property of ['inline-size', 'width', 'min-inline-size', 'min-width', 'flex-basis']) {
+        const value = decl(body, property);
+        expect(value === null || px(value) === 0 || value === '0', `${selector} ${property} must not force a wrap`).toBe(true);
+      }
+    }
+    // One line at 390 px: the border (2 x 2px), the block padding and one line of the larger base text size must fit in the 48 px minimum.
+    const padding = px(decl(toggle, 'padding-block') ?? '');
+    const border = 2 * 2;
+    const textPx = Math.max(...[...css.matchAll(/--text-base:\s*([\d.]+rem)/g)].map((m) => px(m[1])));
+    const lineHeight = Number(/--lh-tight:\s*([\d.]+)/.exec(css)![1]);
+    expect(2 * padding + border + lineHeight * textPx, 'one line plus padding and border').toBeLessThanOrEqual(px(decl(toggle, 'min-block-size') ?? ''));
+  });
+
   it('T-VIS-085: no nowrap rule outside the short-label list; the stepper, header, bar price and continue row can shrink or wrap', () => {
     // Short labels of one or two words, fixed-size controls and the hidden-text boxes (T-VIS-061, T-VIS-083).
     const allowed = new Set(['.visually-hidden', '.step-state', '.step-label', '.brand', '.nav-cta', '.theme-button', '.menu-button', '.filters-toggle', '.clear-search', '.copy-reference', '.card-action-slot', '.book-bar .btn', '.bar-price']);
