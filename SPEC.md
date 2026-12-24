@@ -79,6 +79,7 @@ Work rules for Parts (full text in sections 8 to 10):
 | 8 Proof (`part-8-proof`) | 8.1 review; 8.2 Playwright suites; 8.3 e2e.yml with real backend, screenshots, proof-report.json, restart test, proof branch job; 8.4 UX case study and README with proof; 8.5 junior review and final README check | Proof artifacts from a real run, UX case study, final README |
 | 9 UI and UX refinement (`part-9-ux-refine`) | 9.1 review of Part 8; 9.2 audit, specification and decisions; 9.3 no-demo check; 9.4 copy rewrite; 9.5 shell and Home; 9.6 Classes cards, skeleton and motion; 9.7 booking pages and Manage; 9.8 close-out | Pages without a demo notice, header and footer of a finished studio site, a Home landing page, Classes skeleton that reserves the card size, one motion rule, same behaviour and API |
 | 9b Visual design (`part-9b-visual-design`) | 9b.1 senior review of Part 9; 9b.2 specification, tokens and decisions; 9b.3 colour tokens and the contrast script; 9b.4 shell: header, menu, theme button, footer and the layout-shift fixes; 9b.5 Home; 9b.6 class cards and the Classes page; 9b.7 class details; 9b.8 booking flow and confirmation; 9b.9 close-out | A designed look in both themes: sticky header with a menu, a colourful Home with a still life, tinted class cards, filters behind a button on a phone, a booking bar, a stepper with states, an animated confirmation; same behaviour and API |
+| 9c Phone fixes (`part-9b-visual-design`, same pull request #20) | 9c.1 specification and decisions; 9c.2 header, menu button and names; 9c.3 compact stepper; 9c.4 class details and class cards; 9c.5 time page placeholders; 9c.6 phone check and close-out | Fixes of the phone defects and two measured failures of Part 9b: a named menu button, a one-row header, a compact stepper, one action on class details, a whole-card link, reserved heights on the time page; same behaviour and API |
 
 ### 4.2 Part 1: Platform skeleton
 
@@ -337,6 +338,32 @@ Completion list of Part 9b (all batches done in the sandbox; nothing was seen in
 - 9b.9: close-out tests (T-VIS-032 to T-VIS-034, T-VIS-038, T-VIS-042 to T-VIS-045), D-103, UIUX.md 4.10, docs/UX-REFINEMENT.md Pass 2, docs/UX-CASE-STUDY.md, docs/ACCESSIBILITY.md, PROGRESS.md.
 - Bundle: initial total 314244 before, 334021 after (6.3 percent, D-103), limit 351953.
 - Status: built, not merged. Open: the visual effect and the layout shift are unverified until the owner's screenshots and `e2e.yml` run on the merged commit; `layout-shift-budget.json` is not edited.
+
+### 4.12 Part 9c: Phone fixes
+
+- Services involved: frontend, scripts, docs. Backend, API, contracts, limits, seed numbers, workflows and the layout-shift budget file are not changed.
+- Needs: Part 9b built on `part-9b-visual-design` (pull request #20 stays the only pull request; Part 9c adds commits to it).
+- Rules: look and feel only; behaviour, API, booking rules and the wording rule of Part 9 (no demo wording) stay. No new dependency, web font, raster image or external request. Design tokens and decisions of Part 9b are reused. The bundle stays under the D-103 cap of 351953 bytes. WCAG 2.2 AA; every new colour pair is added to `scripts/check-contrast.mjs`. No browser ran: every width, wrapping and layout-shift statement is calculated from the style sheet and unverified until the owner's screenshots and the next e2e run (`e2e.yml` with `commit_proof`).
+- Why: the owner's phone check of Part 9b (390 px and 320 px) found defects and two measured failures: axe `button-name` (critical) on `.menu-button` at 320 px in T-PROOF-003, and a layout shift of 0.356 on `/book/time?class=wheel-throwing-basics` at 1280 px after 1 s (0.424 before Part 9b; Home, Classes, class details and Manage measured 0). D-104 to D-110.
+- Requirements are F-VIS-09 to F-VIS-15 and NF-VIS-08 to NF-VIS-11 (text in `.kiro/specs/part-9c-phone-fixes/requirements.md`, scenarios in `features/visual.feature` tagged `@part9c`, tests T-VIS-046 onward).
+
+#### Batch 9c.1: Specification and decisions
+Service: docs. Depends on: Part 9b. Covers: documents only (this section, requirements, design, tasks, features/visual.feature, D-104 to D-110)
+
+#### Batch 9c.2: Header, menu button and names
+Service: frontend. Depends on: 9c.1. Covers: F-VIS-09, F-VIS-10
+
+#### Batch 9c.3: Compact stepper
+Service: frontend. Depends on: 9c.2. Covers: F-VIS-11
+
+#### Batch 9c.4: Class details and class cards
+Service: frontend. Depends on: 9c.3. Covers: F-VIS-12, F-VIS-14
+
+#### Batch 9c.5: Time page placeholders
+Service: frontend. Depends on: 9c.4. Covers: F-VIS-13
+
+#### Batch 9c.6: Phone check of every page and close-out
+Service: frontend, scripts, docs. Depends on: 9c.5. Covers: F-VIS-15, NF-VIS-08 to NF-VIS-11
 
 ## 5. Contracts and shared constants (defined once)
 
@@ -621,7 +648,7 @@ If the command `/code-review-and-quality` does not exist in a session, review wi
 
 Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE backend, FE frontend, CI platform and scripts, E2E Playwright, DOC documents, BOTH backend and frontend. Every ID is built in exactly one batch.
 
-### 11.1 Functional requirements (89)
+### 11.1 Functional requirements (96)
 
 | ID | Title | Part | Batch | Side | Feature file |
 |---|---|---|---|---|---|
@@ -722,8 +749,15 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | F-VIS-06 | Booking flow with a stepper and a summary | 9b | 9b.8 | FE | visual |
 | F-VIS-07 | Confirmation with an animated check and a framed reference | 9b | 9b.8 | FE | visual |
 | F-VIS-08 | Design tokens, type scale and link rule in both themes | 9b | 9b.3 | FE | visual |
+| F-VIS-09 | Every control has an accessible name, the menu button at every width | 9c | 9c.2 | FE | visual |
+| F-VIS-10 | Phone header: one row of at most 64 px, short brand, buttons that never shrink | 9c | 9c.2 | FE | visual |
+| F-VIS-11 | Compact stepper under 40rem and "Choose a time, done" | 9c | 9c.3 | FE | visual |
+| F-VIS-12 | Class details with one action in one label and no empty gap | 9c | 9c.4 | FE | visual |
+| F-VIS-13 | Time page placeholders with the final height | 9c | 9c.5 | FE | visual |
+| F-VIS-14 | Whole class card clickable through its one link | 9c | 9c.4 | FE | visual |
+| F-VIS-15 | Phone check: no overflow, no clipped text, no wrapped button label, target sizes | 9c | 9c.6 | FE | visual |
 
-### 11.2 Non-functional requirements (88)
+### 11.2 Non-functional requirements (92)
 
 | ID | Title | Part | Batch | Side | Feature file |
 |---|---|---|---|---|---|
@@ -822,12 +856,17 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | NF-VIS-05 | Accessibility does not go down | 9b | 9b.9 | FE | visual |
 | NF-VIS-06 | The selectors, names and key order of the e2e specs stay | 9b | 9b.9 | FE | visual |
 | NF-VIS-07 | Documents stay true, no external request | 9b | 9b.9 | DOC | visual |
+| NF-VIS-08 | Bundle stays under the D-103 cap | 9c | 9c.6 | CI | visual |
+| NF-VIS-09 | Look and feel only: selectors, names, behaviour and the wording rule stay | 9c | 9c.6 | FE | visual |
+| NF-VIS-10 | Accessibility: WCAG 2.2 AA, names, targets, contrast of new pairs | 9c | 9c.6 | FE | visual |
+| NF-VIS-11 | Documents say that no browser ran | 9c | 9c.6 | DOC | visual |
 
-Totals: 97 functional and 95 non-functional requirements (192). NF-TST-02 and NF-PRC-01 repeat as tasks in later batches (rollout). Cross-cutting browser behaviour is implemented where each component is built and proven end to end by F-PROOF-01 to F-PROOF-08.
+Totals: 104 functional and 99 non-functional requirements (203). NF-TST-02 and NF-PRC-01 repeat as tasks in later batches (rollout). Cross-cutting browser behaviour is implemented where each component is built and proven end to end by F-PROOF-01 to F-PROOF-08.
 
 ## 12. Known limitations
 
 - A demo (stated in the README, not on the site, D-85): fictional studio, no real bookings, no payments, sample prices, sample discount codes and sample exchange rates, no live rates.
+- Part 9c changed the phone layout without a browser: every width, wrapping and layout-shift statement of section 4.12 is calculated from templates and style sheets (design.md width table). The numbers 0.356 and the axe failure are the owner's measurements of Part 9b; the expected numbers after Part 9c (layout shift below 0.1, no axe violation) are targets, measured by the next e2e run.
 - Part 9b changed the look again without a browser: every visual statement of section 4.11 and UIUX.md 4.10 (sticky header, bands, cards, bars, the drawn check, the reserved sizes) is judged from templates and style sheets and is unverified until the owner's screenshots and the next e2e run. The cause of the layout shift (D-99) is found by reading the code; no shift number is claimed.
 - Part 9 changed look, layout and copy without a browser: the visual effect and the layout shift of the Classes page are unverified until the next e2e run on GitHub (`e2e.yml`).
 - The backend is not hosted. The Pages site is the demo build with an in-browser store; it cannot show capacity races, throttling or version conflicts across tabs, and it is less protected than the real build (meta CSP cannot send `frame-ancestors`, `report-uri` or `sandbox`).
