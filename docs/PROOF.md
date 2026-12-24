@@ -15,7 +15,7 @@ The only demonstration is real output of this project's own CI: the report and t
 - What the tests assert (names and assertions are in `frontend/e2e/proof.e2e.ts`; the 23 passed are its 22 tests and the one of `frontend/e2e/text-sinks.e2e.ts`, none skipped, no retries). The report does not hold these results, the run's pass of each test is the source.
   - Keyboard flow: `T-PROOF-001` walks from Home to a restored booking with key presses only and sends no pointer event. `T-PROOF-002` asserts that the focus indicator (outline or box-shadow) is visible and not covered by the header at every step.
   - No script ran: `T-PROOF-011` asserts for hostile names in the admin booking list that no script or event-handler element is in the list and `window.__pwned` is unset. `T-PROOF-009` asserts the corpus record of `T-SEC-051` (`text-sinks.e2e.ts`) and that `window.__pwned` stays unset, per its title.
-  - No CSP violation: `T-PROOF-012` asserts that no `securitypolicyviolation` event was seen on `/`, `/classes`, the class page, `/manage` and the time step, and none in the record of the whole suite. It does not cover the admin pages, which `T-PROOF-011` visits.
+  - No CSP violation: `T-PROOF-012` asserts that no `securitypolicyviolation` event was seen on `/`, `/classes`, the class page, `/manage` and the time step, and none in the record of the whole suite.
 
 ## What the report shows
 
