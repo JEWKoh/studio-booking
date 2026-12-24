@@ -29,11 +29,11 @@ describe('F-VIS-05 class details', () => {
     expect(text(card.querySelector('.price-big'))).toBe('SGD 85.00');
     expect(card.querySelectorAll('[data-testid="sessions"] li').length).toBeGreaterThan(2);
     const link = card.querySelector('a.btn-primary')!;
-    expect(text(link)).toBe('Choose a time');
+    expect(text(link)).toBe('Book this class'); // Part 9c, D-108: one label, and the link of the head band is gone
     expect(link.getAttribute('href')).toBe('/book/time?class=wheel-throwing-basics');
-    // The head keeps the one "Book this class" link; the card is not inside the head.
+    // The card is not inside the head, and the head has no link to the flow.
     expect(card.closest('.class-head')).toBeNull();
-    expect(text(el.querySelector('main .class-head a.btn-primary'))).toBe('Book this class');
+    expect(el.querySelector('main .class-head a.btn-primary')).toBeNull();
   });
 
   it('T-VIS-024: the card is sticky from 48rem below the header; below 48rem the action is a fixed bar and the page reserves its height', async () => {

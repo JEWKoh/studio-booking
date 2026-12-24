@@ -28,15 +28,15 @@ class Host {
 beforeEach(resetBrowserState);
 
 describe('F-UX-05 class details and booking steps', () => {
-  it('T-UX-031: class details has a head block with the title, the summary, the facts and the one Book link, and the picture beside it', async () => {
+  it('T-UX-031: class details has a head block with the title, the summary, the facts and no link of its own (the one Book link is in the booking card, D-108), and the picture beside it', async () => {
     const { el } = await openApp('/classes/wheel-throwing-basics');
     const head = el.querySelector('main .class-head')!;
     expect(head).not.toBeNull();
     expect(head.querySelector('h1')).not.toBeNull();
     expect(head.querySelector('p.lead')).not.toBeNull();
     expect(head.querySelectorAll('ul.facts > li').length).toBe(5);
-    const book = Array.from(head.querySelectorAll('a.btn-primary'));
-    expect(book.map((a) => text(a))).toEqual(['Book this class']);
+    expect(head.querySelectorAll('a.btn-primary').length).toBe(0);
+    expect(Array.from(el.querySelectorAll('main a.btn-primary')).map((a) => text(a))).toEqual(['Book this class']);
     expect(head.querySelector('svg[role="img"]')).not.toBeNull();
     expect(el.querySelectorAll('main h1').length).toBe(1);
     // The head comes before the prose headings, and the heading order stays h1, h2, h3.
