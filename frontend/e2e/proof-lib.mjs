@@ -159,6 +159,24 @@ export function typedProblem({ field, selector, typed, held, url }) {
   return null;
 }
 
+/** How many characters of the text of the focused element a message shows (Part 10b). */
+export const FOCUS_TEXT_SHOWN = 30;
+
+/**
+ * One phrase that says where the focus is: "focus is on <tag>#<id> (class "...", text "...")". `active` is { tag, id, className, text } read from
+ * document.activeElement, or null when nothing has the focus. The text is cut to 30 characters (fake data of the suite).
+ */
+export function focusNote(active) {
+  if (!active) return 'focus is on nothing';
+  const text = JSON.stringify(String(active.text ?? '').slice(0, FOCUS_TEXT_SHOWN));
+  return `focus is on ${String(active.tag).toLowerCase()}#${active.id || '(no id)'} (class ${JSON.stringify(active.className ?? '')}, text ${text})`;
+}
+
+/** A problem sentence of typedProblem with the focus note appended; null stays null. */
+export function withFocus(problem, active) {
+  return problem === null ? null : `${problem} ${focusNote(active)}.`;
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // F-PROOF-02: axe results. A violation fails the run and the report is attached by the caller.
 
