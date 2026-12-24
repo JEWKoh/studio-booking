@@ -327,6 +327,17 @@ Service: frontend. Depends on: 9b.7. Covers: F-VIS-06, F-VIS-07
 #### Batch 9b.9: Close-out
 Service: docs, scripts. Depends on: 9b.8. Covers: NF-VIS-04, NF-VIS-05, NF-VIS-06, NF-VIS-07
 
+Completion list of Part 9b (all batches done in the sandbox; nothing was seen in a browser):
+- 9b.1 to 9b.2: senior review of Part 9, this section, requirements F-VIS-01 to F-VIS-08 and NF-VIS-01 to NF-VIS-07, features/visual.feature, D-96 to D-102.
+- 9b.3: tokens.css from the UIUX.md tables, `scripts/check-contrast.mjs` with 226 pairs (T-VIS-035, T-VIS-036, T-VIS-032).
+- 9b.4: header, menu, theme button, footer, layout-shift fixes (T-VIS-001 to T-VIS-007, T-VIS-037, T-VIS-039 to T-VIS-041), D-98, D-99.
+- 9b.5 to 9b.6: Home, class card, Classes page (T-VIS-008 to T-VIS-021), D-100.
+- 9b.7: class details (T-VIS-022 to T-VIS-025).
+- 9b.8: stepper, summary, placeholders, bottom bars, confirmation (T-VIS-026 to T-VIS-031).
+- 9b.9: close-out tests (T-VIS-032 to T-VIS-034, T-VIS-038, T-VIS-042 to T-VIS-045), D-103, UIUX.md 4.10, docs/UX-REFINEMENT.md Pass 2, docs/UX-CASE-STUDY.md, docs/ACCESSIBILITY.md, PROGRESS.md.
+- Bundle: initial total 314244 before, 334091 after (6.3 percent, D-103), limit 351953.
+- Status: built, not merged. Open: the visual effect and the layout shift are unverified until the owner's screenshots and `e2e.yml` run on the merged commit; `layout-shift-budget.json` is not edited.
+
 ## 5. Contracts and shared constants (defined once)
 
 Other files refer to these sections and never redefine them. Numbers here are written once; a change is made here and in nowhere else.
@@ -817,6 +828,7 @@ Totals: 97 functional and 95 non-functional requirements (192). NF-TST-02 and NF
 ## 12. Known limitations
 
 - A demo (stated in the README, not on the site, D-85): fictional studio, no real bookings, no payments, sample prices, sample discount codes and sample exchange rates, no live rates.
+- Part 9b changed the look again without a browser: every visual statement of section 4.11 and UIUX.md 4.10 (sticky header, bands, cards, bars, the drawn check, the reserved sizes) is judged from templates and style sheets and is unverified until the owner's screenshots and the next e2e run. The cause of the layout shift (D-99) is found by reading the code; no shift number is claimed.
 - Part 9 changed look, layout and copy without a browser: the visual effect and the layout shift of the Classes page are unverified until the next e2e run on GitHub (`e2e.yml`).
 - The backend is not hosted. The Pages site is the demo build with an in-browser store; it cannot show capacity races, throttling or version conflicts across tabs, and it is less protected than the real build (meta CSP cannot send `frame-ancestors`, `report-uri` or `sandbox`).
 - The proof ran once: [run 51510693939](https://github.com/JEWKoh/studio-booking/actions/runs/51510693939), 2026-12-24, 23 Playwright tests passed in Chromium. The README names the run and says what it checked. Lighthouse did not run, no screen reader was used, and nothing is claimed that the run did not check.

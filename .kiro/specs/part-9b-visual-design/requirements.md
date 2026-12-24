@@ -65,15 +65,15 @@ Out of scope: anything not listed in the lines above; related behaviour has its 
 ### F-VIS-06: Booking flow with a stepper and a summary   (Part 9b)
 
 - R1. WHEN a booking step is shown THE system SHALL show the stepper with the states done, current and next, `aria-current="step"` on the current item, and the state as text as well as a shape (T-VIS-026).
-- R2. WHEN step 1, 2 or 3 is shown THE system SHALL show a summary of the chosen class, time, seats and price, sticky beside the form from 64rem and as a collapsible block (a disclosure) below that width (T-VIS-027).
+- R2. WHEN step 1 or 2 is shown THE system SHALL show a summary of what the page holds, the class, the time on step 1, the people and the total when the server quoted one, sticky beside the form from 64rem and as a button that opens the same list below that width; it makes no request of its own. Step 3 is itself the list of these values (T-VIS-027).
 - R3. WHEN a field has an error THE system SHALL show the message under the field with an icon and keep the border width of the field in every state (T-VIS-028).
-- R4. WHEN the time page is loading THE system SHALL show a skeleton for the list of sessions that has a reserved size from the same rules as the loaded list (T-VIS-029).
+- R4. WHEN the time page is loading THE system SHALL show a skeleton for the list of sessions and for the price area that have a reserved size, and the Continue row SHALL be a bar fixed to the bottom below 48rem so a list that grows does not move it (T-VIS-029, T-VIS-030).
 
 Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.
 
 ### F-VIS-07: Confirmation with an animated check and a framed reference   (Part 9b)
 
-- R1. WHEN the confirmation is shown THE system SHALL show an SVG check that is drawn with transform transitions only, that never moves layout, and that is shown complete under reduced motion (T-VIS-030).
+- R1. WHEN the confirmation is shown THE system SHALL show an SVG check that is drawn with transform transitions only, that never moves layout, and that is shown complete under reduced motion (T-VIS-031).
 - R2. WHEN the confirmation is shown THE system SHALL show the reference in a framed block with a button "Copy reference" that copies the reference and says so in text, and then the actions Add to calendar, Print this page and Manage this booking (T-VIS-031).
 
 Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.

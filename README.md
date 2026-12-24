@@ -2,7 +2,7 @@
 
 A booking site for a fictional pottery studio, "Kiln and Clay Studio". Angular frontend, Django backend, SQLite database. It is a portfolio project about UI/UX craft: a booking flow that is easy to finish and easy to recover from, accessible by design, and backed by a real API.
 
-**Status: Parts 1 to 8 are built and merged into `main`. The proof ran once on GitHub and passed, see [Proof](#proof). Part 9 (look and copy refinement) is built on its branch and not merged; its visual effect and layout shift are unverified until the next e2e run on GitHub. Lighthouse has not run.**
+**Status: Parts 1 to 9 are built and merged into `main`. The proof ran once on GitHub and passed, see [Proof](#proof). Part 9b (visual design: sticky header, bands, tinted cards, Filters, booking bars, stepper, animated confirmation) is built on its branch and not merged; its look and the layout shift are unverified until the owner's screenshots and the next e2e run on GitHub. Lighthouse has not run.**
 
 ## What this is, and what it is not
 
@@ -54,8 +54,8 @@ Run [51510693939](https://github.com/JEWKoh/studio-booking/actions/runs/51510693
 - [docs/SECURITY.md](docs/SECURITY.md): threats, controls, the hostile input corpus and the [trust boundaries](docs/SECURITY.md#1a-trust-boundaries).
 - [docs/SEO.md](docs/SEO.md): public and private pages, sitemap, what is not claimed.
 - [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md): WCAG 2.2 A and AA criteria and how each is met or not.
-- [docs/UX-CASE-STUDY.md](docs/UX-CASE-STUDY.md): nine UX decisions with problem, alternative, heuristic and test.
-- [docs/UX-REFINEMENT.md](docs/UX-REFINEMENT.md): the Part 9 audit of the pages, the visible-copy hits and what was not done.
+- [docs/UX-CASE-STUDY.md](docs/UX-CASE-STUDY.md): seventeen UX decisions with problem, decision, rejected alternative, heuristic and test.
+- [docs/UX-REFINEMENT.md](docs/UX-REFINEMENT.md): the Part 9 audit of the pages, the visible-copy hits and what was not done, and the Pass 2 map of the Part 9b visual design.
 - [docs/BUILD-PROMPT.md](docs/BUILD-PROMPT.md): the prompt the owner pastes to build the next Part.
 - `.kiro/specs/part-<N>-<name>/`: requirements, design and tasks for each Part.
 

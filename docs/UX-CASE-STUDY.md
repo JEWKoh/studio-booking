@@ -102,13 +102,37 @@ Each decision has five parts: the problem, the decision, the alternative that wa
 - Heuristic: Nielsen, "Match between system and the real world", and "Visibility of system status" for the lines that stay.
 - Test: T-UX-006, T-UX-013, T-UX-015, T-UX-016
 
-### The sticky header offset follows the header rows
+### The sticky header is one row, and its offset is one token
 
-- Problem: the offset that keeps a focused element out from under the sticky header was sized for the two strips that are gone, and the new header has two rows from 48rem.
-- Decision: one token value of 8rem from 48rem, computed from the row heights and the target size, and recorded in DECISIONS.md (D-88, D-89).
-- Rejected: a second value for wide screens, which depends on a one-row fit nobody measured.
+- Problem: the Part 9 header had two rows from 48rem and an offset of 8rem that was computed and never measured. A sticky header that is too tall wastes a screen; an offset that is too small lets it cover the focused element.
+- Decision: one row at every width with a fixed height token of 4.5rem, used by `scroll-padding-top` and `scroll-margin-top`. The links fold into a menu panel below 64rem, not 48rem, because the one-row header needs about 52rem and a 768 px screen has 46rem (D-98). The scroll shadow is the opacity of a pseudo element, so scrolling changes no size.
+- Rejected: two rows from 48rem again, and a menu panel at 48rem, which would wrap the links.
 - Heuristic: WCAG 2.2 criterion 2.4.11 Focus Not Obscured (Minimum).
-- Test: T-UX-019, T-UX-043. The height is computed, not measured, so the e2e focus checks on GitHub are the first real measurement.
+- Test: T-VIS-002, T-VIS-006, T-VIS-007, T-UX-043. The height is read from the style sheet, not measured; the e2e focus checks on GitHub are the first real measurement.
+
+### A class card has one tab stop
+
+- Problem: a card with a title link and a Book link gives a keyboard user two stops for one class, and a link that covers the whole card makes text hard to select.
+- Decision: the title is not a link, the card has one link styled as the primary button, and the card lifts by a short transform for a hovering pointer or for focus inside it. Home sends that link to the class details; the Classes page sends it to step 1. The details page is reached from Home, from an "About this class" link on step 1 and from the sitemap (D-100).
+- Rejected: a link stretched over the whole card, and a title link beside the button.
+- Heuristic: one primary action in each area; WCAG 2.2 criterion 2.4.3 Focus Order.
+- Test: T-VIS-014, T-VIS-015, T-VIS-016, T-SRCH-012, T-VIS-029.
+
+### The footer waits for the first page
+
+- Problem: the owner measured the same layout shift of 0.103 on Home, Classes and class details. Reading the code showed one shared cause: the footer is in the first paint while the lazy page has not rendered, so it sits high on the screen and drops when the page arrives.
+- Decision: the footer is not shown until the first navigation has ended, data pages keep a screen of height while they load, the scrollbar gutter is stable, and the placeholders of the sessions list and of the price area have a size (the `skeleton-line` class had no rule, which loaded them at height 0) (D-99).
+- Rejected: hiding or fading the content, and a fixed minimum height on the whole page.
+- Heuristic: layout stability (a placeholder has its final size before the data arrives).
+- Test: T-VIS-037, T-VIS-038, T-VIS-039, T-VIS-029, T-VIS-030. These read the markup and the style sheet. No number is claimed; the shift is unverified until the next e2e run on GitHub.
+
+### The booking action is a bar at the bottom of a phone screen
+
+- Problem: on a phone the Continue button and the price card sat far below a long list, and a list that grows pushed them further.
+- Decision: below 48rem the action of the class details card and the Continue and Review buttons are a bar fixed to the bottom, with safe-area padding, extra page padding and `scroll-padding-bottom`, so a focused field is not hidden behind it. From 48rem the details card is sticky beside the text.
+- Rejected: a bar on every page, which would sit over the confirmation and Manage pages that have no next step.
+- Heuristic: WCAG 2.2 criterion 2.4.11 Focus Not Obscured (Minimum); one primary action in view.
+- Test: T-VIS-024, T-VIS-029, T-VIS-043.
 
 ### The price table restacks on a narrow screen
 

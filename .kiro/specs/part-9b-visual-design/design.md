@@ -34,7 +34,7 @@ Selectors and names kept (NF-VIS-06): `#class-search`, `#class-level`, `#class-m
 - Cards (F-VIS-03). One component `app-class-card` used by Home and Classes, with the slot classes of Part 9 so the skeleton and the card share their rules. The tint comes from `data-tint` (the picture name) and the CSS variables `--tint` and `--tint-deep`; the drawing reads them. The title is an `h2` (Classes) or `h3` (Home) without a link, the one link is the button.
 - Classes filters (F-VIS-04). The filter fields stay in the DOM and keep their ids; below 48rem the group is hidden by CSS and `[hidden]`-free (it uses `display: none` under a class that the Filters button toggles), so the fields keep their labels and e2e at 1280 sees them.
 - Class details (F-VIS-05). Two columns from 48rem: description and a sticky booking card; below it, the same data as a bar fixed at the bottom with `padding-bottom` on the page and `scroll-padding-bottom` on the root.
-- Flow (F-VIS-06). A summary block (`app-booking-summary`) that reads the booking store and the loaded class, shown beside the form from 64rem and as a `<details>`-like disclosure below it; the time page's Continue row stays after the list and also sits in a bar below 48rem so the list can grow without moving it.
+- Flow (F-VIS-06). A summary block (`app-booking-summary`) that shows what the page holds (class, time on step 1, people, and the quote total from the booking store), beside the form from 64rem and as a button with a list below it; it makes no request. The Continue and Review buttons are a bar fixed to the bottom below 48rem (`has-bar` on the root), so the list can grow without moving them. Data pages keep `min-block-size: 100svh` while they load.
 - Confirmation (F-VIS-07). The check is two line segments and a ring that grow by `transform` transitions started by `@starting-style`, so no script and no keyframes are needed; under reduced motion the durations are 0.01 ms and the check is complete.
 - Tokens (F-VIS-08): UIUX.md 2.1 and 2.2, contrast list in `scripts/check-contrast.mjs`.
 - Batches: see tasks.md. Visual effect is unverified until the owner's screenshots and the next e2e run.
@@ -89,11 +89,11 @@ Selectors and names kept (NF-VIS-06): `#class-search`, `#class-level`, `#class-m
 | T-VIS-024 | F-VIS-05 | component | The card is sticky from 48rem and a bottom bar reserves scroll-padding-bottom below it |
 | T-VIS-025 | F-VIS-05 | component | The cancellation policy and the sessions are their own sections |
 | T-VIS-026 | F-VIS-06 | component | The stepper has done, current and next, aria-current step, text and shape |
-| T-VIS-027 | F-VIS-06 | component | The summary shows class, time, seats and price on the steps |
+| T-VIS-027 | F-VIS-06 | component | The summary shows the class, the people and the total the page holds (the time on step 1), has a button below 64rem and is sticky from 64rem, and makes no request |
 | T-VIS-028 | F-VIS-06 | component | An error shows an icon under the field and the border width stays |
-| T-VIS-029 | F-VIS-06 | component | The time page skeleton has a rule with a reserved size |
-| T-VIS-030 | F-VIS-07 | component | The check draws by transform transitions and is complete under reduced motion |
-| T-VIS-031 | F-VIS-07 | component | The reference frame, the Copy reference button and the three actions |
+| T-VIS-029 | F-VIS-06 | component | The step 1 placeholders have a rule with a reserved size, the class has an About link, and the Continue row is a bottom bar below 48rem |
+| T-VIS-030 | F-VIS-06 | component | The data pages keep a screen of height while they load |
+| T-VIS-031 | F-VIS-07 | component | The check draws by transform transitions and a starting style, never by keyframes; the reference frame, the Copy reference button and the three actions |
 | T-VIS-032 | F-VIS-08 | unit | tokens.css equals the UIUX.md tables in both themes and no template holds a colour |
 | T-VIS-033 | F-VIS-08 | unit | Fluid type tokens, 17 and 18 px body, prose measure |
 | T-VIS-034 | F-VIS-08 | unit | Links are underlined in running text only; the nav, buttons, cards, stepper and footer use other cues |

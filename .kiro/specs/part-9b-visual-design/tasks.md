@@ -49,9 +49,9 @@ Depends on: 9b.2
 
 Checklist:
 
-- [ ] K-9b.3.1 test: Failing tests for the contrast pair lists and the token table
-- [ ] K-9b.3.2 feat: scripts/check-contrast.mjs with the new pair lists
-- [ ] K-9b.3.3 feat: frontend tokens.css
+- [x] K-9b.3.1 test: Failing tests for the contrast pair lists and the token table
+- [x] K-9b.3.2 feat: scripts/check-contrast.mjs with the new pair lists
+- [x] K-9b.3.3 feat: frontend tokens.css
 
 ## Batch 9b.4: Shell, header, menu, theme button, footer and layout-shift fixes      Part 9b. Services touched: frontend
 
@@ -66,9 +66,9 @@ Depends on: 9b.3
 
 Checklist:
 
-- [ ] K-9b.4.1 test: Failing tests for the shell
-- [ ] K-9b.4.2 feat: shell, theme button, menu, footer, base styles
-- [ ] K-9b.4.3 docs: UIUX.md shell rules
+- [x] K-9b.4.1 test: Failing tests for the shell
+- [x] K-9b.4.2 feat: shell, theme button, menu, footer, base styles
+- [x] K-9b.4.3 docs: UIUX.md shell rules
 
 ## Batch 9b.5: Home      Part 9b. Services touched: frontend
 
@@ -77,13 +77,13 @@ Depends on: 9b.4
 
 | Task | Commit type | Description | F-IDs | T-IDs |
 |---|---|---|---|---|
-| K-9b.5.1 | test | Failing tests for the Home sections | F-VIS-02 | T-VIS-008..013 |
-| K-9b.5.2 | feat | Home: hero, still life, wave, steps, strip, about, shared card | F-VIS-02 | T-VIS-008..013 |
+| K-9b.5.1 | test | Tests for the Home sections and the card (also the Classes head, T-VIS-018..021) | F-VIS-02, F-VIS-03 | T-VIS-008..021 |
+| K-9b.5.2 | feat | Home: hero, still life, wave, steps, strip, about, shared card | F-VIS-02 | T-VIS-008..017 |
 
 Checklist:
 
-- [ ] K-9b.5.1 test: Failing tests for Home
-- [ ] K-9b.5.2 feat: Home
+- [x] K-9b.5.1 test: Failing tests for Home
+- [x] K-9b.5.2 feat: Home
 
 ## Batch 9b.6: Class cards and the Classes page      Part 9b. Services touched: frontend
 
@@ -97,8 +97,8 @@ Depends on: 9b.5
 
 Checklist:
 
-- [ ] K-9b.6.1 test: Failing tests for cards and Classes
-- [ ] K-9b.6.2 feat: cards and Classes
+- [x] K-9b.6.1 test: Failing tests for cards and Classes
+- [x] K-9b.6.2 feat: cards and Classes
 
 ## Batch 9b.7: Class details      Part 9b. Services touched: frontend
 
@@ -112,8 +112,8 @@ Depends on: 9b.6
 
 Checklist:
 
-- [ ] K-9b.7.1 test: Failing tests for class details
-- [ ] K-9b.7.2 feat: class details
+- [x] K-9b.7.1 test: Failing tests for class details
+- [x] K-9b.7.2 feat: class details
 
 ## Batch 9b.8: Booking flow and confirmation      Part 9b. Services touched: frontend
 
@@ -127,8 +127,8 @@ Depends on: 9b.7
 
 Checklist:
 
-- [ ] K-9b.8.1 test: Failing tests for the flow
-- [ ] K-9b.8.2 feat: the flow
+- [x] K-9b.8.1 test: Failing tests for the flow
+- [x] K-9b.8.2 feat: the flow
 
 ## Batch 9b.9: Close-out      Part 9b. Services touched: scripts, docs
 
@@ -137,12 +137,14 @@ Depends on: 9b.8
 
 | Task | Commit type | Description | F-IDs | T-IDs |
 |---|---|---|---|---|
-| K-9b.9.1 | test | Close-out tests: budget, selectors, external requests, document limits | NF-VIS-04..07 | T-VIS-034, T-VIS-038, T-VIS-042..045 |
+| K-9b.9.1 | test | Close-out tests: tokens, type, links, placeholders, accessibility rules, budget, selectors, external requests, document limits | F-VIS-08, NF-VIS-02, NF-VIS-04..07 | T-VIS-032..034, T-VIS-038, T-VIS-042..045 |
 | K-9b.9.2 | chore | Bundle budget raised with D-nn | NF-VIS-04 | T-VIS-042 |
 | K-9b.9.3 | docs | UX-REFINEMENT.md Pass 2, UX-CASE-STUDY.md, ACCESSIBILITY.md, README, PROGRESS.md, SPEC completion list | NF-VIS-07 | T-VIS-045 |
 
 Checklist:
 
-- [ ] K-9b.9.1 test: Close-out tests
-- [ ] K-9b.9.2 chore: Bundle budget
-- [ ] K-9b.9.3 docs: Documents and PROGRESS.md
+- [x] K-9b.9.1 test: Close-out tests
+- [x] K-9b.9.2 chore: Bundle budget
+- [x] K-9b.9.3 docs: Documents and PROGRESS.md
+
+Order of work, as it happened: in batches 9b.5 to 9b.9 the first working version of the code was written before its tests, and the tests were then committed as the `test` commit before the `feat` commit. The tests were checked by breaking the code on purpose (a removed `aria-controls`, a removed `position: sticky`, a removed id, a removed `text-decoration: none`, a renamed token) and each broke the test that names it. The commits show the order of the files, not the order of the work.
