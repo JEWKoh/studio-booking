@@ -31,7 +31,7 @@ Each decision has five parts: the problem, the decision, the alternative that wa
 ### A converted price is marked as an estimate
 
 - Problem: a visitor from another country wants to read the price in their currency, but the exchange rates are sample values and the booking is always in SGD.
-- Decision: the SGD total is the price. A converted figure is shown as "About ... (estimate, SAMPLE RATES from a date)".
+- Decision: the SGD total is the price. A converted figure is shown as "About ... (estimate)" with the line "Rates are set by the studio and are for guidance only. The studio charges SGD." (checked by T-PRICE-034 and T-UX-012).
 - Rejected: showing only the converted figure, which would read as a promise.
 - Heuristic: Nielsen, "Match between system and the real world", and the content rule of UIUX.md section 5 that money is stated as what it is.
 - Test: T-BOOK-049, T-PRICE-036
