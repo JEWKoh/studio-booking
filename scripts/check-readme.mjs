@@ -1,5 +1,5 @@
 // NF-DOC-01: README.md has at most 70 lines, starts with "# studio-booking", has a **Status:** line and the required
-// sections in order, says which build the Pages site is, links docs/LIMITATIONS.md from "Honest limits", links every
+// sections in order, says which build the Pages site is, links docs/LIMITATIONS.md from "Honest limits" and states there what was not tested or not run, links every
 // document in docs/, names the workflow run of the proof (or says "no proof has run yet" and claims no proof), has no
 // stale status phrase, and every relative link and image path resolves to a file.
 // Usage: check-readme.mjs [README.md]
@@ -10,6 +10,8 @@ import { isMain, lineCount, report } from './lib.mjs';
 export const MAX_LINES = 70;
 const RUN_LINK = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/actions\/runs\/\d+/;
 export const SECTIONS = ['## Proof', '## What it does', '## Built with', '## Quick start', '## Honest limits', '## More', '## Licence'];
+// "Honest limits" must say at least one thing that was not tested or not run.
+const NOT_TESTED = /not tested|not run|untested|no [a-z ]*test\b/i;
 const STALE = [/has not been run end to end/i, /planning stage/i, /not seen in a browser/i];
 // "the proof ran", "the end-to-end proof passed", "ran green": a claim that needs a run link.
 const CLAIMS_PROOF = /(proof|end-to-end)[^.\n]*\b(ran|passed|green)\b/i;
@@ -45,6 +47,9 @@ export function checkReadme(text, docFiles, baseDir) {
   if (found.some((v, i) => i > 0 && v < found[i - 1])) problems.push(`README sections are not in this order: ${SECTIONS.join(', ')}`);
   if (!sectionBody(lines, '## Honest limits').includes('docs/LIMITATIONS.md')) {
     problems.push('README section "Honest limits" has no link to docs/LIMITATIONS.md');
+  }
+  if (!NOT_TESTED.test(sectionBody(lines, '## Honest limits'))) {
+    problems.push('README section "Honest limits" does not say what was not tested or not run');
   }
   for (const f of docFiles) if (!text.includes(`docs/${f}`)) problems.push(`README has no link to docs/${f}`);
   const hasRun = RUN_LINK.test(text);

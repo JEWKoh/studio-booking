@@ -58,7 +58,7 @@ const README = ({ sections = SECTIONS, status = `**Status:** the end-to-end proo
       h,
       '',
       h === '## Honest limits'
-        ? 'The Pages site is the demo build and has limits. See [docs/LIMITATIONS.md](docs/LIMITATIONS.md).'
+        ? 'The Pages site is the demo build and has limits. Lighthouse has not run. See [docs/LIMITATIONS.md](docs/LIMITATIONS.md).'
         : h === '## More'
           ? '[A](docs/A.md) [B](docs/B.md)'
           : 'Text.',
@@ -106,6 +106,15 @@ test('T-DOC-004: the title must be "# studio-booking"', () => {
 test('T-DOC-004: Honest limits must link docs/LIMITATIONS.md', () => {
   const text = README().replace('See [docs/LIMITATIONS.md](docs/LIMITATIONS.md).', '');
   assert.match(checkReadme(text, DOCS).join('\n'), /Honest limits.*LIMITATIONS/);
+});
+test('T-DOC-002: Honest limits must state what was not tested or not run', () => {
+  const text = README().replace('Lighthouse has not run. ', '');
+  assert.match(checkReadme(text, DOCS).join('\n'), /Honest limits.*not tested or not run/);
+  // the statement elsewhere in the README does not count: it must be inside the section
+  assert.match(checkReadme(README({ extra: 'Lighthouse has not run.' }).replace('Lighthouse has not run. ', ''), DOCS).join('\n'), /not tested or not run/);
+  for (const phrase of ['Not tested: a screen reader.', 'Playwright is not run on Pages.', 'Nothing here is untested.']) {
+    assert.deepEqual(checkReadme(README().replace('Lighthouse has not run.', phrase), DOCS), []);
+  }
 });
 test('T-DOC-003: a proof claimed without a run link fails', () => {
   const text = README({ status: '**Status:** the end-to-end proof ran green.' });
