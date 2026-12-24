@@ -1,6 +1,6 @@
 # Security and input handling
 
-Status: built in Parts 1 to 8; the browser proof ran once on GitHub and passed ([run 51510693939](https://github.com/JEWKoh/studio-booking/actions/runs/51510693939), 2026-12-24). Facts about Angular, Django, MDN and Google were read from the sources listed in [DECISIONS.md](../DECISIONS.md) (S-03, S-06 to S-09, S-11, S-16, S-17; read 2026-12-22) and are starting points for the build session, which re-checks the ones marked "not verified". Rules and numbers are defined once in [SPEC.md](../SPEC.md) (input rules 5.5, headers 5.9, throttle scopes 5.4). Requirements: NF-SEC-01 to NF-SEC-21, F-RATE-01 to F-RATE-04.
+Status: the controls are built and tested; the latest end-to-end run on main passed ([run 51606230117](https://github.com/JEWKoh/studio-booking/actions/runs/51606230117)). Facts about Angular, Django, MDN and Google were read from the sources listed in [DECISIONS.md](../DECISIONS.md) (S-03, S-06 to S-09, S-11, S-16, S-17; read 2026-12-22) and are starting points for the build session, which re-checks the ones marked "not verified". Rules and numbers are defined once in [SPEC.md](../SPEC.md) (input rules 5.5, headers 5.9, throttle scopes 5.4). Requirements: NF-SEC-01 to NF-SEC-21, F-RATE-01 to F-RATE-04.
 
 ## 1. Principles
 
