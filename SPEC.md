@@ -384,6 +384,11 @@ Completion list of Part 9c (all batches built in the sandbox; no browser ran, no
 - Requirements are F-VIS-16 to F-VIS-18 and NF-VIS-12 (`.kiro/specs/part-9e-display-bugs/requirements.md`, scenarios in `features/visual.feature` tagged `@part9e`, tests T-VIS-070 to T-VIS-077).
 - Batches: 9e.1 specification, 9e.2 tests, 9e.3 fixes (F-VIS-16, F-VIS-17, F-VIS-18), 9e.4 close-out.
 
+Completion list of Part 9e (built in the sandbox; No browser ran, nothing was seen):
+- 9e.3: caption block and ARIA roles of the price table (T-VIS-070, T-VIS-071), `overflow: clip` and a fixed live region (T-VIS-072 to T-VIS-074), compact Home steps under 40rem (T-VIS-075, T-VIS-076).
+- 9e.4: budget 337091 bytes (D-114, cap 351953), D-113, UIUX.md 4.12, PROGRESS.md, T-VIS-077.
+- Status: built, unverified in a browser; the owner's screenshots at 390 px decide. The owner's e2e adds no test.
+
 ## 5. Contracts and shared constants (defined once)
 
 Other files refer to these sections and never redefine them. Numbers here are written once; a change is made here and in nowhere else.
