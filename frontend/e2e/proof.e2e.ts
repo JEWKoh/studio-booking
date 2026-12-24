@@ -8,7 +8,7 @@ import { expect, test, type Browser, type BrowserContextOptions, type Locator, t
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EXPECTED_CONSOLE, FIRST_FRAME_SCRIPT, SHIFT_SCRIPT, firstFrameProblems, layoutShiftBudget, noteLimited, noteRequest, overLimit, readCorpus, readCorpusModes, recordProof, recordRequests, recordSurvival, scopeOf, sharedBudget, suiteLog, takeCounts, unexpectedConsole, violationsError, waitForRetryAfter, waitShown } from './proof-lib.mjs';
+import { EXPECTED_CONSOLE, FIRST_FRAME_SCRIPT, SHIFT_SCRIPT, firstFrameProblems, layoutShiftBudget, noteLimited, noteRequest, overLimit, readCorpus, readCorpusModes, recordProof, recordRequests, recordSurvival, scopeOf, sharedBudget, suiteLog, takeCounts, typedProblem, unexpectedConsole, violationsError, waitForRetryAfter, waitShown } from './proof-lib.mjs';
 import { GUARD_SCRIPT, corpusProblems, loadCorpus, loadRegistry, runCorpusThroughSinks, samplingProblems } from './sinks.mjs';
 import { LIMITS, PAGE_READS, book, choice, openSession, reach, recordFreeSeats, setReserve, type Entry, type Seat } from './sink-reach';
 
@@ -186,6 +186,21 @@ async function arrowToSession(page: Page, session: number): Promise<void> {
   await shown(page, `the focus on the session ${session}`, () => Promise.reject(new Error(`ArrowDown never reached the session ${session}`)));
 }
 
+/**
+ * Reads what the fields hold right before Enter and throws when one is missing, empty or not what was typed. The message names the field, shows the
+ * first 12 characters of what it holds (fake reference and e-mail values, no secrets) and the URL. It does not type again and does not retry: a form
+ * that lost its values must show up as a failure here, not as "Enter both the booking reference and the e-mail address" after the Enter (K-8.12.3).
+ */
+async function checkTyped(page: Page, fields: { field: string; selector: string; typed: string }[]): Promise<void> {
+  const problems: string[] = [];
+  for (const { field, selector, typed } of fields) {
+    const held = await page.locator(selector).inputValue({ timeout: 2000 }).catch(() => null);
+    const problem = typedProblem({ field, selector, typed, held, url: page.url() });
+    if (problem) problems.push(problem);
+  }
+  if (problems.length > 0) throw new Error(problems.join(' '));
+}
+
 /** The whole flow with keys only: Home, Classes, the time, details, review, confirmation, then manage, cancel and restore. */
 async function walkByKeyboard(page: Page, onStep: (name: string) => Promise<void>): Promise<{ reference: string; problems: string[] }> {
   const problems: string[] = [];
@@ -228,6 +243,9 @@ async function walkByKeyboard(page: Page, onStep: (name: string) => Promise<void
   await urlIs(page, '**/book/confirmation');
   const reference = await shown(page, 'the reference on the confirmation page', async () => (await page.locator('.reference').first().innerText()).trim());
   await onStep('06-confirmation');
+  // The manage step: its reserve comes before its first key, so that nothing waits between the typing and the Enter (K-8.12.3). The reads of the
+  // manage page are part of the 24 catalog reads reserved at the start of the walk. The look-up is the write of this step, reserved just before it.
+  await budget.reserve('booking_lookup', 1);
   await tabTo(page, page.getByRole('link', { name: 'Manage a booking' }).first(), problems);
   await page.keyboard.press('Enter');
   await urlIs(page, '**/manage');
@@ -235,7 +253,10 @@ async function walkByKeyboard(page: Page, onStep: (name: string) => Promise<void
   await page.keyboard.type(reference);
   await tabTo(page, page.locator('#manage-email'), problems);
   await page.keyboard.type(PLAIN.email);
-  await budget.reserve('booking_lookup', 1);
+  await checkTyped(page, [
+    { field: 'reference', selector: '#manage-reference', typed: reference },
+    { field: 'e-mail', selector: '#manage-email', typed: PLAIN.email },
+  ]);
   await page.keyboard.press('Enter');
   await shown(page, 'the booking after Find my booking (Enter on the manage form)', () => page.locator('main .review-value').first().waitFor());
   await onStep('07-manage');

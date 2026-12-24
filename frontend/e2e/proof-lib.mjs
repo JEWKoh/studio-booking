@@ -140,6 +140,26 @@ export async function waitForRetryAfter(page, step, { sleep = defaultSleep, atte
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// F-PROOF-01: what a form field holds right before Enter.
+
+/** How many characters of a field value an error message shows: the values of the suite are fake, but a message is short. */
+export const TYPED_SHOWN = 12;
+
+/**
+ * Null when the field `held` holds exactly what was `typed`; else one sentence that names the field, says whether it is missing, empty or different,
+ * shows the first 12 characters of what it holds and the URL. `held` is null when the field is not on the page. Also a problem: nothing to type.
+ */
+export function typedProblem({ field, selector, typed, held, url }) {
+  const shown = (text) => JSON.stringify(text.slice(0, TYPED_SHOWN));
+  const at = `Before Enter the field ${field} (${selector}) at ${url}`;
+  if (typed === '') return `${at}: there was nothing to type, the value of ${field} is empty.`;
+  if (held === null || held === undefined) return `${at} is not on the page.`;
+  if (held === '') return `${at} is empty (${typed.length} characters were typed, first ${Math.min(typed.length, TYPED_SHOWN)}: ${shown(typed)}).`;
+  if (held !== typed) return `${at} is different from what was typed: it holds ${held.length} characters, first ${Math.min(held.length, TYPED_SHOWN)}: ${shown(held)}; ${typed.length} were typed, first ${Math.min(typed.length, TYPED_SHOWN)}: ${shown(typed)}.`;
+  return null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // F-PROOF-02: axe results. A violation fails the run and the report is attached by the caller.
 
 /** One line per violation: rule id, impact, help text, and the targets of the nodes. */
