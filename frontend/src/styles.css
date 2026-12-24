@@ -538,19 +538,53 @@ main > app-class-details-page {
   flex-wrap: wrap;
   gap: 0 var(--s-2);
   min-block-size: var(--target-min);
-  padding-inline-start: calc(var(--s-2) + 4px);
+  padding-inline: var(--s-2);
+  border-radius: var(--r-md);
 }
 
 .stepper a {
   display: inline-flex;
   align-items: center;
   min-height: var(--target-min);
+  text-decoration: none;
+}
+
+/* A step is a number in a circle: done is a filled circle with a check, current is a filled circle with a ring, next is an outline.
+   The shape, the word in brackets and aria-current carry the state, never the colour alone (NF-VIS-04). */
+.step-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--s-5);
+  block-size: var(--s-5);
+  border: 2px solid var(--c-border);
+  border-radius: var(--r-pill);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.step-mark .icon svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.stepper li[data-state="done"] .step-mark {
+  background: var(--c-teal);
+  border-color: var(--c-teal);
+  color: var(--c-on-teal);
+}
+
+.stepper li[data-state="current"] .step-mark {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px var(--c-surface), 0 0 0 5px var(--c-accent);
+  color: var(--c-on-accent);
 }
 
 .stepper li[aria-current="step"] {
   font-weight: 700;
-  border-inline-start: 4px solid var(--c-accent);
-  padding-inline-start: var(--s-2);
+  background: var(--c-surface-2);
 }
 
 @media (min-width: 40rem) {
@@ -687,7 +721,8 @@ main > app-class-details-page {
   .class-head-art,
   .booking-card,
   .book-bar,
-  .policy {
+  .policy,
+  .summary-card {
     border: 2px solid ButtonText;
     box-shadow: none;
   }
@@ -1539,6 +1574,132 @@ main > app-class-details-page {
   margin-block: var(--s-4);
 }
 
+/* The booking steps (F-VIS-06): the form or the list, and beside it from 64rem the summary card that stays in view. Below 64rem the summary
+   comes first and is one button that opens its list. Placeholders have a size, so what loads later does not push the page (NF-VIS-02). */
+.flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+}
+
+.flow-main,
+.summary-card {
+  min-inline-size: 0;
+}
+
+.summary-card {
+  display: block;
+  padding: var(--s-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+}
+
+.summary-title {
+  display: none;
+  margin: 0 0 var(--s-3);
+  font-size: var(--text-lg);
+}
+
+.summary-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
+  gap: var(--s-3);
+}
+
+.summary-total {
+  margin-inline-start: auto;
+}
+
+.summary-list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--s-1) var(--s-4);
+  margin: var(--s-3) 0 0;
+}
+
+.summary-list dt {
+  color: var(--c-text-muted);
+}
+
+.summary-list dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.about-link {
+  margin-block: 0 var(--s-3);
+}
+
+.session-skeleton {
+  min-block-size: 3.5rem;
+}
+
+.quote-skeleton {
+  min-block-size: 12rem;
+}
+
+@media (max-width: 63.9375rem) {
+  .summary-list.is-closed {
+    display: none;
+  }
+}
+
+@media (min-width: 64rem) {
+  .flow {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    align-items: start;
+    gap: var(--s-6);
+  }
+
+  .flow-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .summary-card {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    inset-block-start: calc(var(--sticky-header-h) + var(--s-4));
+  }
+
+  .summary-title {
+    display: block;
+  }
+
+  .summary-toggle {
+    display: none;
+  }
+}
+
+/* The Continue and Review buttons become a bar fixed to the bottom of a phone screen on the pages that set has-bar. */
+@media (max-width: 47.9375rem) {
+  html.has-bar .continue-row {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: var(--z-bar);
+    margin: 0;
+    padding: var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom, 0px));
+    background: var(--c-surface);
+    border-block-start: 1px solid var(--c-border);
+    box-shadow: var(--shadow-2);
+  }
+}
+
+/* The pages that load data keep at least one screen of height while they load, so the footer is never seen above the content and then
+   pushed down when the content arrives (D-99). */
+main > app-home-page,
+main > app-classes-page,
+main > app-class-details-page,
+main > app-time-page {
+  min-block-size: 100svh;
+}
+
 /* Price area (F-PRICE-08, F-PRICE-09, UIUX.md 4.7). Colours from tokens only. */
 .price-area {
   margin-block: var(--s-4);
@@ -1697,6 +1858,55 @@ form .field {
   font-size: var(--text-lg);
 }
 
+/* The check mark (F-VIS-07): a ring and two strokes, each a horizontal line turned to its angle so that scaleX draws it along its length.
+   They are drawn by transitions and a starting style, never by keyframes, and only when the visitor has not asked for less motion. */
+.check-art {
+  inline-size: 4rem;
+  block-size: 4rem;
+  color: var(--c-success);
+}
+
+.check-a,
+.check-b {
+  transform-origin: 0 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .check-ring {
+    transform-origin: 32px 32px;
+    transition: transform var(--dur-base) var(--ease), opacity var(--dur-base) var(--ease);
+  }
+
+  .check-a,
+  .check-b {
+    transition: transform var(--dur-base) var(--ease);
+  }
+
+  .check-b {
+    transition-delay: var(--dur-base);
+  }
+
+  @starting-style {
+    .check-ring {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+
+    .check-a,
+    .check-b {
+      transform: scaleX(0);
+    }
+  }
+}
+
+.copy-reference {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-inline-start: auto;
+  font-size: var(--text-base);
+}
+
 .reference {
   font-family: var(--font-serif);
   font-size: var(--text-2xl);
@@ -1726,6 +1936,7 @@ form .field {
   .stepper-nav,
   .skip-link,
   .book-bar,
+  .summary-card,
   .no-print {
     display: none;
   }

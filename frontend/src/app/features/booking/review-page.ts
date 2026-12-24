@@ -53,7 +53,7 @@ const RETRY_TEXT: Partial<Record<ApiError['code'], string>> = {
     <p>Check your booking, then confirm it. No payment is taken. This is the amount the studio would charge.</p>
     @switch (view().kind) {
       @case ('loading') {
-        <p class="skeleton-line" aria-hidden="true"></p>
+        <div class="quote-skeleton skeleton-fill" aria-hidden="true"></div>
         <p class="visually-hidden">Loading your booking</p>
       }
       @case ('error') {

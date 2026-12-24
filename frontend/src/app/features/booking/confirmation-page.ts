@@ -1,10 +1,11 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { formatDateOnly, formatSession, priceText } from '../../core/format';
 import { DEMO_MODE } from '../../core/demo-mode';
 import { LiveRegionService } from '../../core/live-region.service';
 import { count } from '../../core/plural';
+import { Icon } from '../../ui/icon';
 import { Stepper } from '../../ui/stepper';
 import { BookingStore } from './booking-store';
 import { downloadIcs } from './ics';
@@ -15,13 +16,21 @@ import { downloadIcs } from './ics';
  */
 @Component({
   selector: 'app-confirmation-page',
-  imports: [RouterLink, Stepper],
+  imports: [Icon, RouterLink, Stepper],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<h1>Booking confirmed</h1>
     <app-stepper class="no-print" [current]="4" />
     @if (store.booking(); as b) {
       <section class="confirmation" aria-label="Your booking">
-        <p class="reference-box"><span class="reference-label">Your reference:</span> <strong class="reference">{{ b.reference }}</strong></p>
+        <svg class="check-art" viewBox="0 0 64 64" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+          <circle class="check-ring" cx="32" cy="32" r="28" />
+          <g transform="translate(18 33) rotate(45)"><line class="check-a" x1="0" y1="0" x2="14.2" y2="0" vector-effect="non-scaling-stroke" /></g>
+          <g transform="translate(28 43) rotate(-48)"><line class="check-b" x1="0" y1="0" x2="26.9" y2="0" vector-effect="non-scaling-stroke" /></g>
+        </svg>
+        <p class="reference-box">
+          <span class="reference-label">Your reference:</span> <strong class="reference">{{ b.reference }}</strong>
+          <button type="button" class="no-print copy-reference" (click)="copy(b.reference)"><app-icon name="copy" /> {{ copied() ? 'Copied' : 'Copy reference' }}</button>
+        </p>
         <dl class="review-list">
           <dt>Class</dt>
           <dd class="review-value">{{ b.price_snapshot.class_title }}</dd>
@@ -52,8 +61,8 @@ import { downloadIcs } from './ics';
         }
         <div class="no-print confirmation-actions">
           <button type="button" class="btn btn-primary" (click)="addToCalendar()">Add to calendar</button>
-          <button type="button" (click)="print()">Print this page</button>
-          <a routerLink="/manage">Manage this booking</a>
+          <button type="button" class="btn btn-secondary" (click)="print()">Print this page</button>
+          <a class="btn btn-secondary" routerLink="/manage">Manage this booking</a>
         </div>
       </section>
     }`,
@@ -62,11 +71,13 @@ export class ConfirmationPage {
   protected readonly store = inject(BookingStore);
   protected readonly withoutServer = inject(DEMO_MODE);
   private readonly doc = inject(DOCUMENT);
+  private readonly live = inject(LiveRegionService);
+  protected readonly copied = signal(false);
 
   constructor() {
     const reference = this.store.booking()?.reference;
     // The route announcer says the page title and then this sentence, once, after it moves focus to the heading (F-BOOK-10 R3).
-    if (reference) inject(LiveRegionService).announceWithNextPage(`Booking confirmed. Your reference is ${reference}.`);
+    if (reference) this.live.announceWithNextPage(`Booking confirmed. Your reference is ${reference}.`);
   }
 
   protected when = (instant: string): string => `${formatSession(instant)} SGT (Singapore time)`;
@@ -77,6 +88,18 @@ export class ConfirmationPage {
   protected addToCalendar(): void {
     const booking = this.store.booking();
     if (booking) downloadIcs(booking, this.doc);
+  }
+
+  /** Copies the reference to the clipboard and says so in the button and in the live region; when the browser refuses, it says that instead. */
+  protected copy(reference: string): void {
+    const clipboard = this.doc.defaultView?.navigator.clipboard;
+    (clipboard ? clipboard.writeText(reference) : Promise.reject(new Error('no clipboard'))).then(
+      () => {
+        this.copied.set(true);
+        this.live.announce('Reference copied.');
+      },
+      () => this.live.announce('The reference could not be copied. Select it and copy it by hand.'),
+    );
   }
 
   protected print(): void {

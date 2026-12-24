@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRend
 import { Router } from '@angular/router';
 import { DOCUMENT } from '@angular/common';
 import { emailError, nameError, tidy } from '../../core/validation/details';
+import { BookingSummary } from '../../ui/booking-summary';
+import { useBottomBar } from '../../ui/bottom-bar';
 import { Status } from '../../ui/status';
 import { Stepper } from '../../ui/stepper';
 import { BookingStore } from './booking-store';
@@ -18,11 +20,16 @@ const IDS: Record<Field, string> = { name: 'details-name', email: 'details-email
  */
 @Component({
   selector: 'app-details-page',
-  imports: [DraftNotice, Status, Stepper],
+  imports: [BookingSummary, DraftNotice, Status, Stepper],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<h1>Your details</h1>
     <app-stepper [current]="2" />
     <app-draft-notice />
+    <div class="flow">
+    @if (store.quote(); as q) {
+      <app-booking-summary [title]="q.class_title" [participants]="q.participants" [total]="q.total" />
+    }
+    <div class="flow-main">
     <p id="details-instructions">Tell us who is booking. Both fields are required. No payment is taken.</p>
     @if (submitted() && summary().length > 0) {
       <div #summaryBox id="details-summary" class="error-summary" tabindex="-1" role="group" aria-labelledby="details-summary-title">
@@ -78,14 +85,20 @@ const IDS: Record<Field, string> = { name: 'details-name', email: 'details-email
       <div class="continue-row">
         <button type="submit" class="btn btn-primary">Review booking</button>
       </div>
-    </form>`,
+    </form>
+    </div>
+    </div>`,
 })
 export class DetailsPage {
-  private readonly store = inject(BookingStore);
+  protected readonly store = inject(BookingStore);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly doc = inject(DOCUMENT);
   private readonly summaryBox = viewChild<ElementRef<HTMLElement>>('summaryBox');
+
+  constructor() {
+    useBottomBar(() => true);
+  }
 
   protected readonly name = signal(this.store.name());
   protected readonly email = signal(this.store.email());
