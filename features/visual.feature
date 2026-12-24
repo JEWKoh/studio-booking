@@ -330,3 +330,27 @@ Feature: Visual design
     Given the e2e files, the workflows and the layout shift budget
     When the Part 9e diff is read
     Then none of them changed and the documents say that no browser ran
+
+  # Part 9f: a short page fills the screen. The visual result is unverified until the owner's check; no browser ran.
+
+  # F-VIS-19 (Part 9f)
+
+  @F-VIS-19 @part9f
+  Scenario: The footer touches the bottom edge on a short page
+    Given a screen taller than the content, 768 x 1024
+    When About or the not found page is shown
+    Then the footer touches the bottom edge and no cream strip is below it
+
+  @F-VIS-19 @part9f
+  Scenario: The footer bottom equals the scroll height on a long page
+    Given a page longer than the screen
+    When it is scrolled to the end
+    Then the footer bottom equals the scroll height, the header stays sticky and the fixed bars do not move
+
+  # NF-VIS-13 (Part 9f)
+
+  @NF-VIS-13 @part9f
+  Scenario: Part 9f changes look only
+    Given the e2e files, the workflows and the layout shift budget
+    When the Part 9f diff is read
+    Then none of them changed and the documents say that no browser ran

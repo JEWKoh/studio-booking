@@ -389,6 +389,20 @@ Completion list of Part 9e (built in the sandbox; No browser ran, nothing was se
 - 9e.4: budget 337091 bytes (D-114, cap 351953), D-113, UIUX.md 4.12, PROGRESS.md, T-VIS-077.
 - Status: built, unverified in a browser; the owner's screenshots at 390 px decide. The owner's e2e adds no test.
 
+### 4.14 Part 9f: Sticky footer
+
+- Services involved: frontend, docs. Backend, API, contracts, limits, seed, e2e files, workflows and `layout-shift-budget.json` are not changed.
+- Needs: Part 9e on branch `part-9e-display-bugs` (pull request #21). Part 9f is added to the same branch as new commits.
+- Rules: look only; the rules of Part 9c stay (no dependency, font, raster image or external request, bundle cap 351953 bytes, WCAG 2.2 AA, wording rule). No browser ran: the result is unverified until the owner's check.
+- Why: the owner measured in Chrome at 768 x 844 that `/about` has scroll height 844 but the footer bottom at 730, and `/nope` has the footer bottom at 627: `app-root` is `display: inline` and nothing makes the page one viewport high. D-115.
+- Requirements are F-VIS-19 and NF-VIS-13 (`.kiro/specs/part-9f-sticky-footer/requirements.md`, scenarios in `features/visual.feature` tagged `@part9f`, tests T-VIS-078 to T-VIS-082).
+- Batches: 9f.1 specification, 9f.2 tests, 9f.3 fix (F-VIS-19), 9f.4 close-out.
+
+Completion list of Part 9f (built in the sandbox; No browser ran, nothing was seen):
+- 9f.3: `app-root` flex column with `min-block-size` 100vh then 100svh, `main` grows, print reset (T-VIS-078 to T-VIS-081).
+- 9f.4: bundle budget, D-115, UIUX.md 4.13, PROGRESS.md, T-VIS-082.
+- Status: built, unverified in a browser; the owner's check on a tall screen decides.
+
 ## 5. Contracts and shared constants (defined once)
 
 Other files refer to these sections and never redefine them. Numbers here are written once; a change is made here and in nowhere else.
@@ -783,6 +797,7 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | F-VIS-16 | The price table keeps its caption when it becomes blocks | 9e | 9e.3 | FE | visual |
 | F-VIS-17 | A visually hidden element never makes the page taller | 9e | 9e.3 | FE | visual |
 | F-VIS-18 | Compact Home steps under 640 px | 9e | 9e.3 | FE | visual |
+| F-VIS-19 | A short page fills the screen and the footer sits at the bottom | 9f | 9f.3 | FE | visual |
 
 ### 11.2 Non-functional requirements (92)
 
@@ -888,8 +903,9 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | NF-VIS-10 | Accessibility: WCAG 2.2 AA, names, targets, contrast of new pairs | 9c | 9c.6 | FE | visual |
 | NF-VIS-11 | Documents say that no browser ran | 9c | 9c.6 | DOC | visual |
 | NF-VIS-12 | Part 9e changes look only and says it was not seen | 9e | 9e.4 | FE | visual |
+| NF-VIS-13 | Part 9f changes look only and says it was not seen | 9f | 9f.4 | FE | visual |
 
-Totals: 107 functional and 100 non-functional requirements (207). NF-TST-02 and NF-PRC-01 repeat as tasks in later batches (rollout). Cross-cutting browser behaviour is implemented where each component is built and proven end to end by F-PROOF-01 to F-PROOF-08.
+Totals: 108 functional and 101 non-functional requirements (209). NF-TST-02 and NF-PRC-01 repeat as tasks in later batches (rollout). Cross-cutting browser behaviour is implemented where each component is built and proven end to end by F-PROOF-01 to F-PROOF-08.
 
 ## 12. Known limitations
 
