@@ -623,3 +623,8 @@ Bundle size measured here: Bootstrap 5.3.9 `bootstrap.min.css` is 232360 bytes, 
 - Measured in the sandbox with `node scripts/bundle-size.mjs frontend/dist/studio/browser` after `ng build`: before batch 9.5 the total was 309015 bytes (budget 309648); after it `theme-init.js` 543 bytes, `styles-VK3HJC7A.css` 13915 bytes, `main-ODQTFUD5.js` 297521 bytes, total 311979 bytes. The growth of 2964 bytes is the style rules of the header, footer and Home (the stylesheet is in the initial bundle) and the longer shell template. The Home page itself loads lazily and is not in the total. The limit of Part 9 is 325130 bytes (5 percent over 309648); this is 13151 bytes below it.
 - `scripts/bundle-budget.json` is raised from 309648 to the measured 311979, no margin, as in D-69. Not measured in GitHub Actions.
 - Why (FRAMEWORK.md section 6): correctness over a smaller change; the rules are needed for the finished look. Lost: a budget with zero headroom again.
+
+### D-91 Bundle budget after the Classes card and motion rules (K-9.6.2)
+- Measured in the sandbox with `node scripts/bundle-size.mjs frontend/dist/studio/browser` after `ng build`: before batch 9.6 the total was 311979 bytes (D-90); after it `main-EBFT4B6E.js` 297521 bytes and the total 312237 bytes. The growth of 258 bytes is the skeleton component, the part rules and the hover and press rules. The limit of Part 9 is 325130 bytes (5 percent over 309648); this is 12893 bytes below it.
+- `scripts/bundle-budget.json` is raised from 311979 to the measured 312237, no margin, as in D-69 and D-90. Not measured in GitHub Actions.
+- Why (FRAMEWORK.md section 6): correctness over a smaller change; the skeleton must reserve the card size. Lost: a budget with zero headroom again.
