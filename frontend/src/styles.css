@@ -40,6 +40,19 @@ h1 {
   font-size: var(--text-2xl);
 }
 
+h2 {
+  font-size: var(--text-xl);
+}
+
+h3 {
+  font-size: var(--text-lg);
+}
+
+/* Prose keeps a readable line length of about 65 characters; cards and tables are narrower than that already. */
+main p {
+  max-inline-size: 65ch;
+}
+
 a {
   color: var(--c-link);
   text-underline-offset: 0.2em;
@@ -59,6 +72,17 @@ textarea {
   border: 2px solid var(--c-border);
   border-radius: var(--r-sm);
   padding: var(--s-2) var(--s-3);
+}
+
+/* Fields: the border is 2px in every state. Focus and error change colour and outline only, so a field never moves (U-06). */
+.field label {
+  font-weight: 600;
+}
+
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--c-error);
 }
 
 :focus-visible {
@@ -252,14 +276,39 @@ h1:focus {
 }
 
 .stepper {
+  display: grid;
+  gap: var(--s-1);
   margin: var(--s-3) 0;
-  padding-inline-start: var(--s-5);
+  padding: 0;
+  list-style: none;
+}
+
+.stepper li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 var(--s-2);
+  min-block-size: var(--target-min);
+  padding-inline-start: calc(var(--s-2) + 4px);
+}
+
+.stepper a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
 }
 
 .stepper li[aria-current="step"] {
   font-weight: 700;
   border-inline-start: 4px solid var(--c-accent);
   padding-inline-start: var(--s-2);
+}
+
+@media (min-width: 40rem) {
+  .stepper {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s-3);
+  }
 }
 
 .step-state {
@@ -373,7 +422,14 @@ h1:focus {
   .hero,
   .home-step,
   .home-about,
-  .class-card {
+  .class-card,
+  .reference-box,
+  .review-section,
+  .session,
+  .price-area,
+  .state-box,
+  .problem-box,
+  .class-head-art {
     border: 2px solid ButtonText;
     box-shadow: none;
   }
@@ -704,6 +760,53 @@ main {
   }
 }
 
+/* Class details (U-04): the head block holds the title, the summary, the facts and the one Book link, with the drawing beside it from
+   48rem and below it on a phone. The drawing is capped, so it never pushes the head far down. */
+.class-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+  margin-block-end: var(--s-5);
+}
+
+.class-head > * {
+  min-inline-size: 0;
+}
+
+.class-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.class-head-text > h1,
+.class-head-text > p {
+  margin: 0;
+}
+
+.class-head .lead {
+  font-size: var(--text-lg);
+}
+
+.class-head .facts {
+  flex-direction: column;
+}
+
+.class-head-art {
+  max-inline-size: 20rem;
+  padding: var(--s-3);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+}
+
+@media (min-width: 48rem) {
+  .class-head {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+
 /* Step 1, choose a time (F-SESS-02 to F-SESS-05). Colours from tokens only. */
 .time-controls {
   display: grid;
@@ -797,6 +900,37 @@ main {
   text-align: start;
 }
 
+/* From 40rem down each cell is its own labelled row, so five columns never push the page wider than 320 px. The head row stays
+   in the document for assistive technology and is only hidden from the eye. */
+@media (max-width: 40rem) {
+  .price-table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    clip-path: inset(50%);
+  }
+
+  .price-table,
+  .price-table tbody,
+  .price-table tr {
+    display: block;
+  }
+
+  .price-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-3);
+    text-align: end;
+  }
+
+  .price-table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    text-align: start;
+  }
+}
+
 .price-code-panel {
   display: flex;
   flex-wrap: wrap;
@@ -835,6 +969,7 @@ form .field {
 }
 
 .review-section {
+  min-inline-size: 0;
   margin-block: var(--s-4);
   padding: var(--s-4);
   background: var(--c-surface);
@@ -848,7 +983,7 @@ form .field {
 
 .review-list {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
   gap: var(--s-2) var(--s-4);
   margin-block: var(--s-3);
 }
@@ -870,14 +1005,33 @@ form .field {
   background: var(--c-surface);
 }
 
+/* The reference is the one fact a visitor must keep, so it sits in a framed block and is the largest text of the page after the h1 (U-08).
+   The border is 2px and the box has no fixed height, so larger text or text spacing grows it. */
 .reference-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-1) var(--s-3);
+  margin-block: var(--s-4);
+  padding: var(--s-4) var(--s-5);
+  background: var(--c-surface-2);
+  border: 2px solid var(--c-border);
+  border-radius: var(--r-md);
   font-size: var(--text-lg);
 }
 
 .reference {
   font-family: var(--font-serif);
-  font-size: var(--text-xl);
+  font-size: var(--text-2xl);
   letter-spacing: 0.04em;
+}
+
+/* Error, not-found and static pages: the one primary link sits on its own line above the secondary links. */
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-5);
 }
 
 .confirmation-actions {
@@ -904,6 +1058,7 @@ form .field {
   }
 
   .confirmation,
+  .reference-box,
   .review-list {
     break-inside: avoid;
   }

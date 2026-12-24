@@ -20,11 +20,11 @@ import { formatAmount, formatDateOnly, priceText } from '../../core/format';
       </thead>
       <tbody>
         <tr>
-          <td>{{ amount(q.unit_price) }}</td>
-          <td>{{ q.participants }}</td>
-          <td>{{ amount(q.subtotal) }}</td>
-          <td>{{ discount(q) }}</td>
-          <td>{{ amount(q.total) }}</td>
+          <td data-label="Price per person (SGD)">{{ amount(q.unit_price) }}</td>
+          <td data-label="People">{{ q.participants }}</td>
+          <td data-label="Subtotal (SGD)">{{ amount(q.subtotal) }}</td>
+          <td data-label="Discount (SGD)">{{ discount(q) }}</td>
+          <td data-label="Total (SGD)">{{ amount(q.total) }}</td>
         </tr>
       </tbody>
     </table>

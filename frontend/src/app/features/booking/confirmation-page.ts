@@ -21,7 +21,7 @@ import { downloadIcs } from './ics';
     <app-stepper class="no-print" [current]="4" />
     @if (store.booking(); as b) {
       <section class="confirmation" aria-label="Your booking">
-        <p class="reference-box">Your reference: <strong class="reference">{{ b.reference }}</strong></p>
+        <p class="reference-box"><span class="reference-label">Your reference:</span> <strong class="reference">{{ b.reference }}</strong></p>
         <dl class="review-list">
           <dt>Class</dt>
           <dd class="review-value">{{ b.price_snapshot.class_title }}</dd>

@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { readExample } from '../testing/contract';
-import { allCss, mediaBlock, mediaBlocks, readSrc, ruleBody } from '../testing/files';
+import { allCss, mediaBlock, mediaBlocks, readSrc } from '../testing/files';
 import { openApp, resetBrowserState } from '../testing/harness';
 import { Booking, Quote } from './core/api/generated';
 import { QuoteTable } from './features/booking/quote-table';
@@ -11,7 +11,11 @@ import { DEMO_MODE } from './core/demo-mode';
 // Part 9, batch 9.7 (F-UX-05, F-UX-06, NF-UX-06): layout of class details, steps 1 to 3, confirmation, Manage and the plain pages.
 // Look and feel only: these tests read markup and the style sheet, never behaviour. Nothing here was seen in a browser.
 const css = allCss();
-const rule = (selector: string): string => ruleBody(css, new RegExp(`(^|,)\\s*${selector.replace(/[.[\]()*+?^$|\\]/g, '\\$&')}\\s*(,|$)`));
+/** The bodies of every rule whose selector list holds this selector, joined (forced-colours and print blocks add rules for the same class). */
+const rule = (selector: string): string => {
+  const pattern = new RegExp(`(^|,)\\s*${selector.replace(/[.[\]()*+?^$|\\]/g, '\\$&')}\\s*(,|$)`);
+  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => pattern.test(m[1])).map((m) => m[2]).join('\n');
+};
 const text = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 const ok = readExample('quotes.ok').response.body as Quote;
 const created = readExample('bookings.create').response.body as Booking;
@@ -138,7 +142,7 @@ describe('F-UX-06 confirmation and Manage', () => {
     for (const selector of ['.reference-box', '.review-section', '.session', '.price-area', '.state-box', '.problem-box', '.class-head-art']) {
       expect(forced, selector).toContain(selector);
     }
-    const print = mediaBlock(css, /^\s*print\s*$/);
+    const print = mediaBlocks(css, /^\s*print\s*$/);
     for (const selector of ['.site-header', '.site-footer', '.no-print']) expect(print, selector).toContain(selector);
     expect(print).toMatch(/\.reference-box[^{]*\{[^}]*break-inside:\s*avoid/);
   });

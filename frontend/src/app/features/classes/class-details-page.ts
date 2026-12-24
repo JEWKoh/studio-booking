@@ -33,17 +33,21 @@ import { ClassPicture, PICTURE_ALT, PictureName } from './class-picture';
           </ol>
         </nav>
         <article class="class-details">
-          <h1>{{ cls.title }}</h1>
-          <app-class-picture [picture]="cls.picture" [label]="alt(cls.picture)" />
-          <p class="lead">{{ cls.summary }}</p>
-          <ul class="facts">
-            <li>{{ level(cls) }}</li>
-            <li>{{ cls.duration_minutes }} minutes</li>
-            <li>{{ price(cls) }} per person</li>
-            <li>Minimum age: {{ cls.min_age }}</li>
-            <li>Up to {{ people(cls) }} in a group</li>
-          </ul>
-          <p><a class="btn btn-primary" routerLink="/book/time" [queryParams]="{ class: cls.slug }">Book this class</a></p>
+          <div class="class-head">
+            <div class="class-head-text">
+              <h1>{{ cls.title }}</h1>
+              <p class="lead">{{ cls.summary }}</p>
+              <ul class="facts">
+                <li>{{ level(cls) }}</li>
+                <li>{{ cls.duration_minutes }} minutes</li>
+                <li>{{ price(cls) }} per person</li>
+                <li>Minimum age: {{ cls.min_age }}</li>
+                <li>Up to {{ people(cls) }} in a group</li>
+              </ul>
+              <p><a class="btn btn-primary" routerLink="/book/time" [queryParams]="{ class: cls.slug }">Book this class</a></p>
+            </div>
+            <div class="class-head-art"><app-class-picture [picture]="cls.picture" [label]="alt(cls.picture)" /></div>
+          </div>
           <h2>About this class</h2>
           <p>{{ cls.description }}</p>
           <h2>Good to know</h2>
