@@ -7,7 +7,6 @@ import { App } from './app';
 import { appConfig } from './app.config';
 import { LiveRegionService } from './core/live-region.service';
 
-const BANNER = 'Demo studio: no real bookings, no real payments';
 const PAGES = ['/', '/classes', '/about', '/no-such-page'];
 
 @Component({ selector: 'app-thrower', template: '<h1>Boom</h1>{{ explode() }}' })
@@ -20,9 +19,15 @@ class Thrower {
 beforeEach(resetBrowserState);
 
 describe('F-SHELL-01 banner, landmarks and footer', () => {
-  it.each(PAGES)('T-SHELL-001: the banner is on %s', async (url: string) => {
+  it.each(PAGES)('T-SHELL-001: the header has no banner and no demo wording on %s', async (url: string) => {
     const { el } = await openApp(url);
-    expect(el.querySelector('header')?.textContent).toContain(BANNER);
+    expect(el.querySelector('header')?.textContent).not.toMatch(/demo|fictional|no real (bookings|payments)/i);
+  });
+
+  it.each(PAGES)('T-UX-016: the shell has no strip or banner before the header row on %s', async (url: string) => {
+    const { el } = await openApp(url);
+    expect(el.querySelectorAll('.demo-strip, .demo-mode-strip').length).toBe(0);
+    expect(el.querySelector('header')?.firstElementChild?.classList.contains('header-row')).toBe(true);
   });
 
   it.each(PAGES)('T-SHELL-002: landmarks are present and unique on %s', async (url: string) => {

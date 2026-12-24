@@ -3,6 +3,7 @@ import { byText, corpus, wait } from '../../../testing/booking-flow';
 import { readExample } from '../../../testing/contract';
 import { allCss, mediaBlocks, readSrc } from '../../../testing/files';
 import { openApp, resetBrowserState } from '../../../testing/harness';
+import { DEMO_MODE } from '../../core/demo-mode';
 import { BookingApi } from '../../core/api/booking-api';
 import { Booking } from '../../core/api/generated';
 import { formatSession, priceText } from '../../core/format';
@@ -40,7 +41,8 @@ describe('F-BOOK-10 step 4 confirmation', () => {
     const page = text(el.querySelector('main'));
     expect(page).toContain(priceText('USD', '113.22'));
     expect(page).toContain('Estimate');
-    expect(page).toContain('SAMPLE RATES');
+    expect(page).toContain('Rates are set by the studio and are for guidance only. The studio charges SGD.');
+    expect(page).not.toContain('SAMPLE RATES');
     const plain = { ...created, price_snapshot: { ...created.price_snapshot, display_currency: null, rate: null, rate_as_of: null, converted_total: null, rate_is_sample: null } };
     TestBed.resetTestingModule();
     resetBrowserState();
@@ -110,7 +112,23 @@ describe('F-BOOK-10 step 4 confirmation', () => {
     const { el } = await openConfirmation();
     expect(el.querySelector('main .confirmation')).not.toBeNull();
     expect(el.querySelector('main .no-print button')).not.toBeNull();
-    expect(text(el.querySelector('main'))).toContain('No payment was taken. Demo studio.');
+    expect(text(el.querySelector('main'))).toContain('No payment was taken.');
+    expect(text(el.querySelector('main'))).not.toMatch(/demo/i);
+  });
+
+  it('T-UX-013: the payment line never says pay at the studio, and the storage line shows only when the site runs without the server', async () => {
+    const without = await openConfirmation();
+    expect(text(without.el.querySelector('main'))).not.toMatch(/pay at the studio|kept in this browser/i);
+    TestBed.resetTestingModule();
+    resetBrowserState();
+    const app = await openApp('/classes', [{ provide: DEMO_MODE, useValue: true }]);
+    TestBed.inject(BookingStore).complete(created);
+    await app.router.navigateByUrl('/book/confirmation');
+    await app.fixture.whenStable();
+    const page = text(app.el.querySelector('main'));
+    expect(page).toContain('No payment was taken.');
+    expect(page).toContain('Your booking is kept in this browser.');
+    expect(page).not.toMatch(/pay at the studio|demo/i);
   });
 
   it('T-BOOK-053: the page is not there when no booking was made', async () => {

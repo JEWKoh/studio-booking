@@ -47,6 +47,18 @@ describe('NF-A11Y-02 focus', () => {
   });
 });
 
+describe('F-UX-01 sticky header offset', () => {
+  it('T-UX-019: the offset is derived from the header rows and is no longer the 7rem sized for the two strips', () => {
+    const css = allCss();
+    expect(css).not.toMatch(/--sticky-header-h:\s*7rem/);
+    expect(css).not.toContain('.demo-strip');
+    // one token value per width range, and the header is never shorter than it
+    expect(mediaBlock(css, /min-width:\s*48rem/)).toMatch(/--sticky-header-h:\s*8rem/);
+    expect(mediaBlock(css, /min-width:\s*72rem/)).toMatch(/--sticky-header-h:\s*4\.5rem/);
+    expect(mediaBlock(css, /min-width:\s*48rem/)).toMatch(/min-block-size:\s*var\(--sticky-header-h\)/);
+  });
+});
+
 describe('NF-A11Y-03 targets', () => {
   it('T-A11Y-005: controls are at least 44 px by the target token, and the WCAG minimum is recorded', () => {
     const css = allCss();

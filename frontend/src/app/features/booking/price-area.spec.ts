@@ -72,8 +72,9 @@ describe('F-PRICE-08 currency selector, Intl formatting, minor units, estimate w
     expect(line).toContain('0.7400');
     expect(line).toContain('1 January 2027');
     expect(line.toLowerCase()).toContain('estimate');
-    expect(line).toContain('SAMPLE RATES');
-    expect(line).toContain('The studio charges SGD');
+    expect(line).toContain('Rates are set by the studio and are for guidance only. The studio charges SGD.');
+    expect(line).not.toContain('SAMPLE RATES');
+    expect(line).not.toMatch(/demo|not real/i);
     expect(RecordingApi.quotes.at(-1)?.display_currency).toBe('USD');
   });
 

@@ -68,6 +68,16 @@ describe('NF-SEC-11 the .ics file', () => {
   });
 });
 
+describe('F-UX-07 the .ics text', () => {
+  it('T-UX-010: the calendar file holds no demo or fictional wording and the payment line is plain', () => {
+    const text = unfold(buildIcs(base));
+    expect(text).not.toMatch(/demo|fictional|sample|not real/i);
+    expect(unescapeText(get(text, 'LOCATION').value)).toBe('Kiln and Clay Studio, Singapore');
+    expect(get(text, 'PRODID').value).toBe('-//Kiln and Clay Studio//Booking//EN');
+    expect(unescapeText(get(text, 'DESCRIPTION').value)).toContain('No payment was taken.');
+  });
+});
+
 describe('NF-SEC-17 the corpus in the .ics builder', () => {
   it.each(corpus().map((e) => [e.id, e.value]))('T-SEC-049: corpus %s leaves exactly the expected properties', (_id, value) => {
     for (const text of [buildIcs(made(value)), buildIcs(made('Mei Tan', value))]) {
