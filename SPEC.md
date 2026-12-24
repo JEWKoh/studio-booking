@@ -438,6 +438,17 @@ Completion list of Part 10 (built in the sandbox; no browser ran, nothing was se
 - 10.6: bundle budget 341856 (D-119), D-117 and D-118, UIUX.md 4.14, UX case study, PROGRESS.md, close-out tests (T-CAL-048, T-CAL-054).
 - Status: built, unverified in a browser; the owner's check and e2e run decide.
 
+### 4.17 Part 10b: The focus is not taken from a control the visitor has reached
+
+- Services involved: frontend, scripts, docs. Backend, API, contracts, limits, seed, booking rules, `ci.yml`, `e2e.yml`, `pages.yml` and `layout-shift-budget.json` are not changed.
+- Needs: Part 10 (pull request #23, merged). Part 10b is a new branch `part-10b-focus-race` from main.
+- Reported: the owner's e2e run (21 of 23 passed). T-PROOF-001 and T-PROOF-002 failed at the manage step of `walkByKeyboard` with "Before Enter the field reference (#manage-reference) at /manage is different from what was typed: it holds 5 characters, first 5: "KC-MH"; 11 were typed" (T-PROOF-001) and "it holds 1 characters, first 1: "K"" (T-PROOF-002). The e-mail field was not reported. The same flow passes on the owner's machine, also with the CPU slowed 40 times.
+- Probable cause (read in the code, not reproduced): `RouteAnnouncer` runs `afterNextRender(() => focusHeading(doc))` after every navigation but the first, and `focusHeading` calls `h1.focus()` unconditionally. On a slow machine the render can come after the first keys, so the focus moves from the input to the heading while the visitor types. A real visitor on a slow phone has the same race (WCAG 3.2.2 On Input). D-120.
+- Fix: the announcer remembers the focused element when the navigation ends and moves the focus to the heading only when nothing else took it. The same rule is applied where a response, not a key or click, moves the focus. The e2e failure message names the element that holds the focus; the test is not changed otherwise.
+- Requirement F-SHELL-06 (`.kiro/specs/part-10b-focus-race/requirements.md`, scenarios in `features/shell.feature` tagged `@part10b`, tests T-SHELL-015 to T-SHELL-023 and T-PROOF-035, T-PROOF-036).
+- Batches: 10b.1 specification, 10b.2 tests, 10b.3 fix and diagnostic, 10b.4 close-out.
+- Status: built in the sandbox, no browser ran. The result is unverified until the owner's e2e run.
+
 ## 5. Contracts and shared constants (defined once)
 
 Other files refer to these sections and never redefine them. Numbers here are written once; a change is made here and in nowhere else.
@@ -734,6 +745,7 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | F-SHELL-03 | Friendly error page and 404 page with a way back | 1 | 1.3 | FE | shell |
 | F-SHELL-04 | Route announcements, focus move and scroll restoration | 1 | 1.3 | FE | shell |
 | F-SHELL-05 | One polite live region | 1 | 1.3 | FE | shell |
+| F-SHELL-06 | The focus is not moved from a control the visitor has already reached | 10b | 10b.3 | FE | shell |
 | F-CAT-01 | Class list API with search, filters, ordering, pagination | 2 | 2.2 | BE | catalog |
 | F-CAT-02 | Class by slug with upcoming sessions and seats left | 2 | 2.2 | BE | catalog |
 | F-API-01 | Problem error body with E_ codes and health endpoint | 2 | 2.2 | BE | catalog |
@@ -953,7 +965,7 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | NF-CAL-03 | Bundle at or under the cap | 10 | 10.6 | CI | calendar |
 | NF-CAL-04 | The end-to-end helpers choose the day first | 10 | 10.5 | E2E | calendar |
 
-Totals: 115 functional and 105 non-functional requirements (220). NF-TST-02 and NF-PRC-01 repeat as tasks in later batches (rollout). Cross-cutting browser behaviour is implemented where each component is built and proven end to end by F-PROOF-01 to F-PROOF-08.
+Totals: 116 functional and 105 non-functional requirements (221). NF-TST-02 and NF-PRC-01 repeat as tasks in later batches (rollout). Cross-cutting browser behaviour is implemented where each component is built and proven end to end by F-PROOF-01 to F-PROOF-08.
 
 ## 12. Known limitations
 

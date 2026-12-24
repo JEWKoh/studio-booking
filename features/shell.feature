@@ -94,3 +94,29 @@ Feature: App shell
     Given the message "Saved" was announced
     When "Saved" is announced again
     Then the region was cleared and set again
+
+  # F-SHELL-06: The focus is not moved from a control the visitor has already reached (Part 10b)
+
+  @F-SHELL-06 @part10b
+  Scenario: The heading gets the focus when nothing else has it
+    Given the visitor opened a page and the focus is on the body
+    When a navigation to another page ends
+    Then the focus moves to the h1 of the new page
+
+  @F-SHELL-06 @part10b
+  Scenario: The heading gets the focus when the clicked link is gone
+    Given the visitor clicked a link and the page changed so that the link is removed
+    When the page has rendered
+    Then the focus is on the h1
+
+  @F-SHELL-06 @part10b
+  Scenario: A field the visitor reached keeps the focus
+    Given a navigation ended and the visitor moved the focus to an input before the page rendered
+    When the page has rendered
+    Then the focus is still on the input and the page title is announced
+
+  @F-SHELL-06 @part10b
+  Scenario: A button the visitor reached keeps the focus
+    Given a navigation ended and the visitor moved the focus to a button before the page rendered
+    When the page has rendered
+    Then the focus is still on the button and the page title is announced
