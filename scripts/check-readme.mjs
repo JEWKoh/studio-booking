@@ -13,7 +13,7 @@ export const SECTIONS = ['## Proof', '## What it does', '## Built with', '## Qui
 // "Honest limits" must say at least one thing that was not tested or not run: "not tested", "not run",
 // "has not run", or "no <thing> test". The bare word "untested" is not enough ("Nothing here is untested").
 const NOT_TESTED = /\bnot (been )?(tested|run)\b|\bno [a-z ]*test\b/i;
-const STALE = [/has not been run end to end/i, /planning stage/i, /not seen in a browser/i];
+const STALE = [/has not been run end to end/i, /planning stage/i, /not seen in a browser/i, /did not open that site/i];
 // "the proof ran", "the end-to-end proof passed", "ran green": a claim that needs a run link.
 const CLAIMS_PROOF = /(proof|end-to-end)[^.\n]*\b(ran|passed|green)\b/i;
 
@@ -61,6 +61,10 @@ export function checkReadme(text, docFiles, baseDir) {
     problems.push('README claims a proof ran but has no workflow run link');
   }
   for (const re of STALE) if (re.test(text)) problems.push(`README has a stale phrase: ${re.source}`);
+  // A "Live site:" line is optional; when present it must be an https link.
+  for (const l of lines.filter((x) => /^Live site:/i.test(x))) {
+    if (!/^Live site: https:\/\/[^\s)]+/i.test(l)) problems.push('README "Live site:" line is not an https link');
+  }
   if (baseDir) for (const t of brokenLinks(text, baseDir)) problems.push(`README links ${t}, which does not exist`);
   return [...new Set(problems)];
 }

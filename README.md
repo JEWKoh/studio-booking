@@ -2,20 +2,22 @@
 
 A booking site for a made-up pottery studio, "Kiln and Clay Studio": find a class, pick a session, book it, and look the booking up again.
 
-**Status:** Parts 1 to 10b are built (booking site, proof, visual design, day calendar), and the end-to-end proof ran green on GitHub ([run 51606230117](https://github.com/JEWKoh/studio-booking/actions/runs/51606230117)). Nothing is hosted except the static demo build on GitHub Pages, which `pages.yml` deployed from `main`; its author did not open that site.
+**Status:** Parts 1 to 10b are built (booking site, proof, visual design, day calendar), and the end-to-end proof ran green on GitHub ([run 51606230117](https://github.com/JEWKoh/studio-booking/actions/runs/51606230117)). Nothing is hosted except the static demo build on GitHub Pages, which `pages.yml` deploys from `main`. The author opened that site on a phone.
+
+Live site: https://jewkoh.github.io/studio-booking/ (static build: bookings stay in your browser).
 
 ## Proof
 
 Real screenshots from the end-to-end run, not edited. All 130 are in [docs/PROOF.md](docs/PROOF.md).
 
-![Class details page, light theme, 1280 px.](docs/proof/screenshots/light-1280--classes-wheel-throwing-basics.png)
-Class details page, light theme, 1280 px.
+![Home page, light theme, 1280 px.](docs/proof/screenshots/light-1280--.png)
+Home page, light theme, 1280 px.
 
-![Booking confirmation, light theme, 1280 px.](docs/proof/screenshots/light-1280-confirmation.png)
-Booking confirmation, light theme, 1280 px.
+![Choosing a day and a time on the calendar, light theme, 1280 px.](docs/proof/screenshots/light-1280--book-time-class-wheel-throwing-basics.png)
+Choosing a day and a time on the calendar, light theme, 1280 px.
 
-![Booking confirmation, dark theme, 320 px.](docs/proof/screenshots/dark-320-confirmation.png)
-Booking confirmation, dark theme, 320 px.
+![Choosing a day and a time on the calendar, dark theme, 320 px.](docs/proof/screenshots/dark-320--book-time-class-wheel-throwing-basics.png)
+Choosing a day and a time on the calendar, dark theme, 320 px.
 
 ## What it does
 
