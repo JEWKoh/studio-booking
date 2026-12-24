@@ -226,6 +226,7 @@
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
   --content-max: 72rem;
   --target-min: 2.75rem;
+  --chip-h: 2rem;
   --focus-ring: 3px;
   --focus-offset: 2px;
   --sticky-header-h: 4.5rem;
