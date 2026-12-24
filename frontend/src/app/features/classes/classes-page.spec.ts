@@ -223,9 +223,13 @@ describe('F-SRCH-03 cards and the announced count', () => {
     expect(card.querySelector('a[href^="/book/time"]')?.textContent?.trim()).toBe('Book');
   });
 
-  it('T-SRCH-012: a card links to the class details with a validated slug', async () => {
+  // Part 9b (D-100, F-VIS-03): a card has one tab stop. The title is no longer a link to the details; the one link names the class and
+  // carries a validated slug. The details are reached from Home, from the time page (T-VIS-029) and from the sitemap.
+  it('T-SRCH-012: a card has one link, and its slug is validated', async () => {
     const { el } = await open('/classes?q=wheel');
-    expect(cards(el)[0].querySelector('h2 a')?.getAttribute('href')).toBe('/classes/wheel-throwing-basics');
+    const links = cards(el)[0].querySelectorAll('a');
+    expect(links.length).toBe(1);
+    expect(links[0].getAttribute('href')).toBe('/book/time?class=wheel-throwing-basics');
   });
 
   it('T-SRCH-013: the count is announced as plural', async () => {

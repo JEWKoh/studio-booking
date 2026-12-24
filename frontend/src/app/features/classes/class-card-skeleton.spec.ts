@@ -32,14 +32,17 @@ describe('F-UX-03 class card', () => {
       expect(card.querySelectorAll('a.btn-primary').length).toBe(1);
       expect(card.lastElementChild!.matches('a.btn-primary.card-action-slot')).toBe(true);
       expect(card.lastElementChild!.textContent!.trim()).toBe('Book');
-      expect(card.querySelector('h2 a')!.getAttribute('href')).toMatch(/^\/classes\//);
+      // Part 9b (D-100): the card has one link, the Book button; the title is not a link.
+      expect(card.querySelector('h2 a')).toBeNull();
+      expect(card.querySelectorAll('a').length).toBe(1);
+      expect(card.querySelector('a')!.getAttribute('href')).toMatch(/^\/book\/time\?class=[a-z0-9-]+$/);
     }
   });
 
   it('T-UX-025: cards in a row get equal heights from the grid and the Book link sits at the foot', () => {
     const css = allCss();
     expect(ruleBody(css, /\.class-grid\s*$/)).toMatch(/display:\s*grid/);
-    expect(ruleBody(css, /\.class-grid\s*$/)).toMatch(/minmax\(min\(16rem, 100%\), 1fr\)/);
+    expect(ruleBody(css, /\.class-grid\s*$/)).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/); // 2 and 3 columns from 40rem and 64rem: T-VIS-017
     expect(css).toMatch(/\.class-card\s*\{[^}]*flex-direction:\s*column/);
     expect(css).toMatch(/\.class-card \.card-action-slot\s*\{[^}]*margin-block-start:\s*auto/);
   });
@@ -75,7 +78,7 @@ describe('F-UX-04 skeleton that reserves the card', () => {
 
   it('T-UX-029: the skeleton and the card share one picture ratio, one set of part rules in rem, and no fixed px height', () => {
     const css = allCss();
-    expect(ruleBody(css, /\.class-picture-slot\s*$/)).toMatch(/aspect-ratio:\s*120\s*\/\s*90/);
+    expect(ruleBody(css, /\.class-picture-slot\s*$/)).toMatch(/aspect-ratio:\s*3\s*\/\s*2/);
     for (const part of ['.card-title-slot', '.card-summary-slot', '.card-facts-slot', '.card-next-slot', '.card-action-slot', '.result-count']) {
       const body = ruleBody(css, new RegExp(`${part.replace('.', '\\.')}(?![-\\w])\\s*$`));
       expect(body, part).toMatch(/min-block-size:\s*(calc\(|var\(--target-min\))/);
@@ -86,7 +89,7 @@ describe('F-UX-04 skeleton that reserves the card', () => {
     expect(css).not.toMatch(/\.skeleton-line/);
   });
 
-  it('T-UX-029: the picture ratio of the slot is the viewBox of the drawing', async () => {
+  it('T-UX-029: the drawing keeps its 4 to 3 viewBox and is centred in the 3 to 2 slot', async () => {
     const source = (await import('node:fs')).readFileSync('src/app/features/classes/class-picture.ts', 'utf8');
     expect(source).toContain('viewBox="0 0 120 90"');
   });

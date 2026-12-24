@@ -46,7 +46,7 @@ describe('F-UX-02 Home as a landing page', () => {
     const levels = Array.from(main(el).querySelectorAll('h1, h2, h3, h4')).map((h) => h.tagName);
     expect(levels[0]).toBe('H1');
     expect(levels.filter((l) => l === 'H1').length).toBe(1);
-    expect(levels.filter((l) => l === 'H2').length).toBe(3);
+    expect(levels.filter((l) => l === 'H2').length).toBe(4); // steps, classes, next available, about (Part 9b)
     expect(levels.filter((l) => l === 'H3').length).toBe(6);
     expect(levels).not.toContain('H4');
   });
@@ -63,18 +63,18 @@ describe('F-UX-02 Home as a landing page', () => {
     expect(items[2]).toMatch(/confirm/i);
   });
 
-  it('T-UX-022: the six classes are compact cards, each with a link to its page and one View and book action', async () => {
+  it('T-UX-022: the six classes are compact cards, each with one View and book action to its page and no second link (D-100)', async () => {
     const { el } = await openApp('/');
     await vi.waitFor(() => expect(el.querySelectorAll('main .class-card').length).toBe(6));
     for (const card of Array.from(el.querySelectorAll('main .class-card'))) {
-      const slug = card.querySelector('h3 a')!.getAttribute('href')!;
-      expect(slug).toMatch(/^\/classes\/[a-z0-9-]+$/);
+      expect(card.querySelector('h3 a')).toBeNull();
       expect(card.querySelector('app-class-picture svg')).not.toBeNull();
-      const actions = Array.from(card.querySelectorAll('a.btn-primary'));
-      expect(actions.length).toBe(1);
-      expect(actions[0].textContent?.trim()).toBe('View and book');
-      expect(actions[0].getAttribute('href')).toBe(slug);
-      expect(actions[0].getAttribute('aria-label')).toBe(`View and book ${card.querySelector('h3')!.textContent!.trim()}`);
+      const links = Array.from(card.querySelectorAll('a'));
+      expect(links.length).toBe(1);
+      expect(links[0].classList.contains('btn-primary')).toBe(true);
+      expect(links[0].textContent?.trim()).toBe('View and book');
+      expect(links[0].getAttribute('href')).toMatch(/^\/classes\/[a-z0-9-]+$/);
+      expect(links[0].getAttribute('aria-label')).toBe(`View and book ${card.querySelector('h3')!.textContent!.trim()}`);
     }
   });
 
@@ -101,10 +101,10 @@ describe('F-UX-02 Home as a landing page', () => {
       expect(body, part).toMatch(/min-block-size:\s*[\d.]+(rem|em)|min-block-size:\s*calc\(|min-block-size:\s*var\(--target-min\)/);
       expect(body, part).not.toMatch(/\d\s*px/);
     }
-    const slot = ruleBody(css, /\.class-picture-slot(?![-\w])/);
-    expect(slot).toMatch(/aspect-ratio:\s*120\s*\/\s*90/);
-    expect(readSrc('app/pages/home-page.ts')).toContain('card-title-slot');
-    expect(readSrc('app/pages/home-page.ts')).toContain('card-facts-slot');
+    const slot = ruleBody(css, /^\s*\.class-picture-slot\s*$/);
+    expect(slot).toMatch(/aspect-ratio:\s*3\s*\/\s*2/);
+    expect(readSrc('app/features/classes/class-card.ts')).toContain('card-title-slot');
+    expect(readSrc('app/features/classes/class-card.ts')).toContain('card-facts-slot');
   });
 
   it('T-UX-022: a failed list shows the message and a Retry button that loads the classes again', async () => {
