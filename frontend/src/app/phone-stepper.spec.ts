@@ -31,6 +31,15 @@ describe('F-VIS-11 compact stepper', () => {
     expect(label).toMatch(/clip|clip-path|inline-size:\s*1px/);
     expect(px(decl(rules(narrow, '.step-mark') + rules(css, '.step-mark'), 'inline-size') ?? '')).toBeGreaterThanOrEqual(24);
     expect(rules(narrow, '.stepper-summary')).toMatch(/min-inline-size:\s*0/);
+    // The longest summary ("Step 4 of 4: Confirmation", 25 characters at 0.55 em) wraps to at most two lines inside the 56 px row (review issue 6).
+    // Text is not clipped (T-A11Y-008 forbids overflow: hidden on text), so the size and line height are what keep it inside.
+    const summary = rules(narrow, '.stepper-summary');
+    const size = px(decl(summary, 'font-size') ?? '');
+    expect(decl(summary, 'line-height'), 'a tight line height on the summary').toBe('var(--lh-tight)');
+    const lineHeight = 1.15; // --lh-tight in tokens.css
+    expect(size, 'a font size set on the summary').toBeLessThanOrEqual(16);
+    const lines = Math.ceil((25 * 0.55 * size) / 170);
+    expect(lines * size * lineHeight).toBeLessThanOrEqual(56);
     const wide = blocks(/min-width:\s*40rem/);
     expect(wide).toMatch(/\.stepper\s*\{[^}]*grid-template-columns:\s*repeat\(4,/);
   });

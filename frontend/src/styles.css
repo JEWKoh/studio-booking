@@ -380,8 +380,15 @@ header.site-header.is-scrolled::after {
   }
 }
 
-/* On the narrowest phones (under 24rem) the mark goes first so the row fits in 64 px of height at 320 px. */
-@media (max-width: 23.99rem) {
+/* Under 40rem the brand is 17 px (--text-base) so "Kiln and Clay" fits beside "Book" and the menu button at 320 px (D-106). */
+@media (max-width: 39.99rem) {
+  .brand {
+    font-size: var(--text-base);
+  }
+}
+
+/* Under 22.5rem (360 px) the mark goes first so the row fits in 64 px of height at 320 px; from 360 px the mark fits (design.md 5.2). */
+@media (max-width: 22.49rem) {
   .brand-mark {
     display: none;
   }
@@ -644,6 +651,8 @@ main > app-class-details-page {
     min-inline-size: 0;
     margin: 0;
     overflow-wrap: anywhere;
+    font-size: var(--text-sm);
+    line-height: var(--lh-tight);
   }
 
   .stepper-bar {

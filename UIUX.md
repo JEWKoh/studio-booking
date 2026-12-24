@@ -184,7 +184,7 @@ Not seen in a browser; judged from templates and style sheets until the owner's 
 
 Not seen in a browser; every width is calculated from the style sheets (design.md 5.2) and unverified until the owner's screenshots and the next e2e run.
 
-- Header: one row of at most 64 px (`--sticky-header-h 4rem`). The brand is the mark and "Kiln and Clay" under 40rem and "Kiln and Clay Studio" from 40rem, `nowrap`; the link name is always "Kiln and Clay Studio". Menu, theme button and the primary link are `flex: none`, `nowrap`, at least 44 by 44 px. The menu button is named "Menu" by `aria-label` at every width; the word shows from 27rem. The primary link reads "Book" on a phone and is named "Book a class".
+- Header: one row of at most 64 px (`--sticky-header-h 4rem`). The brand is the mark (hidden under 22.5rem, where it does not fit) and "Kiln and Clay" at 17 px under 40rem and "Kiln and Clay Studio" from 40rem, `nowrap`; the link name is always "Kiln and Clay Studio". Menu, theme button and the primary link are `flex: none`, `nowrap`, at least 44 by 44 px. The menu button is named "Menu" by `aria-label` at every width; the word shows from 27rem. The primary link reads "Book" on a phone and is named "Book a class".
 - Stepper: under 40rem one compact row; from 40rem the grid of four. The state is text after a comma, never brackets.
 - Class details: one primary action "Book this class" (the bar below 48rem, the booking card from 48rem), on one line with the price; no gap over 24 px above the drawing.
 - Class card: the one link is stretched over the card (one tab stop, the focus ring on the card). Home name "View and book <title>"; Classes name "Book <title>" (D-110).

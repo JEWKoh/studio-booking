@@ -36,7 +36,7 @@ One row, `flex-wrap: nowrap`, height token `--sticky-header-h` lowered from 4.5r
 
 The visible text changes with the width; the accessible names do not:
 
-| Part | Below 24rem | 24rem to 26.99rem | 27rem to 39.99rem | 40rem and wider |
+| Part | Below 22.5rem | 22.5rem to 26.99rem | 27rem to 39.99rem | 40rem and wider |
 |---|---|---|---|---|
 | Brand mark | hidden | shown | shown | shown |
 | Brand text | "Kiln and Clay" | "Kiln and Clay" | "Kiln and Clay" | "Kiln and Clay Studio" |
@@ -45,17 +45,17 @@ The visible text changes with the width; the accessible names do not:
 
 Names: brand link `aria-label="Kiln and Clay Studio"`; CTA `aria-label="Book a class"`; menu `aria-label="Menu"`. Markup: `brand-name` holds `<span class="brand-short">Kiln and Clay</span><span class="brand-rest"> Studio</span>`; the CTA holds `Book<span class="cta-rest"> a class</span>`; `.brand-rest` and `.cta-rest` are `display: none` below 40rem.
 
-Width calculation (not measured in a browser). Constants: row padding 2 x 16 = 32 px; gap between items 12 px (`--s-3`); target 44 px; mark 32 px plus 8 px gap = 40 px; brand text 13 characters (short) or 20 (full) at 0.6 em per character, 17 px below 40rem and 20 px from 40rem; button text at 0.55 em per character at 17 px; button padding 2 x 18 px (16 px and a 2 px border). Results:
+Width calculation (not measured in a browser). Constants: row padding 2 x 16 = 32 px; gap between items 12 px (`--s-3`); target 44 px; mark 32 px plus 8 px gap = 40 px; brand text 13 characters (short) or 20 (full) at 0.6 em per character, 17 px below 40rem (`.brand` is `--text-base` there) and 20 px from 40rem (`--text-lg`); T-VIS-050 reads both sizes from the style sheet; button text at 0.55 em per character at 17 px; button padding 2 x 18 px (16 px and a 2 px border). Results:
 
 | Window | Row width available | Brand | "Book" button | Menu button | 2 gaps | Sum | Slack |
 |---|---|---|---|---|---|---|---|
 | 320 | 288 | 132.6 (no mark) | 73.4 | 44 | 24 | 274.0 | 14.0 |
-| 360 | 328 | 132.6 (no mark) | 73.4 | 44 | 24 | 274.0 | 54.0 |
+| 360 | 328 | 172.6 (mark shown) | 73.4 | 44 | 24 | 314.0 | 14.0 |
 | 390 | 358 | 172.6 | 73.4 | 44 | 24 | 314.0 | 44.0 |
 | 430 | 398 | 172.6 | 73.4 | 44 | 24 | 314.0 | 84.0 |
 | 768 | 736 | 280.0 (mark and full name) | 148.2 ("Book a class") | 93.4 (with "Menu") | 24 | 545.6 | 190.4 |
 
-Edges: at 432 (27rem) the menu has its label: 172.6 + 73.4 + 93.4 + 24 = 363.4 against 400, slack 36.6. At 640 (40rem) the full name and "Book a class": 280.0 + 148.2 + 93.4 + 24 = 545.6 against 608, slack 62.4. At 383 (just under 24rem) the mark is hidden: 274.0 against 351. The brand has `min-inline-size: 0`, but `white-space: nowrap`, so a mistake in the estimate would clip and not wrap; the slack of at least 14 px at 320 is the margin for that. The height is one row of at most 64 px at every width (the 44 px targets sit inside it).
+Edges: at 432 (27rem) the menu has its label: 172.6 + 73.4 + 93.4 + 24 = 363.4 against 400, slack 36.6. At 640 (40rem) the full name and "Book a class": 280.0 + 148.2 + 93.4 + 24 = 545.6 against 608, slack 62.4. At 359 (just under 22.5rem) the mark is hidden: 274.0 against 327. At 360 the mark shows: 314.0 against 328, slack 14.0. At 320 the mark does not fit (314.0 against 288), so it stays hidden there: a deviation from the brief, which asked for mark plus text. The brand has `min-inline-size: 0`, but `white-space: nowrap`, so a mistake in the estimate would clip and not wrap; the slack of at least 14 px at 320 is the margin for that. The height is one row of at most 64 px at every width (the 44 px targets sit inside it).
 
 Buttons: `.menu-button`, `.theme-button` and `.nav-cta` have `flex: none`, `white-space: nowrap`, `min-inline-size` and `min-block-size` of `--target-min` (44 px). The brand takes the remaining width.
 
