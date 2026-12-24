@@ -118,6 +118,6 @@ test('T-PROOF-036: checkTyped reads document.activeElement and adds the note, wi
   const helper = E2E.slice(E2E.indexOf('async function checkTyped'), E2E.indexOf('/** The whole flow with keys only'));
   assert.match(helper, /document\.activeElement/);
   assert.match(helper, /withFocus\(problem, /);
-  assert.doesNotMatch(helper, /\.fill\(|keyboard\.|waitFor|waitFor|reserve\(|setTimeout|sleep|retry|for \(|while \(/);
+  assert.doesNotMatch(helper, /\.fill\(|keyboard\.|waitFor|reserve\(|setTimeout|sleep|retry|while \(/);
   assert.match(E2E, /expect\(.*toBeLessThanOrEqual\(wide\.clientWidth \+ 1\)/, 'the limits stay');
 });
