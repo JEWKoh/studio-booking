@@ -63,32 +63,39 @@ const choose = (control: HTMLSelectElement, value: string) => {
 beforeEach(resetBrowserState);
 
 describe('F-SESS-02 step 1 route, class choice, sessions grouped by day', () => {
-  it('T-SESS-008: sessions are listed under day headings in date order', async () => {
+  // Part 10 (F-CAL-05): the page lists the chosen day only, under its heading; the other days are in the calendar. Changed on purpose: the old test
+  // asked for several day headings in date order, which the long list of all days had.
+  it('T-SESS-008: the sessions of the chosen day are listed under the heading of that day', async () => {
     const { el } = await open('/book/time?class=wheel-throwing-basics');
     expect(el.querySelector('main h1')?.textContent?.trim()).toBe('Choose a time');
     expect(el.querySelector('.stepper-summary')?.textContent?.trim()).toBe('Step 1 of 4: Choose a time');
     const days = Array.from(el.querySelectorAll<HTMLElement>('main time[datetime]')).map((t) => t.getAttribute('datetime')!);
-    expect(days.length).toBeGreaterThan(3);
-    expect([...days].sort()).toEqual(days);
-    expect(new Set(days).size).toBe(days.length);
+    expect(days).toEqual(['2027-01-05']);
     expect(headings(el).some((h) => /^(Tuesday|Wednesday), \d{1,2} January 2027$/.test(h))).toBe(true);
+    expect(Array.from(el.querySelectorAll('button.cal-day')).filter((b) => /, \d+ sessions?$/.test(b.getAttribute('aria-label')!)).length).toBe(12);
   });
 
-  it('T-SESS-009: with no class a class choice is shown first and sessions appear after a class is chosen', async () => {
+  // Part 10 (D-117): the first option is "All classes" and the sessions of every class of the first day are listed at once. Changed on purpose: the
+  // old test expected an empty page until a class was chosen and the old option "Choose a class".
+  it('T-SESS-009: with no class the first option is "All classes", every class is listed, and a class narrows the list', async () => {
     const { el, fixture, router } = await open('/book/time');
     const select = el.querySelector<HTMLSelectElement>('select#time-class')!;
     expect(el.querySelector('label[for="time-class"]')?.textContent?.trim()).toBe('Class');
     expect(select.options.length).toBe(7);
-    expect(radios(el).length).toBe(0);
+    expect(select.options[0].textContent?.trim()).toBe('All classes');
+    expect(radios(el).length).toBe(6);
     choose(select, 'wheel-throwing-basics');
     await settle(fixture);
     expect(router.url).toBe('/book/time?class=wheel-throwing-basics');
-    expect(radios(el).length).toBeGreaterThan(3);
+    expect(radios(el).length).toBe(1);
   });
 
   it('T-SESS-010: choosing a session puts its id in the URL and enables Continue', async () => {
     const { el, fixture, router } = await open('/book/time?class=wheel-throwing-basics');
     expect(cont(el).disabled).toBe(true);
+    // Part 10: the first day (5 January) holds the sold-out session of the seed, so the visitor chooses 6 January in the calendar first. Changed on purpose.
+    el.querySelector<HTMLButtonElement>('button.cal-day[data-day="2027-01-06"]')!.click();
+    await settle(fixture);
     const target = radios(el).find((r) => !r.disabled)!;
     target.click();
     await settle(fixture);
@@ -103,16 +110,19 @@ describe('F-SESS-02 step 1 route, class choice, sessions grouped by day', () => 
     expect(router.url).toBe(`/book/details?class=wheel-throwing-basics&session=${target.value}&participants=1`);
   });
 
-  it('T-SESS-011: sessions are radio inputs with a text label and there is no calendar widget', async () => {
+  // Part 10: the page has a calendar now (a grid of buttons), still no date input and no table. Changed on purpose: the old test forbade a grid.
+  it('T-SESS-011: sessions are radio inputs with a text label, the day is a calendar of buttons, and there is no date input', async () => {
     const { el } = await open('/book/time?class=wheel-throwing-basics');
     const all = radios(el);
-    expect(all.length).toBeGreaterThan(3);
+    expect(all.length).toBe(1);
     for (const r of all) {
       const label = el.querySelector(`label[for="${r.id}"]`);
       expect(label?.textContent?.trim().length).toBeGreaterThan(3);
     }
     expect(el.querySelector('fieldset.session-days legend')?.textContent?.trim()).toBe('Choose a time');
-    expect(el.querySelector('input[type="date"], input[type="datetime-local"], [role="grid"], table:not(.price-table)')).toBeNull(); // the price breakdown (Part 4) is the one table allowed
+    expect(el.querySelector('input[type="date"], input[type="datetime-local"], table:not(.price-table)')).toBeNull(); // the price breakdown (Part 4) is the one table allowed
+    expect(el.querySelectorAll('[role="grid"]').length).toBe(1);
+    expect(el.querySelectorAll('[role="grid"] button.cal-day').length).toBe(31);
   });
 
   it('T-SESS-012: Continue says why it is off', async () => {
@@ -124,18 +134,17 @@ describe('F-SESS-02 step 1 route, class choice, sessions grouped by day', () => 
 });
 
 describe('F-SESS-03 session filters by level and day', () => {
-  it('T-SESS-013: the day filter shows only that weekday, keeps it in the URL and announces the count', async () => {
-    const live = { announce: vi.fn(), message: () => '', takeNote: () => '' };
-    const { el, fixture, router } = await open('/book/time?class=wheel-throwing-basics', [...demo, { provide: LiveRegionService, useValue: live }]);
-    const before = radios(el).length;
-    choose(el.querySelector<HTMLSelectElement>('select#time-day')!, 'sat');
+  // Part 10 (F-CAL-05 R5): the weekday filter is retired. The day is chosen in the calendar; the count is said in the status line (a live region).
+  // Changed on purpose: the old test chose a weekday in a select, kept it in the URL and announced the count through the shell region.
+  it('T-SESS-013: the day is chosen in the calendar: only that day is listed, the count is said, and the URL does not change', async () => {
+    const { el, fixture, router } = await open('/book/time?class=wheel-throwing-basics');
+    expect(el.querySelector('select#time-day')).toBeNull();
+    el.querySelector<HTMLButtonElement>('button.cal-day[data-day="2027-01-09"]')!.click(); // a Saturday
     await settle(fixture);
-    expect(router.url).toBe('/book/time?class=wheel-throwing-basics&day=sat');
-    const after = radios(el).length;
-    expect(after).toBeGreaterThan(0);
-    expect(after).toBeLessThan(before);
-    expect(headings(el).filter((h) => /\d{4}$/.test(h)).every((h) => h.startsWith('Saturday'))).toBe(true);
-    expect(live.announce).toHaveBeenCalledWith(`${after} sessions found`);
+    expect(router.url).toBe('/book/time?class=wheel-throwing-basics');
+    expect(radios(el).length).toBe(1);
+    expect(headings(el).filter((h) => /\d{4}$/.test(h)).some((h) => h.startsWith('Saturday'))).toBe(true);
+    expect(el.querySelector('.day-status')!.textContent!.trim()).toBe('1 session on Saturday 9 January 2027');
   });
 
   it('T-SESS-014: with no class chosen the level filter shows only that level', async () => {
@@ -144,9 +153,10 @@ describe('F-SESS-03 session filters by level and day', () => {
     choose(el.querySelector<HTMLSelectElement>('select#time-level')!, 'advanced');
     await settle(fixture);
     expect(router.url).toBe('/book/time?level=advanced');
-    const labels = radios(el).map((r) => el.querySelector(`label[for="${r.id}"]`)!.textContent!);
-    expect(labels.length).toBeGreaterThan(2);
-    expect(labels.every((l) => l.includes('Advanced vase throwing'))).toBe(true);
+    // Part 10: the class name is the heading of a group of the day list, not a part of each row. Changed on purpose.
+    const titles = Array.from(el.querySelectorAll('.class-group h3')).map((h) => h.textContent!.trim());
+    expect(radios(el).length).toBe(1);
+    expect(titles).toEqual(['Advanced vase throwing']);
   });
 
   it('T-SESS-014: with a class chosen there is no level filter', async () => {
@@ -154,15 +164,16 @@ describe('F-SESS-03 session filters by level and day', () => {
     expect(el.querySelector('select#time-level')).toBeNull();
   });
 
-  it('T-SESS-015: no match says so and Clear filters removes the filters', async () => {
-    const { el, fixture, router } = await open('/book/time?class=wheel-throwing-basics&day=mon');
+  // Part 10: the weekday filter is gone, so "no match" is a level that no session has. Changed on purpose: the old test used ?day=mon.
+  it('T-SESS-015: no match says so and Clear filters removes the filter', async () => {
+    const { el, fixture, router } = await open('/book/time?level=intermediate', fake([item(1, '2027-01-06T02:00:00Z', 4)]));
     expect(radios(el).length).toBe(0);
     expect(el.querySelector('main')!.textContent).toContain('No sessions match these filters.');
     const clear = Array.from(el.querySelectorAll<HTMLButtonElement>('main button')).find((b) => b.textContent!.trim() === 'Clear filters')!;
     clear.click();
     await settle(fixture);
-    expect(router.url).toBe('/book/time?class=wheel-throwing-basics');
-    expect(radios(el).length).toBeGreaterThan(3);
+    expect(router.url).toBe('/book/time');
+    expect(radios(el).length).toBe(1);
   });
 });
 
@@ -178,12 +189,15 @@ describe('F-SESS-04 sold-out sessions stay visible', () => {
   });
 
   it('T-SESS-017: with more participants than seats the session says Only N seats left and is not selectable', async () => {
-    const { el } = await open('/book/time?class=wheel-throwing-basics&participants=3', fake([item(1, '2027-01-05T02:00:00Z', 2), item(2, '2027-01-06T02:00:00Z', 5)]));
-    const [first, second] = radios(el);
+    const { el, fixture } = await open('/book/time?class=wheel-throwing-basics&participants=3', fake([item(1, '2027-01-05T02:00:00Z', 2), item(2, '2027-01-06T02:00:00Z', 5)]));
+    const [first] = radios(el); // Part 10: one day is listed at a time; the second session is on 6 January. Changed on purpose.
+    expect(radios(el).length).toBe(1);
     expect(first.disabled).toBe(true);
-    expect(second.disabled).toBe(false);
     expect(first.closest('li')!.textContent).toContain('Only 2 seats left');
     expect(first.closest('li')!.querySelector('a')?.getAttribute('href')).toContain('session=2');
+    el.querySelector<HTMLButtonElement>('button.cal-day[data-day="2027-01-06"]')!.click();
+    await settle(fixture);
+    expect(radios(el)[0].disabled).toBe(false);
   });
 
   it('T-SESS-017: one seat is written in the singular', async () => {
@@ -202,10 +216,14 @@ describe('F-SESS-04 sold-out sessions stay visible', () => {
 });
 
 describe('review round: honest messages', () => {
-  it('T-SESS-016: under a day filter the sold-out line says the later search is limited to that weekday', async () => {
+  // Part 10: there is no weekday filter, so the later search is never limited to a weekday and the line has no weekday. An old ?day= link is ignored.
+  // Changed on purpose: the old test expected "on a Saturday" under a day filter.
+  it('T-SESS-016: an old ?day= link is ignored: the sold-out line does not name a weekday', async () => {
     const { el } = await open('/book/time?class=wheel-throwing-basics&day=sat', fake([item(1, '2027-01-09T02:00:00Z', 0)]));
     const text = radios(el)[0].closest('li')!.textContent!;
-    expect(text).toContain('No later session with seats on a Saturday');
+    expect(text).toContain('No later session with seats');
+    expect(text).not.toContain('on a');
+    expect(text).not.toContain('Saturday');
   });
 
   it('T-SESS-016: without a day filter the sold-out line keeps the plain text', async () => {
@@ -215,16 +233,17 @@ describe('review round: honest messages', () => {
     expect(text).not.toContain('on a');
   });
 
-  it('T-SESS-008: when the list has a next page the page says more sessions match', async () => {
+  // Part 10: a day no longer narrows the list (the calendar holds every loaded day), so the notice names the class instead. Changed on purpose.
+  it('T-SESS-008: when the list has a next page the page says more sessions exist than the calendar shows', async () => {
     const results = fake([item(1, '2027-01-05T02:00:00Z', 4)]);
     FakeSessionsApi.next = '/api/v1/sessions/?class=wheel-throwing-basics&page=2';
     const { el } = await open('/book/time?class=wheel-throwing-basics', results);
-    expect(el.querySelector('main')!.textContent).toContain('More sessions match. Choose a day to narrow the list.');
+    expect(el.querySelector('main')!.textContent).toContain('More sessions exist than the calendar shows. Choose one class to see its days.');
   });
 
   it('T-SESS-008: with no next page there is no more-sessions notice', async () => {
     const { el } = await open('/book/time?class=wheel-throwing-basics', fake([item(1, '2027-01-05T02:00:00Z', 4)]));
-    expect(el.querySelector('main')!.textContent).not.toContain('More sessions match');
+    expect(el.querySelector('main')!.textContent).not.toContain('More sessions exist');
   });
 });
 
@@ -288,15 +307,17 @@ describe('F-TIME-01 studio time and visitor time', () => {
 });
 
 describe('step 1 states', () => {
-  it('T-SESS-008: asks the API for the class, the filters and a full page', async () => {
+  // Part 10: the day is chosen in the browser, so no day parameter is sent. Changed on purpose: the old test expected `day: 'sat'` in the request.
+  it('T-SESS-008: asks the API for the class and a full page, once, and sends no day', async () => {
     await open('/book/time?class=wheel-throwing-basics&day=sat', fake([item(1, '2027-01-09T02:00:00Z', 4)]));
-    expect(FakeSessionsApi.asked.at(-1)).toEqual({ class: 'wheel-throwing-basics', day: 'sat', page_size: '100' });
+    expect(FakeSessionsApi.asked).toEqual([{ class: 'wheel-throwing-basics', page_size: '100' }]);
   });
 
-  it('T-SESS-009: an unknown class in the URL is treated as no class', async () => {
+  // Part 10: no class is "All classes", which lists every class of the first day. Changed on purpose: the old test expected no radio.
+  it('T-SESS-009: an unknown class in the URL is treated as no class, that is All classes', async () => {
     const { el } = await open('/book/time?class=nope-nope');
     expect(el.querySelector<HTMLSelectElement>('select#time-class')!.value).toBe('');
-    expect(radios(el).length).toBe(0);
+    expect(radios(el).length).toBe(6);
   });
 
   it('T-SESS-008: a failed list shows a message with Retry', async () => {
