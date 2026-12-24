@@ -55,6 +55,7 @@ Run [51510693939](https://github.com/JEWKoh/studio-booking/actions/runs/51510693
 - [docs/SEO.md](docs/SEO.md): public and private pages, sitemap, what is not claimed.
 - [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md): WCAG 2.2 A and AA criteria and how each is met or not.
 - [docs/UX-CASE-STUDY.md](docs/UX-CASE-STUDY.md): nine UX decisions with problem, alternative, heuristic and test.
+- [docs/UX-REFINEMENT.md](docs/UX-REFINEMENT.md): the Part 9 audit of the pages, the visible-copy hits and what was not done.
 - [docs/BUILD-PROMPT.md](docs/BUILD-PROMPT.md): the prompt the owner pastes to build the next Part.
 - `.kiro/specs/part-<N>-<name>/`: requirements, design and tasks for each Part.
 

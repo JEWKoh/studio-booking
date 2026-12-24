@@ -1,0 +1,72 @@
+# UX refinement audit (Part 9)
+
+Status: audit of the code at 4c0a1d1, written in batch 9.1 (K-9.1.2). Nothing was seen on a screen: no browser ran, so every row below is judged from templates, `frontend/src/styles.css`, `tokens.css`, UIUX.md and docs/ACCESSIBILITY.md. Requirements are F-UX-nn and NF-UX-nn in SPEC.md (batch 9.2). Look and copy change; behaviour, API, backend, limits and seed numbers do not.
+
+## 1. What is true about payment
+
+SPEC.md:19 says "No payment is taken anywhere", SPEC.md:15 says no real payments, and the booking code has no payment step or "pay at the studio" path (the review and details pages say "No payment is taken."). So the site may say "No payment is taken" and nothing about paying at the studio. Rates: the studio sets them, they are for guidance only, the studio charges SGD (price-area.ts and quote-table.ts already say the last part).
+
+## 2. Findings
+
+Order: Classes, class details, time, details, review, confirmation, Manage, then shell and Home. Skills: UIP = ui-ux-pro-max, HM = hallmark, TS = taste-skill (design-taste-frontend), EM = emil.
+
+| ID | Page | Visitor sees now | Skill and principle (own words) | Change | Files |
+|---|---|---|---|---|---|
+| U-01 | Classes | The loading list is 3 boxes of 8rem with two bars and no count line; the real list has taller cards, up to 6, so the page jumps (CLS 0.1747 in run 51510693939) | EM fix-layout-shift: a placeholder must have the final size before data arrives, never hide or fade a jump. UIP: reserve space for async content | Skeleton cards use the same parts, same picture ratio and same line count as real cards, a count-line placeholder, as many cards as a normal page shows; no fade to mask | classes-page.ts, styles.css |
+| U-02 | Classes, all pages | No hover, press or state change on cards and buttons; one infinite 1.2 s opacity pulse | EM animate and animation-performance: short, purposeful, only transform and opacity, never layout. HM: only transform and opacity, a reduced-motion fallback on every animation. UIP: one rhythm for all motion | One motion rule: `--dur-fast` for press and colour, `--dur-base` for entrances, curve `--ease` (ease-out style), listed properties only, never `transition: all`, hover gated by `(hover: hover)`, reduced motion keeps opacity only; the skeleton pulse runs once per second at most and stops under reduced motion | styles.css |
+| U-03 | Classes | Cards are plain boxes; the Book link is the same weight as text facts | UIP: one primary action per screen area. HM: surfaces climb one rung at a time, one radius per level | Card: picture on top, title, summary, facts, next session, one primary Book button at the foot (aligned across cards by equal heights) | classes-page.ts, styles.css |
+| U-04 | Class details | The drawing fills the whole column (up to 72rem wide) and pushes the title block far down; the Book button comes after all facts | HM: pictures are big only when they carry a fact; the action stays near the head. UIP: visual hierarchy by size and spacing | Picture capped to a fixed width beside or above the facts, Book button in the head block, facts as a tidy list | class-details-page.ts, styles.css |
+| U-05 | Time | Plain radio rows, the price area below the list and the Continue button far down | UIP: multi-step flows show progress and keep the next action visible. TS: group related items | Session rows get the card rung, price area keeps its order, Continue row stays after the list with the same primary style | time-page.ts, styles.css |
+| U-06 | Details | Two fields in a plain column, hints in muted text | HM: a visible label above each field, field height equals the button beside it, state moves colour never border width. UIP: error under the field | Field spacing and width from the scale; border width fixed so focus and error do not shift the field | details-page.ts, styles.css |
+| U-07 | Review | Three bordered boxes of equal weight and a wide price table | HM: tables keep the naming column in view on a phone, one filled primary per page | Review boxes share one rung, the price table restacks at 320 px, Confirm is the one primary | review-page.ts, quote-table.ts, styles.css |
+| U-08 | Confirmation | Reference sits in a plain paragraph; notes say "Demo studio"; estimate says SAMPLE RATES | TS writing: say what happened, what comes next, keep terms with the choice. UIP: success feedback is brief and clear | Reference set large in a framed block, plain lines: no payment taken, bookings kept in this browser (only when the site runs without the server), estimate wording of section 3 | confirmation-page.ts, styles.css |
+| U-09 | Manage | One form, then result boxes; the cancel dialog and toast carry their own local styles | UIP: confirm destructive actions, keep them apart from normal ones. EM interrupt-ui: state changes on the click, not at animation end | Result section on the review rung; dialog and toast keep behaviour, take the shared tokens and the motion rule of U-02 | manage-page.ts, styles.css |
+| U-10 | Header, footer | Two demo strips above the header, brand "Studio booking", footer with only e-mail, Accessibility and Privacy; header height is a fixed 7rem guess | HM: one line nav, clear brand, consistent footer links. UIP: a fixed header must not hide the focused element | No strips; brand "Kiln and Clay Studio"; one primary link "Book a class"; footer links About, Accessibility, Privacy, Manage a booking; `--sticky-header-h` set to the real header height | app.ts, styles.css |
+| U-11 | Home | A heading, two sentences, a link and a three-item list | HM: a page is built from the visitor's job, one idea per screen, no invented proof. TS: say the offer in three seconds, one short paragraph | Hero with the studio name, one sentence and Book a class; how booking works in three steps; three class cards; a short about; own SVG shapes only; no testimonials, ratings, logos or photos | home-page.ts, styles.css |
+| U-12 | All pages | Copy that says demo, fictional, SAMPLE RATES, made up | TS writing: keep the facts a visitor needs (limits, what happens next) beside the action in plain words, and never invent outcomes. HM: write as the owner would say it at a counter, no invented facts | Plain site copy from the table in section 3; the true lines stay (no payment, rates for guidance, SGD, bookings in this browser) | files of section 3 |
+
+## 3. Visible hits and their new text
+
+Searched: frontend/src (templates, constants, route titles and descriptions), frontend/public, frontend/public-demo, index.html and index.demo.html, core/seo.ts, ics.ts, scripts/gen-seo-files.mjs output, the 404 pages. core/seo.ts holds no JSON-LD, so there is none to change. robots.txt, sitemap.xml, 404.html, og-image.png (no text) and the page titles hold no hit.
+
+| File | Old text | New text |
+|---|---|---|
+| app.ts:17 | Demo studio: no real bookings, no real payments | (strip removed) |
+| app.ts:19 | Demo mode: your booking is kept in this browser only; the real version stores it in a Django database | (strip removed; the storage line moves to the confirmation and Privacy pages) |
+| app.routes.ts:19 | Kiln and Clay Studio is a fictional pottery studio. Browse six classes and try the demo booking flow. | Kiln and Clay Studio is a pottery studio in Singapore. Browse six classes and book a place online. |
+| app.routes.ts:23 | Search the six pottery classes of the fictional Kiln and Clay Studio by name, level, price, length and day. | Search the six pottery classes of Kiln and Clay Studio by name, level, price, length and day. |
+| app.routes.ts:29 | About Kiln and Clay Studio: a fictional pottery studio made up for a booking demo. | About Kiln and Clay Studio and its six pottery classes. |
+| app.routes.ts:32 | What this demo site keeps in your browser, that it sets no cookies of its own, and how to clear it. | What this site keeps in your browser, that it sets no cookies of its own, and how to clear it. |
+| home-page.ts:10 | Kiln and Clay Studio is a fictional studio. This site is a demo: nothing you book here is real and no payment is taken. | Book a place in a class in three steps. No payment is taken when you book. |
+| about-page.ts:9 | Kiln and Clay Studio is a fictional pottery studio. It was made up for a demo project that shows how a booking site can be built. | Kiln and Clay Studio teaches pottery in six classes: wheel, hand-building, glazing, mugs, vases and one for small hands. |
+| about-page.ts:10 | There is no real studio behind it. For that reason this site gives no street address and no phone number, and nothing you book is real. | To reach the studio, write to hello@example.com. |
+| about-page.ts:11 | The six classes, their texts and their drawings were written for this project. Times are shown in the studio zone, Singapore time. | Times are shown in the studio zone, Singapore time. |
+| accessibility-page.ts:8 | This demo site is built towards WCAG 2.2 level AA. | This site is built towards WCAG 2.2 level AA. |
+| privacy-page.ts:11 | the demo bookings of this browser (the demo site has no server) | the bookings made in this browser when the site runs without the booking server |
+| privacy-page.ts (key list) | key name kc.demo.v1 printed verbatim | name unchanged (renaming would change stored data); allowed by name in the Part 9 check, see DECISIONS.md |
+| confirmation-page.ts:45 | Estimate, SAMPLE RATES. The studio charges SGD. | Rates are set by the studio and are for guidance only. The studio charges SGD. |
+| confirmation-page.ts:48 | No payment was taken. Demo studio. | No payment was taken. (plus, only when the site runs without the server: Your booking is kept in this browser.) |
+| quote-table.ts:34 | Estimate, SAMPLE RATES. The studio charges SGD. | Rates are set by the studio and are for guidance only. The studio charges SGD. |
+| ics.ts:9 | Kiln and Clay Studio (fictional), Singapore | Kiln and Clay Studio, Singapore |
+| ics.ts:47 | No payment was taken. Demo studio. | No payment was taken. |
+| ics.ts:51 | PRODID -//Kiln and Clay Studio//Booking demo//EN | -//Kiln and Clay Studio//Booking//EN |
+| contracts/seed.json:20,39,58,77,96,115 (six copies; also demo-seed.ts lines 22 to 117 by generator, and contracts/classes.detail.response.json:27) | Cancel in the app up to the session start. Fictional studio: no payment is taken. | Cancel in the app up to the session start. No payment is taken. |
+
+Noticed, not changed: `SAMPLE_LABEL` in backend/booking/quote.py:21 and the `label` field of the exchange-rates answer (the UI no longer renders it), contracts and OpenAPI descriptions, backend e-mail text, discount codes SAMPLE10, SAMPLE5OFF and SAMPLEGROUP (typed by the visitor), the word fictional in backend serializers and models.
+
+## 4. Not done and why
+
+- No web font and no photo: the CSP allows the own origin only and the budget has no room; pictures stay own SVG and CSS.
+- No new colour token unless it is added to UIUX.md 2.1 and passes `scripts/check-contrast.mjs`.
+- No behaviour change: routes, validation, API calls, booking rules, limits and seed numbers stay.
+- No invented testimonials, ratings, awards, staff, street address, phone number or social account. The contact e-mail stays as the pages hold it.
+- No page transition, parallax, scroll reveal or carousel: they add motion on pages visitors see once per step.
+- API labels, e-mail text and discount code names stay (section 3).
+
+## 5. Not verified
+
+Visual effect and layout shift are unverified until the next e2e run on GitHub (`e2e.yml`); the layout-shift budget file is not edited in Part 9.
+
+## 6. Sources
+
+The four skills (ui-ux-pro-max, hallmark, taste-skill, emil; names and URLs: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill, https://github.com/nutlope/hallmark, https://github.com/leonxlnx/taste-skill, https://github.com/emilkowalski/skills; MIT) were read from a directory outside the repository and are guidance only; no text of them is copied here.
