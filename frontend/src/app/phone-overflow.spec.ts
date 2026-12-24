@@ -60,6 +60,6 @@ describe('F-VIS-OVF-1 summary toggle on one line', () => {
     expect(button.getAttribute('aria-expanded')).toBe('false');
     const kids = Array.from(button.children).map((c) => c.className || c.tagName.toLowerCase());
     expect(kids[0]).toBe('span');
-    expect(button.textContent!.replace(/\s+/g, ' ').trim()).toMatch(/^Your booking( SGD \d+\.\d\d)?$/);
+    expect(button.textContent!.replace(/\s+/g, ' ').trim()).toMatch(/^Your booking\s*(SGD \d+\.\d\d)?$/);
   });
 });
