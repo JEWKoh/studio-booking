@@ -25,7 +25,7 @@ describe('F-VIS-06 booking steps', () => {
     expect(text(items[2].querySelector('.step-mark'))).toBe('3'); // current and next are numbers
     expect(text(items[3].querySelector('.step-mark'))).toBe('4');
     expect(items[0].querySelector('.step-mark')!.getAttribute('aria-hidden')).toBe('true');
-    for (const li of items) expect(text(li)).toMatch(/\((done|current|not reached)\)/);
+    for (const li of items) expect(text(li)).toMatch(/, (done|current|not reached)$/); // Part 9c, D-107: the state is a word after a comma, not in brackets
     expect(ruleBody(css, /^\s*\.stepper li\[data-state="done"\] \.step-mark\s*$/)).toMatch(/background:\s*var\(--c-teal\)/);
     expect(ruleBody(css, /^\s*\.stepper li\[data-state="current"\] \.step-mark\s*$/)).toMatch(/box-shadow:/);
   });
@@ -76,8 +76,8 @@ describe('F-VIS-06 booking steps', () => {
 
   it('T-VIS-029: step 1 placeholders have rules with a size, the class has an About link, and the Continue row becomes a bar on a phone', async () => {
     expect(css).not.toMatch(/\.skeleton-line/);
-    expect(ruleBody(css, /^\s*\.session-skeleton\s*$/)).toMatch(/min-block-size:\s*3\.5rem/);
-    expect(ruleBody(css, /^\s*\.quote-skeleton\s*$/)).toMatch(/min-block-size:\s*12rem/);
+    expect(ruleBody(css, /^\s*\.session-skeleton\s*$/)).toMatch(/min-block-size:\s*var\(--session-row-h\)/); // Part 9c, D-109: the size of a real row
+    expect(ruleBody(css, /^\s*\.quote-skeleton\s*$/)).toMatch(/min-block-size:\s*var\(--quote-h\)/); // Part 9c, D-109: the minimum height of the loaded quote
     for (const file of ['time-page.ts', 'price-area.ts', 'review-page.ts']) expect(readSrc(`app/features/booking/${file}`)).not.toMatch(/skeleton-line/);
     expect(mediaBlocks(css, /max-width:\s*47\.9375rem/)).toMatch(/html\.has-bar \.continue-row\s*\{[^}]*position:\s*fixed/);
     const { el } = await openApp('/book/time?class=wheel-throwing-basics');
