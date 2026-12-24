@@ -74,7 +74,7 @@ import { ThemeControl } from './ui/theme-control';
         </div>
       </div>
     </footer>
-    <div class="visually-hidden" aria-live="polite" aria-atomic="true">{{ live.message() }}</div>`,
+    <div class="visually-hidden live-region" aria-live="polite" aria-atomic="true">{{ live.message() }}</div>`,
 })
 export class App {
   protected readonly errors = inject(ErrorState);

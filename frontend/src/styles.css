@@ -116,6 +116,7 @@ textarea[aria-invalid="true"] {
 
 .visually-hidden {
   position: absolute;
+  overflow: clip;
   inline-size: 1px;
   block-size: 1px;
   margin: -1px;
@@ -123,6 +124,13 @@ textarea[aria-invalid="true"] {
   border: 0;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* The live region has no positioned parent: fixed takes it out of the scroll area, so it never adds height below the footer (D-113). */
+.live-region {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
 }
 
 .skip-link {
