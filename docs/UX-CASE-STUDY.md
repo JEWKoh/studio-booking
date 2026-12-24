@@ -74,7 +74,7 @@ Each decision has five parts: the problem, the decision, the alternative that wa
 - Decision: the text is stored as typed and escaped for each output. A list of hostile strings is tried on every place the text appears.
 - Rejected: stripping characters on input, which damages real names and still misses an output.
 - Heuristic: OWASP XSS Prevention Cheat Sheet, output encoding by context.
-- Test: T-SEC-050. The browser run of this check (frontend/e2e/text-sinks.e2e.ts) has not run; the Node part has.
+- Test: T-SEC-050. The Node part passed, and so did the browser run (T-SEC-051, frontend/e2e/text-sinks.e2e.ts) in the [proof run](https://github.com/JEWKoh/studio-booking/actions/runs/51510693939) of 2026-12-24. That run shows the corpus as text in the sinks it names in `proof-report.json` (README, Proof), sampled for nine of nineteen sinks.
 
 ## Limits
 
