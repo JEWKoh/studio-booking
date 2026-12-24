@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { ApiError } from '../../core/api/api-error';
 import { BookingApi } from '../../core/api/booking-api';
 import { Booking, SessionListItem } from '../../core/api/generated';
+import { focusIsFree } from '../../core/focus';
 import { formatSession, priceText } from '../../core/format';
 import { LiveRegionService } from '../../core/live-region.service';
 import { RateWait } from '../../core/rate-wait';
@@ -304,7 +305,8 @@ export class ManagePage {
       this.show(done);
       this.toast.set(done.reference);
       this.live.announce(`Booking ${done.reference} was cancelled. Undo is available.`);
-      afterNextRender(() => this.undoButton()?.nativeElement.focus(), { injector: this.injector });
+      const before = this.doc.activeElement;
+      afterNextRender(() => { if (focusIsFree(this.doc, before)) this.undoButton()?.nativeElement.focus(); }, { injector: this.injector });
     }, (error) => error.message, () => this.closeDialog());
   }
 
@@ -353,7 +355,8 @@ export class ManagePage {
       this.changing.set(false);
       this.show(done);
       this.live.announce(`Booking ${done.reference} was moved to ${this.when(done.session.starts_at)}.`);
-      afterNextRender(() => this.changeButton()?.nativeElement.focus(), { injector: this.injector });
+      const before = this.doc.activeElement;
+      afterNextRender(() => { if (focusIsFree(this.doc, before)) this.changeButton()?.nativeElement.focus(); }, { injector: this.injector });
     }, (error) => this.changeFailed(error, proof));
   }
 

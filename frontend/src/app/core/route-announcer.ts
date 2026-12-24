@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { NavigationEnd, Router, RouterStateSnapshot, TitleStrategy } from '@angular/router';
 import { filter } from 'rxjs';
+import { focusIsFree } from './focus';
 import { LiveRegionService } from './live-region.service';
 import { PageMeta, SeoService } from './seo';
 
@@ -62,7 +63,9 @@ export class RouteAnnouncer {
         else if (note) live.announce(note);
         // The first page load keeps the browser's own focus so the skip link stays the first Tab stop.
         if (this.first) return void (this.first = false);
-        afterNextRender(() => focusHeading(doc), { injector });
+        // The render can come after the first keys of a visitor on a slow device: the focus then stays on the control the visitor reached (F-SHELL-06).
+        const before = doc.activeElement;
+        afterNextRender(() => { if (focusIsFree(doc, before)) focusHeading(doc); }, { injector });
       });
   }
 }

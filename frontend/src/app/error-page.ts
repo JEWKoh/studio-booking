@@ -1,5 +1,7 @@
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { focusIsFree } from './core/focus';
 import { useNoIndex } from './core/no-index';
 
 /** The error screen of the shell: App shows it in place of the router outlet, and the /error route shows it too. */
@@ -15,6 +17,8 @@ export class ErrorPage {
   constructor() {
     useNoIndex();
     const host = inject<ElementRef<HTMLElement>>(ElementRef);
-    afterNextRender(() => host.nativeElement.querySelector('h1')?.focus({ preventScroll: true }));
+    const doc = inject(DOCUMENT);
+    const before = doc.activeElement;
+    afterNextRender(() => { if (focusIsFree(doc, before)) host.nativeElement.querySelector('h1')?.focus({ preventScroll: true }); });
   }
 }
