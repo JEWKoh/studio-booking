@@ -18,7 +18,7 @@ Existing tests changed on purpose: none expected.
 |---|---|---|---|---|
 | K-9f.2.1 | test | Failing tests for the flex column, the main and footer growth, the unchanged rules, the print reset | F-VIS-19 | T-VIS-078..081 |
 
-- [ ] K-9f.2.1
+- [x] K-9f.2.1
 
 ## Batch 9f.3: Fix      Services touched: frontend
 
@@ -26,7 +26,7 @@ Existing tests changed on purpose: none expected.
 |---|---|---|---|---|
 | K-9f.3.1 | fix | `app-root` flex column with `100vh` then `100svh`, `main` grows, print reset | F-VIS-19 | T-VIS-078..081 |
 
-- [ ] K-9f.3.1
+- [x] K-9f.3.1
 
 ## Batch 9f.4: Close-out      Services touched: docs, scripts
 
@@ -35,5 +35,5 @@ Existing tests changed on purpose: none expected.
 | K-9f.4.1 | chore | Bundle budget if it moves | NF-VIS-13 | T-VIS-062 |
 | K-9f.4.2 | docs | D-115, UIUX.md, PROGRESS.md, SPEC.md completion list, T-VIS-082 | NF-VIS-13 | T-VIS-082 |
 
-- [ ] K-9f.4.1
-- [ ] K-9f.4.2
+- [x] K-9f.4.1
+- [x] K-9f.4.2
