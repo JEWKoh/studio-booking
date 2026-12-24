@@ -7,6 +7,7 @@ import { BookingApi, SessionListParams } from '../../core/api/booking-api';
 import { DemoBookingApi } from '../../core/api/demo-booking-api';
 import { Quote, SessionList, SessionListItem } from '../../core/api/generated';
 import { BROWSER_ZONE } from '../../core/format';
+import { LiveRegionService } from '../../core/live-region.service';
 import { BookingStore } from './booking-store';
 
 // Part 10 (F-CAL-01, F-CAL-05, F-CAL-07, NF-CAL-02): the time page with the calendar. The harness clock is Monday 4 January 2027, 09:00 in the studio,
@@ -162,21 +163,40 @@ describe('F-CAL-05 the list of the chosen day', () => {
     expect(calDay(el, '2027-01-05').getAttribute('aria-label')).toBe('Tuesday 5 January 2027, 1 session');
   });
 
+  it('T-CAL-028: pressing another day drops the chosen session (Continue never holds a time that the list does not show); pressing the same day keeps it', async () => {
+    const { el, fixture, router } = await open('/book/time?class=wheel-throwing-basics&session=3', fake(WHEEL_DAYS));
+    expect(pressed(el)).toBe('2027-01-07');
+    expect(cont(el).disabled).toBe(false);
+    calDay(el, '2027-01-07').click();
+    await settle(fixture);
+    expect(router.url).toBe('/book/time?class=wheel-throwing-basics&session=3');
+    expect(cont(el).disabled).toBe(false);
+    calDay(el, '2027-01-09').click();
+    await settle(fixture);
+    expect(router.url).toBe('/book/time?class=wheel-throwing-basics');
+    expect(pressed(el)).toBe('2027-01-09');
+    expect(radios(el).map((r) => r.id)).toEqual(['session-4']);
+    expect(radios(el)[0].checked).toBe(false);
+    expect(cont(el).disabled).toBe(true);
+    expect(el.querySelector('#continue-hint')!.textContent!.trim()).toBe('Choose a time to continue');
+    expect(FakeSessionsApi.asked.length).toBe(1);
+  });
+
   it('T-CAL-029: with "All classes" the day is grouped by class with the name, level, duration and price per person', async () => {
     const { el } = await open('/book/time');
     expect(el.querySelector<HTMLSelectElement>('select#time-class')!.value).toBe('');
     expect(pressed(el)).toBe('2027-01-05');
     const groups = Array.from(el.querySelectorAll('section.day-panel .class-group'));
     expect(groups.length).toBe(6);
-    expect(groups.map((g) => g.querySelector('h3')!.textContent!.trim())).toEqual([
-      'Wheel throwing basics', 'Hand-building bowls', 'Glaze and finish', 'Little hands clay play', 'Mug making evening', 'Advanced vase throwing',
-    ]);
-    const facts = groups[0].querySelector('.facts')!.textContent!.replace(/\s+/g, ' ').trim();
-    expect(facts).toContain('Beginner');
-    expect(facts).toContain('120 minutes');
-    expect(facts).toContain('SGD 85.00 per person');
-    expect(groups[5].querySelector('.facts')!.textContent).toContain('Advanced');
-    expect(groups[5].querySelector('.facts')!.textContent).toContain('SGD 120.00 per person');
+    // The groups follow the order of the Class select (the catalog order), so the visitor finds a class in the same place in both.
+    const options = Array.from(el.querySelectorAll<HTMLOptionElement>('select#time-class option')).slice(1).map((o) => o.textContent!.trim());
+    expect(groups.map((g) => g.querySelector('h3')!.textContent!.trim())).toEqual(options);
+    const facts = (title: string) => groups.find((g) => g.querySelector('h3')!.textContent!.trim() === title)!.querySelector('.facts')!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(facts('Wheel throwing basics')).toContain('Beginner');
+    expect(facts('Wheel throwing basics')).toContain('120 minutes');
+    expect(facts('Wheel throwing basics')).toContain('SGD 85.00 per person');
+    expect(facts('Advanced vase throwing')).toContain('Advanced');
+    expect(facts('Advanced vase throwing')).toContain('SGD 120.00 per person');
     for (const g of groups) {
       expect(g.getAttribute('role')).toBe('group');
       expect(g.getAttribute('aria-labelledby')).toBe(g.querySelector('h3')!.id);
@@ -194,14 +214,14 @@ describe('F-CAL-05 the list of the chosen day', () => {
     expect(label).toContain('4 seats left');
   });
 
-  it('T-CAL-030: a day without a session says so in a polite live region and gives only the hints that are true', async () => {
-    const { el, fixture } = await open('/book/time?class=wheel-throwing-basics', fake(WHEEL_DAYS));
+  // The visible message is plain text; it is said in the one polite live region of the page (LiveRegionService, T-ST-001: a component owns no region).
+  it('T-CAL-030: a day without a session says so, says it in the live region, and gives only the hints that are true', async () => {
+    const live = { announce: vi.fn(), message: () => '', takeNote: () => '' };
+    const { el, fixture } = await open('/book/time?class=wheel-throwing-basics', [...fake(WHEEL_DAYS), { provide: LiveRegionService, useValue: live }]);
     calDay(el, '2027-01-08').click();
     await settle(fixture);
-    const live = el.querySelector('.day-status')!;
-    expect(live.getAttribute('role')).toBe('status');
-    expect(live.getAttribute('aria-live')).toBe('polite');
     expect(status(el)).toBe('No classes on this day. Choose another day, or try another class.');
+    expect(live.announce).toHaveBeenLastCalledWith('No classes on this day. Choose another day, or try another class.');
     expect(radios(el).length).toBe(0);
     expect(el.querySelector('main time[datetime]')!.getAttribute('datetime')).toBe('2027-01-08');
     expect(pressed(el)).toBe('2027-01-08');
@@ -220,15 +240,22 @@ describe('F-CAL-05 the list of the chosen day', () => {
     expect(status(nothing.el)).toBe('No classes on this day.');
   });
 
-  it('T-CAL-031: the count of the day is announced in the same live region when the day changes', async () => {
-    const { el, fixture } = await open('/book/time?class=wheel-throwing-basics', fake([item(1, '2027-01-05T02:00:00Z', 4), item(2, '2027-01-06T02:00:00Z', 4), item(3, '2027-01-06T06:00:00Z', 4)]));
+  it('T-CAL-031: the count of the day is said in the live region when the day changes', async () => {
+    const live = { announce: vi.fn(), message: () => '', takeNote: () => '' };
+    const { el, fixture } = await open('/book/time?class=wheel-throwing-basics', [...fake([item(1, '2027-01-05T02:00:00Z', 4), item(2, '2027-01-06T02:00:00Z', 4), item(3, '2027-01-06T06:00:00Z', 4)]), { provide: LiveRegionService, useValue: live }]);
     expect(status(el)).toBe('1 session on Tuesday 5 January 2027');
+    // The first text after the page opens is on the screen and not said: the route announcer and a step guard say their own sentence then (T-BOOK-029).
+    const said = () => live.announce.mock.calls.map((c) => c[0]).filter((text: string) => text !== 'Choose a time');
+    expect(said()).toEqual([]);
     calDay(el, '2027-01-06').click();
     await settle(fixture);
     expect(status(el)).toBe('2 sessions on Wednesday 6 January 2027');
-    // The element exists before the text changes, so that the change is announced (a new live region is not read reliably).
-    expect(el.querySelectorAll('.day-status').length).toBe(1);
-    expect(el.querySelector('.day-status')!.getAttribute('aria-atomic')).toBe('true');
+    expect(said()).toEqual(['2 sessions on Wednesday 6 January 2027']);
+    calDay(el, '2027-01-05').click();
+    await settle(fixture);
+    expect(said()).toEqual(['2 sessions on Wednesday 6 January 2027', '1 session on Tuesday 5 January 2027']);
+    // The page owns no live region of its own (T-ST-001): the message above is plain text and the service says it.
+    expect(el.querySelector('main [aria-live], main [role="status"]')).toBeNull();
   });
 
   it('T-CAL-032: "Day of the week" is gone; Class, Participants and Level keep their ids and labels; the first option is "All classes"', async () => {
@@ -246,7 +273,7 @@ describe('F-CAL-05 the list of the chosen day', () => {
     TestBed.resetTestingModule();
     const one = await open('/book/time?class=wheel-throwing-basics');
     expect(one.el.querySelector('select#time-level')).toBeNull();
-    expect(one.el.querySelector('select#time-class')!.value).toBe('wheel-throwing-basics');
+    expect(one.el.querySelector<HTMLSelectElement>('select#time-class')!.value).toBe('wheel-throwing-basics');
   });
 
   it('T-CAL-035: the level filter works in the browser: the groups and the day counts follow it', async () => {

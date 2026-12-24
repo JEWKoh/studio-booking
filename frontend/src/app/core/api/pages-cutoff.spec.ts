@@ -67,16 +67,15 @@ describe('F-CAL-06 the cutoff of the Pages build', () => {
   });
 
   it('T-CAL-041: a session at or before the clock of the data is not listed and a booking of it is refused with E_SESSION_CLOSED', async () => {
-    const first = (await all(await pagesApi())).results[0]; // the first session of the Pages world
-    expect(first.id).toBe(1);
+    const first = (await all(await pagesApi())).results[0]; // the first session of the Pages world, in start order
     const clock = Date.parse(first.starts_at); // the clock stands exactly at its start
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [{ provide: DEMO_OPTIONS, useValue: { now: () => clock, firstDay: PAGES_FIRST_DAY } }, DemoBookingApi] });
+    TestBed.configureTestingModule({ providers: [{ provide: DEMO_OPTIONS, useValue: { now: () => new Date(clock), firstDay: PAGES_FIRST_DAY } }, DemoBookingApi] });
     const api = TestBed.inject(DemoBookingApi);
     const list = await firstValueFrom(api.listSessions({ page_size: '100' }));
-    expect(list.results.some((s) => s.id === 1)).toBe(false);
+    expect(list.results.some((s) => s.id === first.id)).toBe(false);
     expect(list.results.every((s) => Date.parse(s.starts_at) > clock)).toBe(true);
-    const request = { session: 1, participants: 1, name: 'Mei Tan', email: 'mei.tan@example.com' };
+    const request = { session: first.id, participants: 1, name: 'Mei Tan', email: 'mei.tan@example.com' };
     const error = await firstValueFrom(api.createBooking(request, '3f2b8c1e-5a47-4d9e-8b21-6c0d9a7e4f10')).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).code).toBe('E_SESSION_CLOSED');
