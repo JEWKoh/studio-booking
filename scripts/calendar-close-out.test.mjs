@@ -23,8 +23,12 @@ test('T-CAL-048: the budget is at or under the cap of D-103 and D-119 names the 
   const { initialTotalBytes } = JSON.parse(read('scripts/bundle-budget.json'));
   assert.ok(initialTotalBytes <= CAP, `${initialTotalBytes} is above ${CAP}`);
   if (initialTotalBytes > BEFORE) {
-    const body = /^### D-119 [^\n]*budget[^\n]*\n([\s\S]*?)(?=^### |$(?![\s\S]))/im.exec(read('DECISIONS.md'))?.[1] ?? '';
-    for (const bytes of [initialTotalBytes, BEFORE, BASELINE]) assert.ok(body.includes(String(bytes)), `D-119 does not name ${bytes}`);
+    // Since Part 10b (D-121) the budget may move again: D-119 names the bytes of Part 10, and a later budget decision names the new value (same protection, K-10b.4.1).
+    const decisions = read('DECISIONS.md');
+    const body = /^### D-119 [^\n]*budget[^\n]*\n([\s\S]*?)(?=^### |$(?![\s\S]))/im.exec(decisions)?.[1] ?? '';
+    for (const bytes of [BEFORE, BASELINE]) assert.ok(body.includes(String(bytes)), `D-119 does not name ${bytes}`);
+    const bodies = [...decisions.matchAll(/^### D-\d+ [^\n]*budget[^\n]*\n([\s\S]*?)(?=^### |$(?![\s\S]))/gim)].map((m) => m[1]);
+    assert.ok(bodies.some((b) => b.includes(String(initialTotalBytes))), `no budget decision names ${initialTotalBytes}`);
   }
 });
 
