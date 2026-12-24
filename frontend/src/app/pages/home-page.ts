@@ -7,7 +7,7 @@ import { RouterLink } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<h1>Kiln and Clay Studio</h1>
     <p class="lead">Pottery classes for beginners and for people who already throw: wheel, hand-building, glazing and a class for small hands.</p>
-    <p>Kiln and Clay Studio is a fictional studio. This site is a demo: nothing you book here is real and no payment is taken.</p>
+    <p>Book a place in a class in three steps. No payment is taken when you book.</p>
     <p><a class="btn btn-primary" routerLink="/classes">Browse classes</a></p>
     <h2>How booking works</h2>
     <ol>

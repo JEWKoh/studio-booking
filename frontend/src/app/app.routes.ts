@@ -16,20 +16,20 @@ const pub = (description: string): { meta: PageMeta } => ({ meta: { description 
 export const routes: Routes = [
   {
     path: '', pathMatch: 'full', title: 'Home', canActivate: [restoreRedirect], loadComponent: () => import('./pages/home-page').then((m) => m.HomePage),
-    data: pub('Kiln and Clay Studio is a fictional pottery studio. Browse six classes and try the demo booking flow.'),
+    data: pub('Kiln and Clay Studio is a pottery studio in Singapore. Browse six classes and book a place online.'),
   },
   {
     path: 'classes', title: 'Classes', loadComponent: () => import('./features/classes/classes-page').then((m) => m.ClassesPage),
-    data: pub('Search the six pottery classes of the fictional Kiln and Clay Studio by name, level, price, length and day.'),
+    data: pub('Search the six pottery classes of Kiln and Clay Studio by name, level, price, length and day.'),
   },
   {
     path: 'classes/:slug', runGuardsAndResolvers: 'always', loadComponent: () => import('./features/classes/class-details-page').then((m) => m.ClassDetailsPage),
     resolve: { meta: classPageResolver },
   },
-  { path: 'about', title: 'About', loadComponent: () => import('./pages/about-page').then((m) => m.AboutPage), data: pub('About Kiln and Clay Studio: a fictional pottery studio made up for a booking demo.') },
+  { path: 'about', title: 'About', loadComponent: () => import('./pages/about-page').then((m) => m.AboutPage), data: pub('About Kiln and Clay Studio and its six pottery classes.') },
   { path: 'manage', title: 'Manage a booking', loadComponent: () => import('./features/manage/manage-page').then((m) => m.ManagePage), data: noindex },
   { path: 'accessibility', title: 'Accessibility', loadComponent: () => import('./pages/accessibility-page').then((m) => m.AccessibilityPage), data: pub('The accessibility statement: what is checked automatically, what is not tested, and no conformance claim.') },
-  { path: 'privacy', title: 'Privacy', loadComponent: () => import('./pages/privacy-page').then((m) => m.PrivacyPage), data: pub('What this demo site keeps in your browser, that it sets no cookies of its own, and how to clear it.') },
+  { path: 'privacy', title: 'Privacy', loadComponent: () => import('./pages/privacy-page').then((m) => m.PrivacyPage), data: pub('What this site keeps in your browser, that it sets no cookies of its own, and how to clear it.') },
   { path: 'book', pathMatch: 'full', redirectTo: 'book/time' },
   { path: 'book/time', loadComponent: () => import('./features/booking/time-page').then((m) => m.TimePage), title: 'Choose a time', data: noindex },
   step('details', 2, 'Your details', () => import('./features/booking/details-page').then((m) => m.DetailsPage)),

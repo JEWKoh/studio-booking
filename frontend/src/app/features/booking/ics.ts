@@ -6,7 +6,7 @@ const REFERENCE = /^KC-[ABCDEFGHJKMNPQRSTVWXYZ23456789]{8}$/;
 const INSTANT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/;
 const LINE_BREAKS = /[\p{Cc}\u2028\u2029]+/gu;
 const MEDIA_TYPE = 'text/calendar;charset=utf-8';
-const LOCATION = 'Kiln and Clay Studio (fictional), Singapore';
+const LOCATION = 'Kiln and Clay Studio, Singapore';
 const encoder = new TextEncoder();
 
 /** One TEXT value: line breaks and other control characters become one space (never kept), then \ ; and , get a backslash. */
@@ -44,11 +44,11 @@ export const icsFileName = (booking: Booking): string => `${REFERENCE.test(booki
 /** One event with exactly these properties; visitor text appears only as escaped text inside DESCRIPTION. */
 export function buildIcs(booking: Booking): string {
   const people = booking.participants === 1 ? '1 person' : `${booking.participants} people`;
-  const description = [`Booked by ${text(booking.name)}.`, `Reference: ${text(booking.reference)}.`, `People: ${people}.`, 'No payment was taken. Demo studio.'].join('\\n');
+  const description = [`Booked by ${text(booking.name)}.`, `Reference: ${text(booking.reference)}.`, `People: ${people}.`, 'No payment was taken.'].join('\\n');
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Kiln and Clay Studio//Booking demo//EN',
+    'PRODID:-//Kiln and Clay Studio//Booking//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',

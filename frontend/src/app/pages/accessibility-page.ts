@@ -5,7 +5,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   selector: 'app-accessibility-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<h1>Accessibility statement</h1>
-    <p>This demo site is built towards WCAG 2.2 level AA. No conformance claim is made.</p>
+    <p>This site is built towards WCAG 2.2 level AA. No conformance claim is made.</p>
     <h2>Automated checks</h2>
     <p>The project defines four automated checks. They run in GitHub Actions, and this page reports no result of them.</p>
     <ul aria-label="Automated checks">

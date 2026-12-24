@@ -31,7 +31,7 @@ import { formatAmount, formatDateOnly, priceText } from '../../core/format';
     @if (q.display; as d) {
       <p class="price-estimate">
         Estimate: {{ money(d.converted_total, d.currency) }} at {{ d.rate }} {{ d.currency }} for 1 SGD on {{ day(d.rate_as_of) }}.
-        Estimate{{ d.is_sample ? ', SAMPLE RATES' : '' }}. The studio charges SGD.
+        Rates are set by the studio and are for guidance only. The studio charges SGD.
       </p>
     }
   }`,

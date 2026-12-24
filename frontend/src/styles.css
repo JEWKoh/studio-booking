@@ -99,14 +99,6 @@ header.site-header {
   border-block-end: 1px solid var(--c-border);
 }
 
-.demo-strip {
-  margin: 0;
-  padding: var(--s-2) var(--s-4);
-  background: var(--c-surface-2);
-  font-size: var(--text-sm);
-  text-align: center;
-}
-
 .offline-banner {
   margin: 0;
   padding: var(--s-2) var(--s-4);
@@ -283,18 +275,35 @@ h1:focus {
   color: var(--c-text-muted);
 }
 
-/* Wide screens: the header stays visible, so scroll padding equals its height (NF-A11Y-02). */
+/* Wide screens: the header stays visible, so scroll padding equals its height (NF-A11Y-02, F-UX-01, D-88).
+   The two demo strips are gone, so the old 7rem (sized for them) is replaced by the height of the header rows alone.
+   One row is the 2.75rem target, 1.5rem of padding and the 1px border: 4.3125rem, rounded up to 4.5rem. The row can wrap:
+   at 768 px the brand, the five links and the theme control need about 60rem, so it takes two rows, which is
+   2 x 2.75rem + 0.75rem row gap + 1.5rem padding + 1px = 7.8125rem, rounded up to 8rem. The header has min-block-size equal
+   to the token, so it is never shorter than the offset; a third row (a longer brand or more links) must raise the token.
+   Computed from the CSS, not measured: no browser ran (unverified until the e2e run). */
 @media (min-width: 48rem) {
   header.site-header {
     position: sticky;
     top: 0;
     z-index: 5;
-    --sticky-header-h: 7rem;
+    --sticky-header-h: 8rem;
     min-block-size: var(--sticky-header-h);
   }
 
   html {
-    --sticky-header-h: 7rem;
+    --sticky-header-h: 8rem;
+  }
+}
+
+/* From 72rem (the content width) the row fits on one line. */
+@media (min-width: 72rem) {
+  header.site-header {
+    --sticky-header-h: 4.5rem;
+  }
+
+  html {
+    --sticky-header-h: 4.5rem;
   }
 }
 
