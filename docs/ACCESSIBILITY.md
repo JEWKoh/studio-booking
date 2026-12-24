@@ -1,6 +1,6 @@
 # Accessibility
 
-Status: Parts 1 and 2 are built (shell, Classes page, class details and the static pages). The unit and component tests of those Parts pass in the sandbox. No Playwright, axe, keyboard-run or forced-colours check has run yet. The target is WCAG 2.2 level AA. **No conformance claim is made.** The criteria text was read from the W3C source (S-13 in [DECISIONS.md](../DECISIONS.md), `w3c/wcag` guidelines, read 2026-12-22). Look and tokens: [UIUX.md](../UIUX.md). Requirements: NF-A11Y-01 to NF-A11Y-09, NF-DM-01 to NF-DM-09, F-PROOF-01 to F-PROOF-04 and the shell and form requirements named below.
+Status: Parts 1 to 10b are built. The end-to-end proof ran axe at 320, 768 and 1280 px in both themes, the keyboard walk and the forced-colours walk, and passed ([run 51606230117](https://github.com/JEWKoh/studio-booking/actions/runs/51606230117), 2026-12-24, Chromium only). No screen reader test and no usability test with people has run. The target is WCAG 2.2 level AA. **No conformance claim is made.** The criteria text was read from the W3C source (S-13 in [DECISIONS.md](../DECISIONS.md), `w3c/wcag` guidelines, read 2026-12-22). Look and tokens: [UIUX.md](../UIUX.md). Requirements: NF-A11Y-01 to NF-A11Y-09, NF-DM-01 to NF-DM-09, F-PROOF-01 to F-PROOF-04 and the shell and form requirements named below.
 
 ## 1. What is tested and what is not
 
