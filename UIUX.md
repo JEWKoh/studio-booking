@@ -217,6 +217,7 @@ Not seen in a browser; every width is calculated from the style sheets (design.m
 
 ## 7. Responsive behaviour
 
+- Manual check (Part 9d, F-VIS-OVF-1): at 320, 360, 390 and 430 px on /book/time, /book/details, /book/review and the confirmation page, `document.documentElement.scrollWidth` equals `clientWidth` (no sideways scroll), and the "Your booking" toggle is one line of at most 48 px. Tests T-VIS-066 to T-VIS-069 read the style sheet only.
 - 320 px: single column, stepper collapsed, no horizontal scroll at any state (checked at 200 percent text zoom and at 400 percent zoom equivalent). 768 px: two-column class grid, filters beside results. 1280 px: three columns, content width capped by `--content-max`.
 - Orientation is never locked. Text spacing overrides (line height 1.5, paragraph spacing 2x, letter spacing .12em, word spacing .16em, S-13 text-spacing criterion) do not clip content (test in batch 8.2).
 
