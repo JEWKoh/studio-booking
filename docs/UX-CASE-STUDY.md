@@ -142,6 +142,14 @@ Each decision has five parts: the problem, the decision, the alternative that wa
 - Heuristic: WCAG 2.2 criterion 1.4.10 Reflow.
 - Test: T-UX-033, T-UX-042. These test the stylesheet and markup; the look at 320 px is unverified until the next e2e run.
 
+### A calendar chooses the day, and only that day is listed
+
+- Problem: the time page asked for "Day of the week" in a select and then listed every session of every day in one long list. A weekday does not say which Saturday, a visitor could not see at a glance which days have a class, the booking summary was above the choice, and the list pushed the Continue button far down.
+- Decision: a month calendar on the page (not a date input and not a pop-up): each day is a button named with its date and its sessions ("Saturday 26 December 2026, 3 sessions", "no classes"), a day before a cutoff date can not be chosen and looks different without colour alone, and the grid is one Tab stop with arrow keys. The list shows the sessions of the chosen day only, grouped by class for "All classes", and says "No classes on this day." when there are none. The filters and the calendar come first and the summary comes after the list. One sessions request serves the whole calendar. The Pages site uses one fixed cutoff date (D-118).
+- Rejected: `<input type="date">` (it cannot mark days that have a class and it looks different in every browser), a pop-up calendar (a dialog to open before the choice), and keeping the weekday select (it names no date).
+- Heuristic: Nielsen, "Recognition rather than recall" and "Visibility of system status"; WAI-ARIA Authoring Practices, date picker grid; WCAG 2.2 criteria 1.4.1 Use of Colour and 2.5.8 Target Size (Minimum).
+- Test: T-CAL-009, T-CAL-010, T-CAL-013, T-CAL-014, T-CAL-021, T-CAL-028, T-CAL-030, T-CAL-033. These read the markup and the style sheet in jsdom; the look and the layout shift are unverified until the owner's check.
+
 ## Limits
 
 - No usability test, no task success rate and no time on task exist.
