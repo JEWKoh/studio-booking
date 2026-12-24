@@ -70,6 +70,10 @@ The check that guards these rows is `scripts/check-no-demo-text.mjs` (NF-UX-01).
 - U-10 (batch 9.5, K-9.5.2): brand "Kiln and Clay Studio" (also the page title suffix and both index files), one primary link "Book a class", footer navigation labelled "Footer" with the studio name and the contact line kept, header always two rows from 48rem with one token of 8rem (D-89). Tests: T-UX-016, T-UX-017, T-UX-018, T-UX-019 (shell.spec.ts, a11y.spec.ts).
 - U-11 (batch 9.5, K-9.5.2): Home with hero, three steps, the six classes as compact cards with a loading state of the same parts and a Retry state, and a short about. Tests: T-UX-020 to T-UX-024 (pages/home-page.spec.ts).
 
+- U-01 (batch 9.6, K-9.6.2): one skeleton component for Classes and Home (`ui/class-card-skeleton.ts`) with the slot classes of the real card parts; six placeholders; the result-count line is reserved; the old 8rem box and the two bars are removed. Tests: T-UX-027, T-UX-028, T-UX-029, T-UX-030 (features/classes/class-card-skeleton.spec.ts).
+- U-03 (batch 9.6, K-9.6.2): the Classes card has the slot parts in order with the one primary Book button last and at the foot, the title link on the `h2`. Test: T-UX-025 (same spec).
+- U-02 (batch 9.6, K-9.6.2): audit of styles.css found three motion declarations. The skip link transition on focus is removed (a keyboard action must not animate). The skeleton pulse takes `var(--ease)` and `calc(var(--dur-base) * 6)` instead of 1.2s ease-in-out, with opacity only, only for `no-preference`. Added: card hover border colour inside `(hover: hover)`, button press scale on `:active:not(:focus-visible)`. No component or template declares a transition or animation. Tests: T-UX-036 to T-UX-039 (motion.spec.ts). The 1.2 s pulse is written as 6 times `--dur-base` so no third duration token is added.
+
 ## 5. Not verified
 
 Visual effect and layout shift are unverified until the next e2e run on GitHub (`e2e.yml`); the layout-shift budget file is not edited in Part 9.
