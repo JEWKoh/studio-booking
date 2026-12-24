@@ -1,6 +1,6 @@
 # SPEC.md: studio-booking master specification
 
-Status: planning stage. Nothing is built yet. No proof has run yet. This file follows FRAMEWORK.md (copied unchanged, never edited). Requirement text lives only in `.kiro/specs/part-<N>-<name>/requirements.md`; this file holds the Build plan, the contracts and constants (defined once), the agent rules and the index of every requirement. Decisions with reasons are in DECISIONS.md (`D-nn`, sources `S-nn`). Look and behaviour of the pages are in UIUX.md. A session that reads only this file and PROGRESS.md finds what to do next in sections 3, 8, 9 and 10.
+Status: Parts 1 to 8 are built and merged. The proof ran once on GitHub and passed ([run 51510693939](https://github.com/JEWKoh/studio-booking/actions/runs/51510693939), 2026-12-24); README.md, section Proof, says what it checked. This file follows FRAMEWORK.md (copied unchanged, never edited). Requirement text lives only in `.kiro/specs/part-<N>-<name>/requirements.md`; this file holds the Build plan, the contracts and constants (defined once), the agent rules and the index of every requirement. Decisions with reasons are in DECISIONS.md (`D-nn`, sources `S-nn`). Look and behaviour of the pages are in UIUX.md. A session that reads only this file and PROGRESS.md finds what to do next in sections 3, 8, 9 and 10.
 
 ## 1. Purpose
 
@@ -711,11 +711,11 @@ Totals: 81 functional and 81 non-functional requirements (162). NF-TST-02 and NF
 
 - A demo: fictional studio, no real bookings, no payments, sample prices, sample discount codes and SAMPLE exchange rates, no live rates.
 - The backend is not hosted. The Pages site is the demo build with an in-browser store; it cannot show capacity races, throttling or version conflicts across tabs, and it is less protected than the real build (meta CSP cannot send `frame-ancestors`, `report-uri` or `sandbox`).
-- No proof has run yet. Nothing is verified until a workflow run exists; the README then names the run.
+- The proof ran once: [run 51510693939](https://github.com/JEWKoh/studio-booking/actions/runs/51510693939), 2026-12-24, 23 Playwright tests passed in Chromium. The README names the run and says what it checked. Lighthouse did not run, no screen reader was used, and nothing is claimed that the run did not check.
 - SQLite has one writer at a time; the project runs one local process. Throttle counters live in per-process memory (D-16); several workers would each count separately. Django's runserver is used, not a production server.
 - Django 6.1 and its tests, Playwright and axe could not run in the planning sandbox (Python 3.11.15 only, no browsers); the first runs are in GitHub Actions.
 - Not verified when this file was written: the exact `MAILERS` dictionary shape of Django 6.1, whether Angular 22 and the CDK work under the strict nonce policy with Trusted Types, whether GitHub Pages serves a root 404.html for a project site path, the licences of the `openapi-typescript` dependency tree, the status text of RFC 9110 and RFC 6585 codes 412 and 428 (sources blocked), whether `@angular/aria` is stable. Each is checked by the batch named in DECISIONS.md.
-- Throttling is built in Part 7 (batch 7.2), so endpoints of Parts 2 to 6 are unthrottled until then (D-34).
+- Throttling was built in Part 7 (batch 7.2). Every endpoint now has a scope with the rate of section 5.4 (catalog_read 60/min, quote 30/min, discount_apply, booking_create, booking_lookup and booking_change 10/min each), per client address, over the limit 429 `E_RATE_LIMIT` with `Retry-After`. Endpoints of Parts 2 to 6 were unthrottled until then (D-34).
 - Accessibility: target WCAG 2.2 AA, no conformance claim. Tested: automated axe checks, keyboard-only runs, emulated forced colours, the contrast script. NOT tested: real screen readers (NVDA, JAWS, VoiceOver, TalkBack), disabled users.
 - The UX case study is a design rationale, not a research result; no usability test with real people was done.
 - Browsers: Chromium, Firefox and WebKit through Playwright only if GitHub Actions can install them (not verified).
