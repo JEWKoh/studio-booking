@@ -4,7 +4,7 @@ Status: Parts 1 to 10b are built. The end-to-end proof ran axe at 320, 768 and 1
 
 ## 1. What is tested and what is not
 
-Four automated checks are defined (when the proof workflow has run; none of the first three has run yet):
+Four automated checks are defined. The first three ran in [run 51606230117](https://github.com/JEWKoh/studio-booking/actions/runs/51606230117) and passed. The contrast script runs in CI (`ci.yml`, step check-contrast):
 
 - automated axe checks in Playwright on every step and state at 320, 768 and 1280 CSS px in the light and the dark theme (F-PROOF-02);
 - a keyboard-only run of the whole flow with no mouse (F-PROOF-01);
