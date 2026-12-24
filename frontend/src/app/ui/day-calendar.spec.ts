@@ -50,7 +50,7 @@ const key = (target: HTMLElement, name: string) => {
 const focused = () => (document.activeElement as HTMLElement | null)?.getAttribute('data-day') ?? null;
 
 afterEach(() => {
-  document.body.innerHTML = '';
+  document.body.replaceChildren();
   TestBed.resetTestingModule();
 });
 
@@ -189,7 +189,7 @@ describe('F-CAL-04 keyboard', () => {
     const stops = (el: HTMLElement) => Array.from(el.querySelectorAll('[role="grid"] [tabindex="0"]'));
     expect(stops(chosen.el).length).toBe(1);
     expect(stops(chosen.el)[0].getAttribute('data-day')).toBe('2026-12-31');
-    document.body.innerHTML = '';
+    document.body.replaceChildren();
     TestBed.resetTestingModule();
     const none = mount(SCENE);
     expect(stops(none.el).length).toBe(1);
@@ -296,7 +296,7 @@ describe('NF-CAL-01 the loading state', () => {
     const loaded = mount(SCENE);
     const cellsLoaded = loaded.el.querySelectorAll('[role="gridcell"]').length;
     const rowsLoaded = loaded.el.querySelectorAll('[role="row"]').length;
-    document.body.innerHTML = '';
+    document.body.replaceChildren();
     TestBed.resetTestingModule();
     const loading = mount({ ...SCENE, loading: true });
     expect(loading.el.querySelectorAll('[role="gridcell"]').length).toBe(cellsLoaded);
