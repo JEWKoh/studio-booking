@@ -47,7 +47,7 @@ let nextId = 0;
             <div class="cal-cell" role="gridcell">
               @if (cell.inMonth) {
                 @if (loading()) {
-                  <span class="cal-day cal-day-skeleton skeleton-fill"></span>
+                  <span class="cal-day-skeleton skeleton-fill"></span>
                 } @else {
                   <button
                     type="button"
