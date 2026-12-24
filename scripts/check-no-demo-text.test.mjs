@@ -1,5 +1,5 @@
 // NF-UX-01 (SPEC.md 4.10, D-85): no visitor-visible source string says demo. The cases below are written before the
-// check exists (K-9.3.1). The test of the real tree (T-UX-006) is added with the copy rewrite in K-9.4.1.
+// check exists (K-9.3.1). The test of the real tree (T-UX-006) was added in K-9.4.1, before the copy rewrite, and passes after K-9.4.2.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
@@ -99,4 +99,8 @@ test('T-UX-001: the command exits non-zero for a folder with a demo string and z
   mkdirSync(join(good, 'src'), { recursive: true });
   writeFileSync(join(good, 'src/a.ts'), "export const A = 'Book a class';");
   assert.equal(execFileSync('node', ['scripts/check-no-demo-text.mjs', good], { encoding: 'utf8' }).trim(), 'check-no-demo-text: ok');
+});
+
+test('T-UX-006: the real source tree passes the check (this is how the check runs in CI, without a workflow change)', () => {
+  assert.deepEqual(checkDir(join(import.meta.dirname, '..', 'frontend')), []);
 });
