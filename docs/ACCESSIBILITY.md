@@ -100,7 +100,7 @@ The table lists every WCAG 2.2 level A and AA success criterion: 55 rows (31 at 
 
 ## 5. Known gaps
 
-- The Playwright, axe, keyboard-run and forced-colours checks have not run. Their first runs happen in GitHub Actions after Parts 1 to 8 are built. The contrast script and the unit and component tests of Parts 1 and 2 have run in the sandbox.
+- The [proof run](https://github.com/JEWKoh/studio-booking/actions/runs/51510693939) of 2026-12-24 passed, in Chromium: the keyboard run (T-PROOF-001, T-PROOF-002), axe at 320, 768 and 1280 px and in both themes (T-PROOF-003, T-PROOF-004), the flow under emulated forced colours with the focus indicator drawn (T-PROOF-006), no horizontal scroll at 200 and 400 percent zoom and text spacing without overflow (T-PROOF-007, T-PROOF-008). Not run: Lighthouse, other browsers, a screen reader. The contrast script and the unit and component tests ran in the build sandbox.
 - axe finds roughly the machine-checkable part of the criteria. Rows marked "none automated" rest on review.
 - Own components (stepper, session card, toast, dialog) are not called accessible until the project's own keyboard and axe checks pass, even where they are built on the Angular CDK.
 - The effect of dark mode and forced colours on every drawn picture is checked by screenshots, which need a human to look at them.
