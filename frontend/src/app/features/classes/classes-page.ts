@@ -1,19 +1,18 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, PendingTasks, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { BehaviorSubject, catchError, combineLatest, distinctUntilChanged, finalize, map, of, switchMap, tap } from 'rxjs';
 import { ApiError } from '../../core/api/api-error';
 import { BookingApi, ClassListParams } from '../../core/api/booking-api';
 import { SEARCH_MAX, normaliseSearch } from '../../core/api/class-query';
 import { ClassList, ClassListItem } from '../../core/api/generated';
-import { capitalise, formatSession, priceText } from '../../core/format';
+import { capitalise } from '../../core/format';
 import { LiveRegionService } from '../../core/live-region.service';
 import { count } from '../../core/plural';
 import { ClassCardSkeleton } from '../../ui/class-card-skeleton';
+import { Icon } from '../../ui/icon';
 import { Status } from '../../ui/status';
-import { ClassPicture } from './class-picture';
-import { Highlight } from './highlight';
+import { ClassCard } from './class-card';
 
 /** How long typing must pause before the search runs (D-48). Enter runs it at once. */
 export const SEARCH_PAUSE_MS = 300;
@@ -40,14 +39,21 @@ interface Chip {
 /** The Classes page (F-SRCH-01 to F-SRCH-05). The URL holds the search and the filters; the page is a view of it. */
 @Component({
   selector: 'app-classes-page',
-  imports: [NgTemplateOutlet, RouterLink, Status, ClassPicture, ClassCardSkeleton, Highlight],
+  imports: [Status, ClassCard, ClassCardSkeleton, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<h1>Classes</h1>
+  template: `<div class="page-hero band band-sage">
+      <h1>Classes</h1>
+      <p class="lead">Search by name, or narrow the list by level, price, length and day.</p>
+    </div>
+    <div class="wrap classes-body">
     <form class="class-search" role="search" aria-label="Find a class" (submit)="$event.preventDefault()">
       <div class="field search-field">
         <label for="class-search">Search classes</label>
         <div class="search-row">
-          <input #box id="class-search" type="search" name="q" autocomplete="off" [value]="boxText()" (input)="typed(box.value)" (keydown.enter)="enter($event, box.value)" />
+          <div class="search-box">
+            <app-icon name="search" />
+            <input #box id="class-search" type="search" name="q" autocomplete="off" [value]="boxText()" (input)="typed(box.value)" (keydown.enter)="enter($event, box.value)" />
+          </div>
           @if (boxText() !== '') {
             <button type="button" class="clear-search" (click)="clearSearch(box)">Clear search</button>
           }
@@ -56,7 +62,23 @@ interface Chip {
       @if (shortened()) {
         <p class="note">Your search was shortened to {{ max }} characters.</p>
       }
-      <div class="filters">
+      <div class="filter-bar">
+        <button type="button" class="filters-toggle" aria-controls="filters-panel" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+          <app-icon name="filter" /> Filters
+          @if (chips().length > 0) {
+            <span class="count-badge">{{ chips().length }}<span class="visually-hidden"> active</span></span>
+          }
+        </button>
+        <div class="field sort-field">
+          <label for="class-sort">Sort by</label>
+          <select id="class-sort" (change)="set('ordering', $any($event.target).value)">
+            @for (sort of sorts; track sort[0]) {
+              <option [value]="sort[0]" [selected]="url().ordering === sort[0]">{{ sort[1] }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="filters" id="filters-panel" [class.is-closed]="!filtersOpen()">
         <div class="field">
           <label for="class-level">Level</label>
           <select id="class-level" (change)="set('level', $any($event.target).value)">
@@ -80,14 +102,6 @@ interface Chip {
             <option value="" [selected]="url().day === ''">Any day</option>
             @for (day of days; track day[0]) {
               <option [value]="day[0]" [selected]="url().day === day[0]">{{ day[1] }}</option>
-            }
-          </select>
-        </div>
-        <div class="field">
-          <label for="class-sort">Sort by</label>
-          <select id="class-sort" (change)="set('ordering', $any($event.target).value)">
-            @for (sort of sorts; track sort[0]) {
-              <option [value]="sort[0]" [selected]="url().ordering === sort[0]">{{ sort[1] }}</option>
             }
           </select>
         </div>
@@ -135,7 +149,7 @@ interface Chip {
                 <h2 id="popular-heading">Popular classes</h2>
                 <ul class="class-grid">
                   @for (item of popular(); track item.slug) {
-                    <ng-container *ngTemplateOutlet="card; context: { item: item, q: '' }" />
+                    <li appClassCard [item]="item" [full]="true" [level]="3"></li>
                   }
                 </ul>
               </section>
@@ -143,28 +157,14 @@ interface Chip {
           } @else {
             <ul class="class-grid">
               @for (item of items(); track item.slug) {
-                <ng-container *ngTemplateOutlet="card; context: { item: item, q: url().q }" />
+                <li appClassCard [item]="item" [full]="true" [level]="2" [query]="url().q"></li>
               }
             </ul>
           }
         }
       }
     </section>
-
-    <ng-template #card let-item="item" let-q="q">
-      <li class="class-card" data-testid="class-card">
-        <div class="class-picture-slot"><app-class-picture [picture]="item.picture" /></div>
-        <h2 class="card-title-slot"><a [routerLink]="['/classes', item.slug]"><app-highlight [text]="item.title" [query]="q" /></a></h2>
-        <p class="card-summary-slot"><app-highlight [text]="item.summary" [query]="q" /></p>
-        <ul class="facts card-facts-slot">
-          <li>{{ level(item) }}</li>
-          <li>{{ item.duration_minutes }} minutes</li>
-          <li>{{ price(item) }} per person</li>
-        </ul>
-        <p class="next-session card-next-slot">{{ nextSession(item) }}</p>
-        <a class="btn btn-primary card-action-slot" routerLink="/book/time" [queryParams]="{ class: item.slug }" [attr.aria-label]="'Book ' + item.title">Book</a>
-      </li>
-    </ng-template>`,
+    </div>`,
 })
 export class ClassesPage {
   private readonly api = inject(BookingApi);
@@ -190,6 +190,8 @@ export class ClassesPage {
   protected readonly boxText = signal('');
   protected readonly view = signal<View>({ kind: 'loading' });
   protected readonly popular = signal<ClassListItem[]>([]);
+  /** The Filters panel below 48rem; from 48rem the fields are always shown (F-VIS-04). */
+  protected readonly filtersOpen = signal(false);
 
   constructor() {
     combineLatest([this.route.queryParamMap.pipe(map(readUrl), distinctUntilChanged((a, b) => same(a.state, b.state) && a.shortened === b.shortened)), this.again])
@@ -247,14 +249,6 @@ export class ClassesPage {
     if (u.day !== '') chips.push({ name: 'day', text: `Day: ${DAY_LABELS.find((d) => d[0] === u.day)?.[1] ?? u.day}` });
     return chips;
   };
-
-  protected level = (item: ClassListItem): string => LEVEL_LABELS[item.level] ?? capitalise(item.level);
-  protected price = (item: ClassListItem): string => priceText(item.currency, item.price_per_person);
-  protected nextSession(item: ClassListItem): string {
-    const next = item.next_session;
-    if (!next || next.seats_left < 1) return 'No upcoming seats';
-    return `Next session: ${formatSession(next.starts_at)}, ${count(next.seats_left, 'seat', 'seats')} left`;
-  }
 
   protected typed(value: string): void {
     this.boxText.set(value);
