@@ -403,6 +403,17 @@ Completion list of Part 9f (built in the sandbox; No browser ran, nothing was se
 - 9f.4: bundle budget, D-115, UIUX.md 4.13, PROGRESS.md, T-VIS-082.
 - Status: built, unverified in a browser; the owner's check on a tall screen decides.
 
+### 4.15 Part 9g: Failures of the end-to-end run
+
+- Services involved: frontend, docs. Backend, API, contracts, limits, seed, e2e files, workflows and `layout-shift-budget.json` are not changed.
+- Needs: Part 9f on branch `part-9e-display-bugs`. Part 9g is a new branch `part-9g-e2e-failures`.
+- Rules: look only; the rules of Part 9c stay (no dependency, font, raster image or external request, bundle cap 351953 bytes, WCAG 2.2 AA, wording rule). No browser ran: the result is unverified until the owner's end-to-end run.
+- Why: the owner's end-to-end run failed two tests. T-PROOF-008 reported `div.visually-hidden.live-region` as an element that overflows its container: `overflow: clip` is a clipped overflow whose `scrollWidth` is larger than its `clientWidth`. T-PROOF-007 failed at 320 px with the text spacing of WCAG 1.4.12: the chevron of the summary toggle (`app-icon`) had its right edge at 345 px in a 320 px viewport.
+- Requirements are the follow-up of F-VIS-OVF-1 and the new F-VIS-OVF-2 (`.kiro/specs/part-9g-e2e-failures/requirements.md`, scenarios in `features/visual.feature` tagged `@part9g`, tests T-VIS-083 to T-VIS-086).
+  - F-VIS-OVF-1 (follow-up): a hidden-text box (`.visually-hidden`, `.step-state`, the narrow `.step-label`) uses neither `overflow: clip` nor `overflow: hidden`; it uses `contain: paint`, so its computed overflow is `visible` and the page does not get wider.
+  - F-VIS-OVF-2: at 320 px with the text spacing of WCAG 1.4.12, on every page, no element has its right edge beyond the viewport and `scrollWidth` is at most `clientWidth`. Rows wrap instead of overflowing and the chevron stays inside its box.
+- Batches: 9g.1 specification, 9g.2 tests, 9g.3 fix, 9g.4 close-out.
+
 ## 5. Contracts and shared constants (defined once)
 
 Other files refer to these sections and never redefine them. Numbers here are written once; a change is made here and in nowhere else.
@@ -798,6 +809,8 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | F-VIS-17 | A visually hidden element never makes the page taller | 9e | 9e.3 | FE | visual |
 | F-VIS-18 | Compact Home steps under 640 px | 9e | 9e.3 | FE | visual |
 | F-VIS-19 | A short page fills the screen and the footer sits at the bottom | 9f | 9f.3 | FE | visual |
+| F-VIS-OVF-1 | A hidden-text box never widens the page (contain: paint, no overflow clip), follow-up of Part 9d | 9g | 9g.3 | FE | visual |
+| F-VIS-OVF-2 | At 320 px with text spacing no element is beyond the right edge of the viewport | 9g | 9g.3 | FE | visual |
 
 ### 11.2 Non-functional requirements (92)
 
