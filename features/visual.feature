@@ -354,3 +354,27 @@ Feature: Visual design
     Given the e2e files, the workflows and the layout shift budget
     When the Part 9f diff is read
     Then none of them changed and the documents say that no browser ran
+
+  # Part 9g: failures of the end-to-end run. The visual result is unverified until the owner's run; no browser ran.
+
+  # F-VIS-OVF-1 follow-up (Part 9g)
+
+  @F-VIS-OVF-1 @part9g
+  Scenario: Hidden text does not report an overflow
+    Given the live region, the stepper state words and the narrow step labels
+    When a page is shown
+    Then their computed overflow is visible, they are contained in their 1px box and the page is not wider than the screen
+
+  # F-VIS-OVF-2 (Part 9g)
+
+  @F-VIS-OVF-2 @part9g
+  Scenario: Nothing is beyond the right edge at 320 px with text spacing
+    Given a screen 320 px wide and the text spacing of WCAG 1.4.12
+    When any page is shown
+    Then no element has its right edge beyond the screen and the page is not wider than the screen
+
+  @F-VIS-OVF-2 @part9g
+  Scenario: The booking summary toggle wraps and keeps its chevron inside
+    Given a screen 320 px wide and the text spacing of WCAG 1.4.12
+    When the booking summary toggle is shown on the details page
+    Then its label and price may wrap to a second line, the toggle is at least 48 px high and the chevron is inside the button

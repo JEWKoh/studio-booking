@@ -425,8 +425,14 @@ test('T-PROOF-007: there is no horizontal scroll at 200 and 400 percent zoom and
     const { page, close } = await openPage(browser, options);
     for (const url of REFLOW_PAGES) {
       await visit(page, url);
-      const wide = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth }));
-      expect(wide.scrollWidth, `${url} at ${options.viewport?.width} px`).toBeLessThanOrEqual(wide.clientWidth + 1);
+      const wide = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+        beyond: [...document.querySelectorAll<HTMLElement>('body *')]
+          .filter((el) => el.getBoundingClientRect().right > document.documentElement.clientWidth)
+          .map((el) => `${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''} right=${Math.round(el.getBoundingClientRect().right)}`),
+      }));
+      expect(wide.scrollWidth, `${url} at ${options.viewport?.width} px; first 5 elements beyond clientWidth: ${wide.beyond.slice(0, 5).join(' | ') || 'none'}`).toBeLessThanOrEqual(wide.clientWidth + 1);
     }
     await close();
   }

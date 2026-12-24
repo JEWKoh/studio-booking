@@ -662,3 +662,17 @@ test('T-PROOF-018: a 429 of the page and of page.request is counted for the test
   recordRequests(dir, 'T-PROOF-001', { per_scope: { booking_lookup: 1 }, rate_limited: 3 }, 500);
   assert.equal(JSON.parse(readFileSync(join(dir, 'proof-report.json'), 'utf8')).requests.per_test['T-PROOF-001'].rate_limited, 3);
 });
+
+test('T-VIS-086: the T-PROOF-007 failure message lists the first 5 elements beyond clientWidth, and the limit line is unchanged (F-VIS-OVF-2)', () => {
+  const zoom = E2E.slice(E2E.indexOf("'T-PROOF-007:"), E2E.indexOf("'T-PROOF-008:"));
+  assert.match(zoom, /getBoundingClientRect\(\)\.right/, 'the test reads the right edge of each element');
+  assert.match(zoom, /clientWidth/);
+  assert.match(zoom, /\.slice\(0,\s*5\)/, 'the message lists the first 5 elements');
+  assert.ok(zoom.includes('toBeLessThanOrEqual(wide.clientWidth + 1)'), 'the limit line stays');
+});
+
+test('T-VIS-088: the T-PROOF-007 failure message names an element by getAttribute class, so an svg does not print [object SVGAnimatedString] (F-VIS-OVF-2)', () => {
+  const zoom = E2E.slice(E2E.indexOf("'T-PROOF-007:"), E2E.indexOf("'T-PROOF-008:"));
+  assert.match(zoom, /getAttribute\('class'\)/, 'the class comes from the attribute');
+  assert.ok(!/\$\{el\.className\}/.test(zoom), 'el.className is an SVGAnimatedString on an svg');
+});
