@@ -1,6 +1,6 @@
 # UX refinement audit (Part 9)
 
-Status: audit of the code at 4c0a1d1, written in batch 9.1 (K-9.1.2). Nothing was seen on a screen: no browser ran, so every row below is judged from templates, `frontend/src/styles.css`, `tokens.css`, UIUX.md and docs/ACCESSIBILITY.md. Requirements are F-UX-nn and NF-UX-nn in SPEC.md (batch 9.2). Look and copy change; behaviour, API, backend, limits and seed numbers do not.
+Status: audit of the code at 4c0a1d1, written in batch 9.1 (K-9.1.2) and closed in batch 9.8 (section 4a lists the result of each finding). Nothing was seen on a screen: no browser ran, so every row below is judged from templates, `frontend/src/styles.css`, `tokens.css`, UIUX.md and docs/ACCESSIBILITY.md. Requirements are F-UX-nn and NF-UX-nn in SPEC.md (batch 9.2). Look and copy change; behaviour, API, backend, limits and seed numbers do not.
 
 ## 1. What is true about payment
 
@@ -65,7 +65,7 @@ The check that guards these rows is `scripts/check-no-demo-text.mjs` (NF-UX-01).
 - No page transition, parallax, scroll reveal or carousel: they add motion on pages visitors see once per step.
 - API labels, e-mail text and discount code names stay (section 3).
 
-## 4a. Done so far
+## 4a. Result per finding
 
 - U-10 (batch 9.5, K-9.5.2): brand "Kiln and Clay Studio" (also the page title suffix and both index files), one primary link "Book a class", footer navigation labelled "Footer" with the studio name and the contact line kept, header always two rows from 48rem with one token of 8rem (D-89). Tests: T-UX-016, T-UX-017, T-UX-018, T-UX-019 (shell.spec.ts, a11y.spec.ts).
 - U-11 (batch 9.5, K-9.5.2): Home with hero, three steps, the six classes as compact cards with a loading state of the same parts and a Retry state, and a short about. Tests: T-UX-020 to T-UX-024 (pages/home-page.spec.ts).
@@ -75,6 +75,8 @@ The check that guards these rows is `scripts/check-no-demo-text.mjs` (NF-UX-01).
 - U-02 (batch 9.6, K-9.6.2): audit of styles.css found three motion declarations. The skip link transition on focus is removed (a keyboard action must not animate). The skeleton pulse takes `var(--ease)` and `calc(var(--dur-base) * 6)` instead of 1.2s ease-in-out, with opacity only, only for `no-preference`. Added: card hover border colour inside `(hover: hover)`, button press scale on `:active:not(:focus-visible)`. No component or template declares a transition or animation. Tests: T-UX-036 to T-UX-039 (motion.spec.ts). The 1.2 s pulse is written as 6 times `--dur-base` so no third duration token is added.
 
 - U-04 to U-09 (batch 9.7, K-9.7.2): class details head block with a capped drawing and the Book link in it (U-04, T-UX-031); the session rows, price area and Continue row keep their markup and take the shared scale (U-05, T-UX-033, T-UX-043); field borders fixed in every state, bold labels, error colour on the border (U-06, T-UX-032); price table restacks at 40rem and narrower with a label on every cell, review lists use `minmax(0, ...)` columns (U-07, T-UX-033); confirmation reference in a framed block, print keeps it together (U-08, T-UX-034); Manage keeps its form, result and dialog, only checked (U-09, T-UX-035). Also: stepper rows of 44 px at 320 px and four columns from 40rem, one primary link on the 404 and error pages, h2, h3 and prose measure on the token scale (D-93), forced-colours borders for the new boxes. Tests: `booking-layout.spec.ts` (T-UX-031 to T-UX-035, T-UX-042, T-UX-043), including the one-h1 and one-primary-button checks of About, Accessibility, Privacy, 404 and error.
+- U-12 (batches 9.3 and 9.4, K-9.3.2, K-9.4.2): every row of section 3 is rewritten, the check `scripts/check-no-demo-text.mjs` guards it. Tests: T-UX-001 to T-UX-015 (scripts/check-no-demo-text.test.mjs, scripts/ux-close-out.test.mjs, pages/static-pages.spec.ts, features/booking specs).
+- Not implemented, with the reason: the time page session rows have no new markup (U-05 takes the shared scale only, because the rows needed no markup change to follow the scale, and none was made without a browser to check it); the Manage dialog and toast are checked and not restyled (U-09, they already use tokens and no motion); the sticky header height (U-10) is computed, not measured (D-89); the Home placeholders use the shared skeleton and not a second set (U-11). Also not done, for the owner: lowering `layout-shift-budget.json` after the next e2e run (not edited in Part 9).
 - Not done in batch 9.7: the session rows of the time page got no new markup (U-05 is the shared scale only); the Manage dialog and toast styles stay in the component, not moved to styles.css (they already use tokens and no motion); no `h1` text, label, button name or selector changed except the confirmation label, which keeps its text. Markup changed on purpose: `.class-head` wrapper and `.class-head-art` in class details, `data-label` on the price table cells, `.reference-label` span in the confirmation, `.page-actions` and `btn btn-primary` on the 404 and error links. No existing unit test needed an edit.
 
 ## 5. Not verified

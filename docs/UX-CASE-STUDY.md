@@ -2,6 +2,8 @@
 
 This is a design rationale, not research. No usability test with real people was done, no real screen reader was used and no disabled user took part. The tests named below prove that each decision is built as described. They do not prove that visitors find it easy. A decision whose test only runs in GitHub Actions says so.
 
+Informed by the guidance of four public design skills (ui-ux-pro-max, https://github.com/nextlevelbuilder/ui-ux-pro-max-skill; hallmark, https://github.com/nutlope/hallmark; taste-skill, https://github.com/leonxlnx/taste-skill; emil, https://github.com/emilkowalski/skills; MIT licence), read at build time, not included in this repository.
+
 Each decision has five parts: the problem, the decision, the alternative that was rejected, the heuristic or guideline by name, and the test.
 
 ### Typed details survive Back, a reload and a failed step
@@ -75,6 +77,46 @@ Each decision has five parts: the problem, the decision, the alternative that wa
 - Rejected: stripping characters on input, which damages real names and still misses an output.
 - Heuristic: OWASP XSS Prevention Cheat Sheet, output encoding by context.
 - Test: T-SEC-050. The Node part passed, and so did the browser run (T-SEC-051, frontend/e2e/text-sinks.e2e.ts) in the [proof run](https://github.com/JEWKoh/studio-booking/actions/runs/51510693939) of 2026-12-24. That run shows the corpus as text in the sinks it names in `proof-report.json` (README, Proof), sampled for nine of nineteen sinks.
+
+### The loading list reserves the size of the real cards
+
+- Problem: the Classes skeleton was three boxes of 8rem with no count line, while the real list is six taller cards, so the page jumped (layout shift 0.1747 in the proof run of Part 8).
+- Decision: one skeleton component with the same parts as a card (picture slot, title, summary, facts, next session, action), the same picture ratio, a reserved count line and six placeholders, the page size of the list. The data replaces it in place, with no fade.
+- Rejected: hiding the list until it has loaded or fading it in, which hides the jump instead of removing it.
+- Heuristic: layout stability (a placeholder has its final size before the data arrives); WCAG 2.2 has no layout shift criterion, so the budget in T-PERF-004 is the check.
+- Test: T-UX-027, T-UX-028, T-UX-029, T-UX-030. These read the markup and the stylesheet. Whether the shift fell is unverified until the next e2e run on GitHub.
+
+### One motion rule for the whole site
+
+- Problem: the site had one endless 1.2 s pulse and no other feedback, and a skip link that animated on a key press.
+- Decision: durations and the curve come from tokens, only transform, opacity and colour change, hover applies only where a pointer hovers, press feedback skips keyboard focus, and reduced motion stops transform and looping animation.
+- Rejected: page transitions and scroll reveals, which add motion to pages visitors see once per step.
+- Heuristic: WCAG success criterion 2.2.2 Pause, Stop, Hide and 2.3.3 Animation from Interactions (the latter is level AAA, used as a guide); the user preference prefers-reduced-motion.
+- Test: T-UX-026, T-UX-036, T-UX-037, T-UX-038, T-UX-039
+
+### The site states no demo status; the true lines stay
+
+- Problem: two strips on every page said the studio was a demo, and copy said "fictional" and "SAMPLE RATES", which is noise to a visitor. The README already states the status.
+- Decision: no strip, banner or disclaimer anywhere visitors read, and a script check that fails on the word in visible strings. The lines that are true stay in plain words: no payment is taken, rates are set by the studio for guidance and the studio charges SGD, and bookings made without the server are kept in this browser.
+- Rejected: keeping one small notice in the footer, which would repeat what the README says on a page meant for visitors.
+- Heuristic: Nielsen, "Match between system and the real world", and "Visibility of system status" for the lines that stay.
+- Test: T-UX-006, T-UX-013, T-UX-015, T-UX-016
+
+### The sticky header offset follows the header rows
+
+- Problem: the offset that keeps a focused element out from under the sticky header was sized for the two strips that are gone, and the new header has two rows from 48rem.
+- Decision: one token value of 8rem from 48rem, computed from the row heights and the target size, and recorded in DECISIONS.md (D-88, D-89).
+- Rejected: a second value for wide screens, which depends on a one-row fit nobody measured.
+- Heuristic: WCAG 2.2 criterion 2.4.11 Focus Not Obscured (Minimum).
+- Test: T-UX-019, T-UX-043. The height is computed, not measured, so the e2e focus checks on GitHub are the first real measurement.
+
+### The price table restacks on a narrow screen
+
+- Problem: a wide price table forces sideways scrolling at 320 px.
+- Decision: below 40rem each row becomes a block with a label on every cell, and long words wrap.
+- Rejected: a horizontal scroll area, which hides the totals from view.
+- Heuristic: WCAG 2.2 criterion 1.4.10 Reflow.
+- Test: T-UX-033, T-UX-042. These test the stylesheet and markup; the look at 320 px is unverified until the next e2e run.
 
 ## Limits
 
