@@ -118,8 +118,8 @@ test('T-DOC-002: Honest limits must state what was not tested or not run', () =>
 });
 test('T-DOC-003: a proof claimed without a run link fails', () => {
   const text = README({ status: '**Status:** the end-to-end proof ran green.' });
-  assert.match(checkReadme(text, DOCS).join('\n'), /run/);
-  assert.match(checkReadme(text.replace('ran green', 'passed'), DOCS).join('\n'), /run/);
+  assert.match(checkReadme(text, DOCS).join('\n'), /names no workflow run/);
+  assert.match(checkReadme(text.replace('ran green', 'passed'), DOCS).join('\n'), /names no workflow run/);
 });
 test('T-DOC-003: with no run link the text must say no proof has run yet, and then claims no proof', () => {
   const none = README({ status: '**Status:** built.' });
