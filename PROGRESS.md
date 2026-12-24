@@ -3,7 +3,7 @@ Branch: readme-standard. Pull request: one new, into main (number set when opene
 Next step: none for this docs-only change. The owner reviews and merges the pull request.
 Open problems:
 - The end-to-end proof ran green on main in run 51606230117: 23 tests passed in Chromium, screenshots in docs/proof/. Layout shift was measured on five pages; /book/time was 0.0003195 and the others 0, and layout-shift-budget.json (0.17473197559780546) is the only budget the run compared (/classes). The look of the pages was checked from screenshots only.
-- The Pages site deployed (run 51605853650) but its author did not open it. It has a fixed clock and cutoff, PAGES_CUTOFF_DAY 2026-12-28 (D-118): a session at or before that clock is closed. Owner: say if "its own rules" means the real clock, which would make the Pages data go stale.
+- The Pages site deployed (run 51605853650) but its author did not open it. It has a fixed clock and cutoff, PAGES_CUTOFF_DAY 2026-12-28 (D-118): a session at or before that clock is closed. The fixed clock stays, so the Pages site does not go stale (decided by the owner on 2026-12-25).
 - The calendar cell is about 38 px wide at 320 px (44 px high), recorded in D-117. The header height (4rem) and the 64rem menu break are computed, not measured (D-106).
 - Not run: Lighthouse (D-72), a real screen reader, Firefox and WebKit, 320 px wrapping and clipping of every page. Nine of 19 corpus sinks run a sample (D-79).
 - Bundle: 342040 bytes after Part 10b (D-121), cap 351953; build:demo has no budget in ci.yml.
