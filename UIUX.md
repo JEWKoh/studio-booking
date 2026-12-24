@@ -1,6 +1,6 @@
 # UIUX.md: studio-booking look and behaviour
 
-Status: planning stage, nothing built. The tokens below are defined once here and copied unchanged into `frontend/src/styles/tokens.css` (batch 1.3). Requirements that refer to the look say "per UIUX.md". Decisions: D-05 (Tailwind with tokens as CSS custom properties), D-06 (system fonts), D-24 (theme script). Contrast numbers in section 1.3 were computed in the planning task with a scratch script using the WCAG relative luminance formula; the script of batch 1.3 (NF-DM-04) is the authority and CI fails below the thresholds (text 4.5:1, large text 3:1, interface parts and focus indicators 3:1, S-13 success criteria 1.4.3 and 1.4.11).
+Status: Parts 1 to 8 are built; Part 9 refines look, layout and copy (SPEC.md 4.10, D-84 to D-87). The tokens below are defined once here and copied unchanged into `frontend/src/styles/tokens.css` (batch 1.3). Requirements that refer to the look say "per UIUX.md". Decisions: D-05 (Tailwind with tokens as CSS custom properties), D-06 (system fonts), D-24 (theme script). Contrast numbers in section 1.3 were computed in the planning task with a scratch script using the WCAG relative luminance formula; the script of batch 1.3 (NF-DM-04) is the authority and CI fails below the thresholds (text 4.5:1, large text 3:1, interface parts and focus indicators 3:1, S-13 success criteria 1.4.3 and 1.4.11).
 
 ## 1. Design principles
 
@@ -20,7 +20,7 @@ Tokens are CSS custom properties. `:root` and `[data-theme="light"]` hold the li
 |---|---|---|---|
 | `--c-bg` | page background | #FBF7F2 | #1A1411 |
 | `--c-surface` | cards, fields, dialogs | #FFFFFF | #241C17 |
-| `--c-surface-2` | table header, banner strip, skeleton | #F3EBE1 | #2E241E |
+| `--c-surface-2` | table header, skeleton | #F3EBE1 | #2E241E |
 | `--c-text` | body text | #2A211B | #F3EAE0 |
 | `--c-text-muted` | secondary text | #5E5147 | #C2B4A6 |
 | `--c-border` | borders of fields, buttons, cards (interface parts, 3:1) | #7D6E61 | #8F7F70 |
@@ -57,11 +57,11 @@ Every pair listed in the table of section 2.1 against `--c-bg`, `--c-surface` an
 
 ## 3. Page chrome (F-SHELL-01 to 05)
 
-- Order in the DOM: skip link, demo banner, header (brand, primary navigation, theme control), `<main id="main">`, footer. Banner text: "Demo studio: no real bookings, no real payments" on every page; the demo build adds a second strip: "Demo mode: your booking is kept in this browser only; the real version stores it in a Django database".
-- Header is not sticky below 768 px; where it is sticky, `scroll-padding-top` equals the header height so a focused element is never hidden (WCAG 2.2 Focus Not Obscured).
-- Navigation: Home, Classes, Book a class, Manage a booking, About. The current page has `aria-current="page"` and a visible non-colour marker (underline).
+- Order in the DOM: skip link, header (brand "Kiln and Clay Studio", primary navigation, theme control), `<main id="main">`, footer. There is no banner and no strip about demo status on any page or build (D-85, F-UX-01); the README states the demo status.
+- Header is not sticky below 768 px; where it is sticky, `scroll-padding-top` equals the real header height (`--sticky-header-h`, derived from the header parts since Part 9 and no longer sized for two strips) so a focused element is never hidden (WCAG 2.2 Focus Not Obscured).
+- Navigation: Home, Classes, Book a class (the one primary action of the header), Manage a booking, About. The current page has `aria-current="page"` and a visible non-colour marker (underline).
 - Theme control: a labelled radio group "Theme" with System, Light, Dark (visible text labels, not icons alone), arrow keys move inside the group.
-- Footer (help and contact, same place on every page, WCAG 2.2 Consistent Help): "Need help? Email hello@example.com" (a reserved example domain, fake), links to Accessibility and Privacy.
+- Footer (help and contact, same place on every page, WCAG 2.2 Consistent Help): the line "Need help? Email hello@example.com" (a reserved example domain, kept as the pages hold it), links to About, Accessibility, Privacy and Manage a booking (F-UX-01).
 - One live region (polite, `LiveRegionService`) announces: result counts, route changes, saved or restored drafts, price changes, cancel and restore results, 429 waits.
 - Each route change moves focus to the page `h1` (steps: the step heading) and sets the document title.
 - Landmarks: `header`, `nav` (labelled "Main"), `main`, `footer`; the classes search is a `search` landmark with a visible label; breadcrumb is `nav` labelled "Breadcrumb".
@@ -98,14 +98,14 @@ Common rules: native elements first (`button`, `a`, `input`, `select`, `fieldset
 - Built on the CDK dialog and focus trap: opens with focus on the heading or the first safe action, traps focus, closes on Escape and returns focus to the trigger. Title via `aria-labelledby`, description via `aria-describedby`. The cancel dialog's default focus is the safe choice ("Keep my booking"). Buttons name actions ("Cancel this booking", "Keep my booking").
 
 ### 4.7 Price breakdown table (F-PRICE-09)
-- A `table` with `caption` ("Price breakdown"), `th scope` for headers: Price per person, People, Subtotal, Discount, Total. Money formatted with `Intl.NumberFormat`. A line "No payment is taken. This is the amount the studio would charge." sits above. The studio currency is stated (SGD). When a display currency is chosen a second line shows the estimate with rate and as-of date and the words "Estimate, SAMPLE RATES".
+- A `table` with `caption` ("Price breakdown"), `th scope` for headers: Price per person, People, Subtotal, Discount, Total. Money formatted with `Intl.NumberFormat`. A line "No payment is taken. This is the amount the studio would charge." sits above. The studio currency is stated (SGD). When a display currency is chosen a second line shows the estimate with rate and as-of date and the words "Rates are set by the studio and are for guidance only. The studio charges SGD." (F-UX-08; the API label is not printed).
 - "Have a code?" is a disclosure button (`aria-expanded`) revealing a labelled field, "Apply" and, once applied, "Remove". The result ("Code applied: 10 percent off" or "That code can't be used for this booking") is announced in the live region.
 
 ### 4.8 Cards, picture and class summary
 - Class card: drawn picture (decorative `alt=""` where the title is next to it, otherwise meaningful alt), title (link), level, duration, price per person ("SGD 85.00 per person"), next session, Book button. Level is text plus a shape, not colour.
 
 ### 4.9 Banners and notices
-- Demo banner (always), offline banner ("You are offline. Your details are saved on this device. Reconnect to continue."), draft restored notice ("Draft restored. Start over" with a button), price changed notice, rate limit notice ("Too many tries. You can try again in 12 seconds." with a countdown in text updated in the live region at most once per 5 seconds).
+- Offline banner ("You are offline. Your details are saved on this device. Reconnect to continue."), draft restored notice ("Draft restored. Start over" with a button), price changed notice, rate limit notice ("Too many tries. You can try again in 12 seconds." with a countdown in text updated in the live region at most once per 5 seconds).
 
 ## 5. Content rules
 
@@ -114,8 +114,8 @@ Common rules: native elements first (`button`, `a`, `input`, `select`, `fieldset
 - Errors: what happened, then what to do. "We could not reach the booking service. Your details are saved. Try again." Never "Error 500" or a code in the visible text (the code is for logs and tests).
 - Numbers and plurals: "1 person", "2 people", "1 seat left", "5 classes found" through one helper.
 - Time: "Tuesday 5 January, 10:00 SGT (Singapore time)", and "Your time: Mon 4 Jan, 21:00 PST" when different.
-- Money: "SGD 85.00"; display estimates "About USD 63.75 (estimate, SAMPLE RATES from 22 Dec 2026)".
-- Always say no payment is taken (review, confirmation, README) and that the studio is fictional.
+- Money: "SGD 85.00"; display estimates "About USD 63.75 (estimate, rate from 22 Dec 2026, for guidance only)".
+- Always say no payment is taken (review, confirmation, README). Never write that the visitor pays at the studio: no code path takes or asks for payment. The site never uses the word demo or a disclaimer about the studio being made up (D-85); that statement is in the README.
 - Sentence case for headings and buttons. No exclamation marks, no emoji, no marketing superlatives.
 
 ## 6. States every screen has
@@ -138,7 +138,7 @@ Common rules: native elements first (`button`, `a`, `input`, `select`, `fieldset
 
 ## 8. Print
 
-- The confirmation page has a print stylesheet: always light (white background, black text), hides header, banner strip, navigation and buttons, shows reference, class, time (studio zone), participants, price snapshot and the line "No payment was taken. Demo studio." (NF-DM-08).
+- The confirmation page has a print stylesheet: always light (white background, black text), hides header, footer, navigation and buttons, shows reference, class, time (studio zone), participants, price snapshot and the line "No payment was taken." (NF-DM-08).
 
 ## 9. Pictures
 
