@@ -12,7 +12,8 @@ const PROOF = read('frontend/e2e/proof.e2e.ts');
 const REACH = read('frontend/e2e/sink-reach.ts');
 const SINKS = read('frontend/e2e/text-sinks.json');
 const TIME_PAGE = read('frontend/src/app/features/booking/time-page.ts');
-const code = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
+// Comments are removed only where they start a line: a string such as '**/book/time**' holds the characters of a block comment.
+const code = (text) => text.replace(/^\s*\/\*[\s\S]*?\*\/[ \t]*$/gm, '').replace(/^\s*\/\/.*$/gm, '');
 /** The text of one top-level function of proof.e2e.ts, from its declaration to the next blank-line-separated top-level item. */
 const functionText = (source, name) => {
   const start = source.indexOf(`async function ${name}(`);
