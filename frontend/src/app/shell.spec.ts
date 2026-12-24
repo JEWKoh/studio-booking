@@ -6,8 +6,9 @@ import { openApp, resetBrowserState, seedDraft } from '../testing/harness';
 import { App } from './app';
 import { appConfig } from './app.config';
 import { LiveRegionService } from './core/live-region.service';
+import { SITE_NAME } from './core/route-announcer';
+import { readSrc } from '../testing/files';
 
-const BANNER = 'Demo studio: no real bookings, no real payments';
 const PAGES = ['/', '/classes', '/about', '/no-such-page'];
 
 @Component({ selector: 'app-thrower', template: '<h1>Boom</h1>{{ explode() }}' })
@@ -20,9 +21,15 @@ class Thrower {
 beforeEach(resetBrowserState);
 
 describe('F-SHELL-01 banner, landmarks and footer', () => {
-  it.each(PAGES)('T-SHELL-001: the banner is on %s', async (url: string) => {
+  it.each(PAGES)('T-SHELL-001: the header has no banner and no demo wording on %s', async (url: string) => {
     const { el } = await openApp(url);
-    expect(el.querySelector('header')?.textContent).toContain(BANNER);
+    expect(el.querySelector('header')?.textContent).not.toMatch(/demo|fictional|no real (bookings|payments)/i);
+  });
+
+  it.each(PAGES)('T-UX-016: the shell has no strip or banner before the header row on %s', async (url: string) => {
+    const { el } = await openApp(url);
+    expect(el.querySelectorAll('.demo-strip, .demo-mode-strip').length).toBe(0);
+    expect(el.querySelector('header')?.firstElementChild?.classList.contains('header-row')).toBe(true);
   });
 
   it.each(PAGES)('T-SHELL-002: landmarks are present and unique on %s', async (url: string) => {
@@ -51,6 +58,44 @@ describe('F-SHELL-01 banner, landmarks and footer', () => {
     expect(aboutFooter.textContent).toBe(homeFooter.textContent);
     const hrefs = (f: Element) => Array.from(f.querySelectorAll('a')).map((a) => a.getAttribute('href'));
     expect(hrefs(aboutFooter)).toEqual(hrefs(homeFooter));
+  });
+
+  it.each(PAGES)('T-UX-017: the header has the brand, the main navigation, the theme control and one primary action on %s', async (url: string) => {
+    const { el } = await openApp(url);
+    const header = el.querySelector('header')!;
+    const brand = header.querySelector('a.brand')!;
+    expect(brand.textContent?.trim()).toBe('Kiln and Clay Studio');
+    expect(brand.getAttribute('href')).toBe('/');
+    expect(header.querySelectorAll('nav[aria-label="Main"]').length).toBe(1);
+    expect(header.querySelector('app-theme-control fieldset')).not.toBeNull();
+    const primary = Array.from(header.querySelectorAll('.btn-primary'));
+    expect(primary.map((a) => a.textContent?.trim())).toEqual(['Book a class']);
+    expect(primary[0].closest('nav[aria-label="Main"]')).not.toBeNull();
+    expect(primary[0].getAttribute('href')).toBe('/book');
+    const plain = Array.from(header.querySelectorAll('nav[aria-label="Main"] a:not(.btn-primary)')).map((a) => a.textContent?.trim());
+    expect(plain).toEqual(['Home', 'Classes', 'Manage a booking', 'About']);
+  });
+
+  it('T-UX-017: the site name is the brand in the header, in the page titles and in both index files', () => {
+    expect(SITE_NAME).toBe('Kiln and Clay Studio');
+    for (const file of ['index.html', 'index.demo.html']) expect(readSrc(file)).toContain('<title>Kiln and Clay Studio</title>');
+  });
+
+  it('T-UX-017: the header reads brand, theme control, navigation, so the tab order follows the two rows', async () => {
+    const { el } = await openApp('/');
+    const order = Array.from(el.querySelector('.header-row')!.children).map((c) => c.tagName === 'NAV' ? 'nav' : c.tagName === 'APP-THEME-CONTROL' ? 'theme' : 'brand');
+    expect(order).toEqual(['brand', 'theme', 'nav']);
+  });
+
+  it.each(PAGES)('T-UX-018: the footer has a Footer navigation with About, Accessibility, Privacy and Manage a booking, the studio name and the contact line on %s', async (url: string) => {
+    const { el } = await openApp(url);
+    const footer = el.querySelector('footer')!;
+    const nav = footer.querySelector('nav[aria-label="Footer"]')!;
+    const links = Array.from(nav.querySelectorAll('a')).map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
+    expect(links).toEqual([['About', '/about'], ['Accessibility', '/accessibility'], ['Privacy', '/privacy'], ['Manage a booking', '/manage']]);
+    expect(footer.querySelector('.footer-name')?.textContent?.trim()).toBe('Kiln and Clay Studio');
+    expect(footer.textContent).toContain('Need help? Email hello@example.com');
+    expect(footer.querySelector('a[href="mailto:hello@example.com"]')).not.toBeNull();
   });
 
   it('T-SHELL-001: the main navigation lists the five destinations and marks the current page', async () => {
@@ -136,7 +181,7 @@ describe('F-SHELL-04 route announcements, focus and scroll', () => {
     const { el } = await openApp('/about');
     const region = el.querySelector('[aria-live="polite"]')!;
     await vi.waitFor(() => expect(region.textContent).toBe('About'));
-    expect(document.title).toBe('About | Studio booking');
+    expect(document.title).toBe('About | Kiln and Clay Studio');
     expect((region.textContent!.match(/About/g) ?? []).length).toBe(1);
   });
 

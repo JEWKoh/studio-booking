@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { formatDateOnly, formatSession, priceText } from '../../core/format';
+import { DEMO_MODE } from '../../core/demo-mode';
 import { LiveRegionService } from '../../core/live-region.service';
 import { count } from '../../core/plural';
 import { Stepper } from '../../ui/stepper';
@@ -20,7 +21,7 @@ import { downloadIcs } from './ics';
     <app-stepper class="no-print" [current]="4" />
     @if (store.booking(); as b) {
       <section class="confirmation" aria-label="Your booking">
-        <p class="reference-box">Your reference: <strong class="reference">{{ b.reference }}</strong></p>
+        <p class="reference-box"><span class="reference-label">Your reference:</span> <strong class="reference">{{ b.reference }}</strong></p>
         <dl class="review-list">
           <dt>Class</dt>
           <dd class="review-value">{{ b.price_snapshot.class_title }}</dd>
@@ -42,10 +43,13 @@ import { downloadIcs } from './ics';
         @if (b.price_snapshot.display_currency && b.price_snapshot.converted_total && b.price_snapshot.rate && b.price_snapshot.rate_as_of) {
           <p class="price-estimate">
             Estimate: {{ money(b.price_snapshot.display_currency, b.price_snapshot.converted_total) }} at {{ b.price_snapshot.rate }} {{ b.price_snapshot.display_currency }} for 1 SGD on {{ day(b.price_snapshot.rate_as_of) }}.
-            Estimate{{ b.price_snapshot.rate_is_sample ? ', SAMPLE RATES' : '' }}. The studio charges SGD.
+            Rates are set by the studio and are for guidance only. The studio charges SGD.
           </p>
         }
-        <p>No payment was taken. Demo studio.</p>
+        <p>No payment was taken.</p>
+        @if (withoutServer) {
+          <p>Your booking is kept in this browser.</p>
+        }
         <div class="no-print confirmation-actions">
           <button type="button" class="btn btn-primary" (click)="addToCalendar()">Add to calendar</button>
           <button type="button" (click)="print()">Print this page</button>
@@ -56,6 +60,7 @@ import { downloadIcs } from './ics';
 })
 export class ConfirmationPage {
   protected readonly store = inject(BookingStore);
+  protected readonly withoutServer = inject(DEMO_MODE);
   private readonly doc = inject(DOCUMENT);
 
   constructor() {

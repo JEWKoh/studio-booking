@@ -10,6 +10,7 @@ import { ClassList, ClassListItem } from '../../core/api/generated';
 import { capitalise, formatSession, priceText } from '../../core/format';
 import { LiveRegionService } from '../../core/live-region.service';
 import { count } from '../../core/plural';
+import { ClassCardSkeleton } from '../../ui/class-card-skeleton';
 import { Status } from '../../ui/status';
 import { ClassPicture } from './class-picture';
 import { Highlight } from './highlight';
@@ -17,6 +18,7 @@ import { Highlight } from './highlight';
 /** How long typing must pause before the search runs (D-48). Enter runs it at once. */
 export const SEARCH_PAUSE_MS = 300;
 export const POPULAR_COUNT = 3;
+export const SKELETON_COUNT = 6;
 
 /** The URL parameters the page owns, in the order they are written (SPEC.md 5.5, 5.11). */
 const NAMES = ['q', 'level', 'max_price', 'max_duration', 'day', 'ordering'] as const;
@@ -38,7 +40,7 @@ interface Chip {
 /** The Classes page (F-SRCH-01 to F-SRCH-05). The URL holds the search and the filters; the page is a view of it. */
 @Component({
   selector: 'app-classes-page',
-  imports: [NgTemplateOutlet, RouterLink, Status, ClassPicture, Highlight],
+  imports: [NgTemplateOutlet, RouterLink, Status, ClassPicture, ClassCardSkeleton, Highlight],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<h1>Classes</h1>
     <form class="class-search" role="search" aria-label="Find a class" (submit)="$event.preventDefault()">
@@ -108,9 +110,10 @@ interface Chip {
     <section class="results" data-testid="results" aria-label="Results" [attr.aria-busy]="view().kind === 'loading' ? 'true' : 'false'">
       @switch (view().kind) {
         @case ('loading') {
+          <p class="result-count skeleton-fill" aria-hidden="true"></p>
           <ul class="class-grid" aria-hidden="true">
             @for (n of skeletons; track n) {
-              <li class="class-card skeleton-card"><span class="skeleton-line"></span><span class="skeleton-line short"></span></li>
+              <li appClassCardSkeleton [full]="true"></li>
             }
           </ul>
         }
@@ -150,16 +153,16 @@ interface Chip {
 
     <ng-template #card let-item="item" let-q="q">
       <li class="class-card" data-testid="class-card">
-        <app-class-picture [picture]="item.picture" />
-        <h2><a [routerLink]="['/classes', item.slug]"><app-highlight [text]="item.title" [query]="q" /></a></h2>
-        <p><app-highlight [text]="item.summary" [query]="q" /></p>
-        <ul class="facts">
+        <div class="class-picture-slot"><app-class-picture [picture]="item.picture" /></div>
+        <h2 class="card-title-slot"><a [routerLink]="['/classes', item.slug]"><app-highlight [text]="item.title" [query]="q" /></a></h2>
+        <p class="card-summary-slot"><app-highlight [text]="item.summary" [query]="q" /></p>
+        <ul class="facts card-facts-slot">
           <li>{{ level(item) }}</li>
           <li>{{ item.duration_minutes }} minutes</li>
           <li>{{ price(item) }} per person</li>
         </ul>
-        <p class="next-session">{{ nextSession(item) }}</p>
-        <a class="btn btn-primary" routerLink="/book/time" [queryParams]="{ class: item.slug }" [attr.aria-label]="'Book ' + item.title">Book</a>
+        <p class="next-session card-next-slot">{{ nextSession(item) }}</p>
+        <a class="btn btn-primary card-action-slot" routerLink="/book/time" [queryParams]="{ class: item.slug }" [attr.aria-label]="'Book ' + item.title">Book</a>
       </li>
     </ng-template>`,
 })
@@ -178,7 +181,8 @@ export class ClassesPage {
   protected readonly levels = Object.entries(LEVEL_LABELS);
   protected readonly days = DAY_LABELS;
   protected readonly sorts = SORTS;
-  protected readonly skeletons = [1, 2, 3];
+  /** The studio has six classes, so a normal page shows six cards (the API default page size is 12). */
+  protected readonly skeletons = Array.from({ length: SKELETON_COUNT }, (_, i) => i);
 
   /** The URL as the page reads it: only its own parameters, q already normalised. */
   protected readonly url = signal<UrlState>(emptyState());

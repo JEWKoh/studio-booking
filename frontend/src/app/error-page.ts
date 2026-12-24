@@ -9,7 +9,7 @@ import { useNoIndex } from './core/no-index';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<h1 tabindex="-1">Something went wrong</h1>
     <p>We could not show this page. Nothing you typed has been sent. Try again, or go back to the start.</p>
-    <p><a routerLink="/">Go to the home page</a></p>`,
+    <p class="page-actions"><a class="btn btn-primary" routerLink="/">Go to the home page</a></p>`,
 })
 export class ErrorPage {
   constructor() {

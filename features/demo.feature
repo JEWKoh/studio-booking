@@ -1,7 +1,7 @@
 @area-demo
 Feature: Demo build and local run
 
-  # F-DEMO-01: Demo build on GitHub Pages with the demo banner (Part 2, batch 2.5)
+  # F-DEMO-01: Demo build on GitHub Pages (Part 2, batch 2.5)
 
   @F-DEMO-01 @part2
   Scenario: The workflow uses the right pieces
@@ -10,10 +10,10 @@ Feature: Demo build and local run
     Then it uses the three recorded Pages Actions by SHA and sets pages write and id-token write on the deploy job only
 
   @F-DEMO-01 @part2
-  Scenario: The demo banner is shown
+  Scenario: The demo build shows no banner
     Given the demo build
     When a page is opened
-    Then the banner "Demo mode: your booking is kept in this browser only; the real version stores it in a Django database" is shown
+    Then no strip, banner or notice about demo status is shown and the word demo is not in the visible text
 
   @F-DEMO-01 @part2
   Scenario: The demo build uses the base href

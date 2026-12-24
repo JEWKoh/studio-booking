@@ -1,6 +1,6 @@
 # UIUX.md: studio-booking look and behaviour
 
-Status: planning stage, nothing built. The tokens below are defined once here and copied unchanged into `frontend/src/styles/tokens.css` (batch 1.3). Requirements that refer to the look say "per UIUX.md". Decisions: D-05 (Tailwind with tokens as CSS custom properties), D-06 (system fonts), D-24 (theme script). Contrast numbers in section 1.3 were computed in the planning task with a scratch script using the WCAG relative luminance formula; the script of batch 1.3 (NF-DM-04) is the authority and CI fails below the thresholds (text 4.5:1, large text 3:1, interface parts and focus indicators 3:1, S-13 success criteria 1.4.3 and 1.4.11).
+Status: Parts 1 to 8 are built; Part 9 refines look, layout and copy (SPEC.md 4.10, D-84 to D-87). The tokens below are defined once here and copied unchanged into `frontend/src/styles/tokens.css` (batch 1.3). Requirements that refer to the look say "per UIUX.md". Decisions: D-05 (Tailwind with tokens as CSS custom properties), D-06 (system fonts), D-24 (theme script). Contrast numbers in section 1.3 were computed in the planning task with a scratch script using the WCAG relative luminance formula; the script of batch 1.3 (NF-DM-04) is the authority and CI fails below the thresholds (text 4.5:1, large text 3:1, interface parts and focus indicators 3:1, S-13 success criteria 1.4.3 and 1.4.11).
 
 ## 1. Design principles
 
@@ -20,7 +20,7 @@ Tokens are CSS custom properties. `:root` and `[data-theme="light"]` hold the li
 |---|---|---|---|
 | `--c-bg` | page background | #FBF7F2 | #1A1411 |
 | `--c-surface` | cards, fields, dialogs | #FFFFFF | #241C17 |
-| `--c-surface-2` | table header, banner strip, skeleton | #F3EBE1 | #2E241E |
+| `--c-surface-2` | table header, skeleton | #F3EBE1 | #2E241E |
 | `--c-text` | body text | #2A211B | #F3EAE0 |
 | `--c-text-muted` | secondary text | #5E5147 | #C2B4A6 |
 | `--c-border` | borders of fields, buttons, cards (interface parts, 3:1) | #7D6E61 | #8F7F70 |
@@ -43,7 +43,8 @@ Rules: no component, template or SVG holds a colour value. Utilities and compone
 | Spacing (4 px grid, `rem`) | `--s-1 .25`, `--s-2 .5`, `--s-3 .75`, `--s-4 1`, `--s-5 1.5`, `--s-6 2`, `--s-7 3`, `--s-8 4` |
 | Radius | `--r-sm .375rem`, `--r-md .75rem`, `--r-lg 1.25rem`, `--r-pill 999px` |
 | Elevation | `--shadow-1: 0 1px 2px rgb(0 0 0 / .12)`, `--shadow-2: 0 4px 12px rgb(0 0 0 / .18)`; in dark the shadow is paired with a 1 px border so the card edge is visible; in forced colours shadows are dropped and borders remain |
-| Motion | `--dur-fast 120ms`, `--dur-base 200ms`, `--ease: cubic-bezier(.2, 0, 0, 1)`; under `prefers-reduced-motion: reduce` every duration is `0.01ms` and no transform animation runs (NF-A11Y-04) |
+| Motion | `--dur-fast 120ms`, `--dur-base 200ms`, `--ease: cubic-bezier(.2, 0, 0, 1)`; under `prefers-reduced-motion: reduce` every duration is `0.01ms` and no transform animation runs (NF-A11Y-04). One rule (U-02): durations only from the two tokens (the skeleton pulse is `calc(var(--dur-base) * 6)`, 1.2 s, opacity only, declared only for `no-preference`), one curve `--ease`, never `transition: all`, only `transform`, `opacity` and colour properties change, never a size or position. Card hover (border colour) sits in `@media (hover: hover)`; button press is `scale(.97)` on `:active:not(:focus-visible)`; the skip link and every keyboard action appear without animation. Tests T-UX-036 to T-UX-039 |
+| Scale rules (U-04 to U-09, D-93) | Headings take their size from the type tokens: `h1` `--text-2xl` (`--text-3xl` in the Home hero from 48rem), `h2` `--text-xl`, `h3` `--text-lg`; card titles are `--text-lg`. Prose in `main` has a line length of at most `65ch`. Space between blocks comes from `--s-3` to `--s-7`, never a literal. No new token. Tests T-UX-033 |
 | Layout | `--content-max 72rem`, `--target-min 2.75rem` (44 px), `--focus-ring 3px`, `--focus-offset 2px`, `--sticky-header-h` used by `scroll-padding-top` and `scroll-margin-top` |
 | Breakpoints | 320 (base, no horizontal scroll), 768 and 1280 CSS px; layout is mobile first |
 
@@ -57,11 +58,11 @@ Every pair listed in the table of section 2.1 against `--c-bg`, `--c-surface` an
 
 ## 3. Page chrome (F-SHELL-01 to 05)
 
-- Order in the DOM: skip link, demo banner, header (brand, primary navigation, theme control), `<main id="main">`, footer. Banner text: "Demo studio: no real bookings, no real payments" on every page; the demo build adds a second strip: "Demo mode: your booking is kept in this browser only; the real version stores it in a Django database".
-- Header is not sticky below 768 px; where it is sticky, `scroll-padding-top` equals the header height so a focused element is never hidden (WCAG 2.2 Focus Not Obscured).
-- Navigation: Home, Classes, Book a class, Manage a booking, About. The current page has `aria-current="page"` and a visible non-colour marker (underline).
+- Order in the DOM: skip link, header (brand "Kiln and Clay Studio", primary navigation, theme control), `<main id="main">`, footer. There is no banner and no strip about demo status on any page or build (D-85, F-UX-01); the README states the demo status.
+- Header is not sticky below 768 px; where it is sticky (from 48rem), `scroll-padding-top` equals the real header height. From 48rem the header always has two rows: the brand with the theme control, then the navigation on its own row (`flex-basis: 100%`), so one token value, `--sticky-header-h: 8rem` (2 x 2.75rem + 0.75rem row gap + 1.5rem padding + 1px = 7.8125rem, rounded up), holds at every wider width and the header's `min-block-size` equals it (D-88, D-89). Computed from the CSS, not measured. A focused element is never hidden (WCAG 2.2 Focus Not Obscured). The DOM order is brand, theme control, navigation, the same as the visual order. The offline banner, when shown, makes the header taller than the token while it shows.
+- Navigation: Home, Classes, Book a class (the one primary action of the header: `btn btn-primary`, links to `/book`), Manage a booking, About (plain links). The current page has `aria-current="page"` and a visible non-colour marker (underline).
 - Theme control: a labelled radio group "Theme" with System, Light, Dark (visible text labels, not icons alone), arrow keys move inside the group.
-- Footer (help and contact, same place on every page, WCAG 2.2 Consistent Help): "Need help? Email hello@example.com" (a reserved example domain, fake), links to Accessibility and Privacy.
+- Footer (help and contact, same place on every page, WCAG 2.2 Consistent Help): the line "Need help? Email hello@example.com" (a reserved example domain, kept as the pages hold it), links to About, Accessibility, Privacy and Manage a booking in a `nav` labelled "Footer", and the studio name (F-UX-01). The footer content is centred in the same `--content-max` container as the header and the main region.
 - One live region (polite, `LiveRegionService`) announces: result counts, route changes, saved or restored drafts, price changes, cancel and restore results, 429 waits.
 - Each route change moves focus to the page `h1` (steps: the step heading) and sets the document title.
 - Landmarks: `header`, `nav` (labelled "Main"), `main`, `footer`; the classes search is a `search` landmark with a visible label; breadcrumb is `nav` labelled "Breadcrumb".
@@ -79,11 +80,11 @@ Common rules: native elements first (`button`, `a`, `input`, `select`, `fieldset
 - Visible label above the field, never a placeholder only. Instruction text above the form and a hint line under the label when needed, linked with `aria-describedby`.
 - Types and tokens: name `autocomplete="name"`, e-mail `type="email"` `autocomplete="email"` `inputmode="email"`, no `maxlength` that silently truncates (limit shown as a counter and an error), paste always allowed.
 - Validation: appears after the field is left (blur) the first time, then live; on submit an error summary at the top of the form takes focus and lists each error as a link to its field. Each error message: icon, text "Enter your name" style, `id` linked from the field by `aria-describedby`, field has `aria-invalid="true"`.
-- States: default, focus, filled, error, disabled, read-only.
+- States: default, focus, filled, error, disabled, read-only. The border is 2px in every state: focus adds the outline, error changes the border colour to `--c-error` (`aria-invalid="true"`), neither changes a width, height or padding, so a field never moves. The label is bold (600). The error summary and each message stay next to the fields (U-06, T-UX-032).
 
 ### 4.3 Stepper (F-SHELL-02)
 - An ordered list "Step 1 of 4: Choose a time" with four items: Choose a time, Your details, Review, Confirmation. Current item `aria-current="step"`; done items carry a check shape and the word "done" for screen readers; future items are not links. Done items link back to their route.
-- At 320 px it collapses to "Step 2 of 4: Your details" plus a progress bar with text; no information is lost.
+- At 320 px it shows "Step 2 of 4: Your details", a progress bar with text, and the four items as one column of rows of at least 44 px (no bullets, the current row has a 4px accent bar and bold text); from 40rem the four items sit in one row of four equal columns. Links in the list keep the 44 px target (U-05, T-UX-033).
 
 ### 4.4 Session card (F-SESS-02 to 04)
 - A `fieldset` of radio-style options per day (heading per day, in studio time): each option is a labelled radio button showing time (studio zone named once per day heading), seats left ("3 seats left", plural handled), and the visitor's local time when the zone differs.
@@ -98,14 +99,30 @@ Common rules: native elements first (`button`, `a`, `input`, `select`, `fieldset
 - Built on the CDK dialog and focus trap: opens with focus on the heading or the first safe action, traps focus, closes on Escape and returns focus to the trigger. Title via `aria-labelledby`, description via `aria-describedby`. The cancel dialog's default focus is the safe choice ("Keep my booking"). Buttons name actions ("Cancel this booking", "Keep my booking").
 
 ### 4.7 Price breakdown table (F-PRICE-09)
-- A `table` with `caption` ("Price breakdown"), `th scope` for headers: Price per person, People, Subtotal, Discount, Total. Money formatted with `Intl.NumberFormat`. A line "No payment is taken. This is the amount the studio would charge." sits above. The studio currency is stated (SGD). When a display currency is chosen a second line shows the estimate with rate and as-of date and the words "Estimate, SAMPLE RATES".
+- A `table` with `caption` ("Price breakdown"), `th scope` for headers: Price per person, People, Subtotal, Discount, Total. Money formatted with `Intl.NumberFormat`. A line "No payment is taken. This is the amount the studio would charge." sits above. At 40rem and narrower the table restacks: the head row is hidden from the eye only (it stays in the document), each cell is a row with its label from `data-label` (the same text as the column head) and its value at the end, so five columns never cause a page-level scroll at 320 px (U-07, T-UX-033). The studio currency is stated (SGD). When a display currency is chosen a second line shows the estimate with rate and as-of date and the words "Rates are set by the studio and are for guidance only. The studio charges SGD." (F-UX-08; the API label is not printed).
 - "Have a code?" is a disclosure button (`aria-expanded`) revealing a labelled field, "Apply" and, once applied, "Remove". The result ("Code applied: 10 percent off" or "That code can't be used for this booking") is announced in the live region.
 
 ### 4.8 Cards, picture and class summary
 - Class card: drawn picture (decorative `alt=""` where the title is next to it, otherwise meaningful alt), title (link), level, duration, price per person ("SGD 85.00 per person"), next session, Book button. Level is text plus a shape, not colour.
+- Classes page card (U-03), parts in order: picture slot, title (`h2` with the view link), summary, facts, next session, one primary Book button as the last part, at the foot (`margin-block-start: auto`; the grid gives equal row heights, the card is a flex column). Hover changes the border colour only.
+- Loading placeholder (U-01): `app-class-card-skeleton` (`ui/class-card-skeleton.ts`) is used by Classes and Home. It is a `.class-card` with the same slot classes as the real parts, so padding, gap, border, the picture ratio (120 by 90) and the minimum heights are one set of rules: title 2 lines, summary 3 lines, facts 2 lines, next session 2 lines, button `--target-min`, all `min-block-size` in rem so text zoom keeps them. The Classes page also reserves the result-count line (`.result-count`, one line) and shows six placeholders, the six classes of the studio (the API default page size is 12). The grid is `.class-grid`, `minmax(min(16rem, 100%), 1fr)`. Nothing fades or is delayed.
+
+### 4.8a Home (F-UX-02)
+- Sections in order, one `h1`, then `h2` for each section and `h3` for card titles: hero (`h1` "Kiln and Clay Studio", one sentence, the one primary link "Book a class" to `/book`, an inline drawing), "How booking works" (an ordered list of three steps: choose a class and a time, enter your name and e-mail, review and confirm; the step label is generated content, the list keeps `role="list"`), "Our classes" (all six classes as compact cards, then a plain "Browse classes" link), "About the studio" (two sentences and a link to About).
+- The hero drawing is inline SVG in `currentColor` with `aria-hidden`, no image file, no animation; it takes `--c-text` and follows forced colours. Colours, spacing and type come from the tokens above; no new token.
+- Compact card: picture, title (link), level, duration and price, and one "View and book" link in the primary button style that goes to the class page. The picture slot has the ratio of the drawing (120 by 90); the title and facts have `min-block-size` for two lines, in rem. The loading state shows six placeholder cards made of the same parts, so the heights match; the section is `aria-busy` while loading, and an error shows the message and Retry. Nothing fades or is delayed to hide a change.
+- At 320 px the grids are one column (`minmax(min(14rem, 100%), 1fr)`), grid children have `min-inline-size: 0`, text wraps. The hero, step and about boxes and the cards keep a 2px border in forced colours.
+- No testimonial, rating, award, press logo, staff name or photo, street address, phone number or social account.
+
+### 4.8b Class details, confirmation and plain pages (U-04, U-08, U-09)
+- Class details: one `.class-head` block holds the `h1`, the summary (`.lead`), the facts as a column list, and the one primary link "Book this class"; the drawing sits in `.class-head-art` (capped at 20rem, `--c-surface-2`, 1px border, `--r-lg`) below the text at 320 px and beside it (3fr, 2fr) from 48rem. The prose headings follow: `h2` About this class, Good to know (`h3` for each part), Upcoming sessions. T-UX-031.
+- Confirmation: the reference is in `.reference-box`, a framed block (2px `--c-border`, `--c-surface-2`, `--r-md`, no fixed height) with the label and the reference in `--text-2xl` serif. After the table come the estimate line (unchanged), "No payment was taken.", and, only when the site runs without the booking server, "Your booking is kept in this browser." The buttons (Add to calendar is the one primary, Print this page, the Manage link) are in `.no-print`. Print keeps the box together and hides header, footer and buttons. T-UX-034.
+- Manage: the found booking is a `.review-section`; the dialog and the toast keep their local styles, which use tokens only and declare no motion. T-UX-035.
+- Error and 404 pages: one `h1`, one sentence, `.page-actions` with one primary link ("Go to the home page" or "Back to Home") and, on 404, the secondary "Browse classes" link. About, Accessibility and Privacy: one `h1`, `h2` sections, prose at most 65ch.
+- Forced colours: `.reference-box`, `.review-section`, `.session`, `.price-area`, `.state-box`, `.problem-box` and `.class-head-art` keep a 2px border in `ButtonText`.
 
 ### 4.9 Banners and notices
-- Demo banner (always), offline banner ("You are offline. Your details are saved on this device. Reconnect to continue."), draft restored notice ("Draft restored. Start over" with a button), price changed notice, rate limit notice ("Too many tries. You can try again in 12 seconds." with a countdown in text updated in the live region at most once per 5 seconds).
+- Offline banner ("You are offline. Your details are saved on this device. Reconnect to continue."), draft restored notice ("Draft restored. Start over" with a button), price changed notice, rate limit notice ("Too many tries. You can try again in 12 seconds." with a countdown in text updated in the live region at most once per 5 seconds).
 
 ## 5. Content rules
 
@@ -114,8 +131,8 @@ Common rules: native elements first (`button`, `a`, `input`, `select`, `fieldset
 - Errors: what happened, then what to do. "We could not reach the booking service. Your details are saved. Try again." Never "Error 500" or a code in the visible text (the code is for logs and tests).
 - Numbers and plurals: "1 person", "2 people", "1 seat left", "5 classes found" through one helper.
 - Time: "Tuesday 5 January, 10:00 SGT (Singapore time)", and "Your time: Mon 4 Jan, 21:00 PST" when different.
-- Money: "SGD 85.00"; display estimates "About USD 63.75 (estimate, SAMPLE RATES from 22 Dec 2026)".
-- Always say no payment is taken (review, confirmation, README) and that the studio is fictional.
+- Money: "SGD 85.00"; display estimates "About USD 63.75 (estimate, rate from 22 Dec 2026, for guidance only)".
+- Always say no payment is taken (review, confirmation, README). Never write that the visitor pays at the studio: no code path takes or asks for payment. The site never uses the word demo or a disclaimer about the studio being made up (D-85); that statement is in the README.
 - Sentence case for headings and buttons. No exclamation marks, no emoji, no marketing superlatives.
 
 ## 6. States every screen has
@@ -138,7 +155,7 @@ Common rules: native elements first (`button`, `a`, `input`, `select`, `fieldset
 
 ## 8. Print
 
-- The confirmation page has a print stylesheet: always light (white background, black text), hides header, banner strip, navigation and buttons, shows reference, class, time (studio zone), participants, price snapshot and the line "No payment was taken. Demo studio." (NF-DM-08).
+- The confirmation page has a print stylesheet: always light (white background, black text), hides header, footer, navigation and buttons, shows reference, class, time (studio zone), participants, price snapshot and the line "No payment was taken." (NF-DM-08).
 
 ## 9. Pictures
 

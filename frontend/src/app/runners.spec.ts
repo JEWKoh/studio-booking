@@ -10,7 +10,7 @@ describe('NF-TST-01 runner', () => {
     await TestBed.configureTestingModule({ imports: [App], providers: [provideRouter([])] }).compileComponents();
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('header')?.textContent).toContain('Studio booking');
+    expect(fixture.nativeElement.querySelector('header')?.textContent).toContain('Kiln and Clay Studio');
   });
 
   // NF-TST-01 R2: every example in contracts/ is read by a frontend contract test.

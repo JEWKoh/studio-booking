@@ -47,6 +47,23 @@ describe('NF-A11Y-02 focus', () => {
   });
 });
 
+describe('F-UX-01 sticky header offset', () => {
+  it('T-UX-019: the offset is derived from the header rows and is no longer the 7rem sized for the two strips', () => {
+    const css = allCss();
+    expect(css).not.toMatch(/--sticky-header-h:\s*7rem/);
+    expect(css).not.toContain('.demo-strip');
+    // From 48rem the header is sticky and always has two rows (brand and theme, then the navigation), so one value holds at every wider width.
+    expect(mediaBlock(css, /min-width:\s*48rem/)).toMatch(/--sticky-header-h:\s*8rem/);
+    expect(mediaBlock(css, /min-width:\s*48rem/)).toMatch(/min-block-size:\s*var\(--sticky-header-h\)/);
+    expect(mediaBlock(css, /min-width:\s*72rem/)).not.toMatch(/--sticky-header-h/);
+  });
+
+  it('T-UX-019: the two rows are fixed by the layout (navigation on its own row), so the token cannot fall below the header', () => {
+    const wide = mediaBlock(allCss(), /min-width:\s*48rem/);
+    expect(wide).toMatch(/\.site-nav\s*\{[^}]*flex-basis:\s*100%/);
+  });
+});
+
 describe('NF-A11Y-03 targets', () => {
   it('T-A11Y-005: controls are at least 44 px by the target token, and the WCAG minimum is recorded', () => {
     const css = allCss();

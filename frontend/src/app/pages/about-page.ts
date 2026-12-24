@@ -6,9 +6,9 @@ import { RouterLink } from '@angular/router';
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<h1>About</h1>
-    <p>Kiln and Clay Studio is a fictional pottery studio. It was made up for a demo project that shows how a booking site can be built.</p>
-    <p>There is no real studio behind it. For that reason this site gives no street address and no phone number, and nothing you book is real.</p>
-    <p>The six classes, their texts and their drawings were written for this project. Times are shown in the studio zone, Singapore time.</p>
+    <p>Kiln and Clay Studio teaches pottery in six classes: wheel, hand-building, glazing, mugs, vases and one for small hands.</p>
+    <p>To reach the studio, write to hello&#64;example.com.</p>
+    <p>Times are shown in the studio zone, Singapore time.</p>
     <p><a routerLink="/classes">See the classes</a></p>`,
 })
 export class AboutPage {}

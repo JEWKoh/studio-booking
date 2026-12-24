@@ -2,7 +2,7 @@
 
 A booking site for a fictional pottery studio, "Kiln and Clay Studio". Angular frontend, Django backend, SQLite database. It is a portfolio project about UI/UX craft: a booking flow that is easy to finish and easy to recover from, accessible by design, and backed by a real API.
 
-**Status: Parts 1 to 8 are built and merged into `main`. The proof ran once on GitHub and passed, see [Proof](#proof). Lighthouse has not run.**
+**Status: Parts 1 to 8 are built and merged into `main`. The proof ran once on GitHub and passed, see [Proof](#proof). Part 9 (look and copy refinement) is built on its branch and not merged; its visual effect and layout shift are unverified until the next e2e run on GitHub. Lighthouse has not run.**
 
 ## What this is, and what it is not
 
@@ -21,7 +21,7 @@ A booking site for a fictional pottery studio, "Kiln and Clay Studio". Angular f
 ## What was verified (in the build sandbox, and on GitHub where named)
 
 - Backend: pytest, 831 tests at the start of Part 8 (Python 3.12, Django 6.1). Includes real-server concurrency tests on a copy of the SQLite file.
-- Frontend: `ng test`, 1294 tests under two time zones, and `ng build`. Angular unit tests use the demo API and stand-in pages.
+- Frontend: `ng test`, 1381 tests under two time zones, and `ng build`. Angular unit tests use the demo API and stand-in pages.
 - Scripts: `node --test scripts/*.test.mjs`, which also checks the Playwright helper logic, the workflow files and this README (`scripts/check-readme.mjs`).
 - Checks: contrast of every colour pair in both themes, no float money, no raw SQL, no unsafe HTML, no rate-limit bypass, pinned packages, secret scan.
 - The UX case study, [docs/UX-CASE-STUDY.md](docs/UX-CASE-STUDY.md), names the test behind each decision. It is a design rationale, not research.
@@ -55,6 +55,7 @@ Run [51510693939](https://github.com/JEWKoh/studio-booking/actions/runs/51510693
 - [docs/SEO.md](docs/SEO.md): public and private pages, sitemap, what is not claimed.
 - [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md): WCAG 2.2 A and AA criteria and how each is met or not.
 - [docs/UX-CASE-STUDY.md](docs/UX-CASE-STUDY.md): nine UX decisions with problem, alternative, heuristic and test.
+- [docs/UX-REFINEMENT.md](docs/UX-REFINEMENT.md): the Part 9 audit of the pages, the visible-copy hits and what was not done.
 - [docs/BUILD-PROMPT.md](docs/BUILD-PROMPT.md): the prompt the owner pastes to build the next Part.
 - `.kiro/specs/part-<N>-<name>/`: requirements, design and tasks for each Part.
 

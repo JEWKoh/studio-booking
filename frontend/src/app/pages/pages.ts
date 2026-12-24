@@ -19,7 +19,7 @@ export class StaticPage {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<h1>We could not find that page</h1>
     <p>The address may be wrong, or the page may have moved.</p>
-    <p><a routerLink="/">Back to Home</a> <a routerLink="/classes">Browse classes</a></p>`,
+    <p class="page-actions"><a class="btn btn-primary" routerLink="/">Back to Home</a> <a routerLink="/classes">Browse classes</a></p>`,
 })
 export class NotFoundPage {
   constructor() {

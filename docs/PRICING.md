@@ -77,7 +77,7 @@ Use count: the booking transaction takes a use with `UPDATE ... WHERE used_count
 - The studio currency is SGD and is authoritative. Every stored amount is SGD.
 - Display currencies: SGD, USD, EUR, GBP, JPY (SPEC.md 5.6). The visitor's choice is kept in `kc.currency` and validated on read; a bad value falls back to SGD.
 - Conversion is for display and comparison only. Rates come from the `ExchangeRate` table that staff maintain in the admin; the demo build reads `contracts/rates.sample.json`. There is NO live rate service, because the project uses no third party and no cloud (D-30). The alternative, a public rate API, would add a runtime dependency to a booking page and break both constraints.
-- The seed rates are invented sample values labelled SAMPLE RATES with an as-of date. The UI always shows the rate and its date and says the amount is an estimate, and that the studio charges SGD.
+- The seed rates are invented sample values, and the API labels them SAMPLE RATES with an as-of date (`is_sample`). The UI does not print that label. It shows the rate and its date and says: "Rates are set by the studio and are for guidance only. The studio charges SGD." (Part 9, D-88 and the no-demo-text rule of D-87).
 - Formatting uses `Intl.NumberFormat`; the number of minor units comes from a fixed table (JPY has none) checked in a test against `Intl.NumberFormat` `resolvedOptions().maximumFractionDigits`.
 - A converted amount never feeds a stored value or a calculation. The booking stores `converted_total` only as "what was shown". A test converts a total there and back and shows that no stored amount changes.
 

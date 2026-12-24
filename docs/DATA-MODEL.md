@@ -91,7 +91,7 @@ Table CHECK constraints: `subtotal >= 0`, `discount_amount >= 0`, `discount_amou
 | currency | text, 3 | CHECK in SGD, USD, EUR, GBP, JPY |
 | rate | Decimal(12,4) | CHECK above 0; units of the currency for 1 SGD |
 | as_of | date | |
-| is_sample | boolean | seed rates are labelled SAMPLE RATES |
+| is_sample | boolean | seed rates are labelled SAMPLE RATES in the API; the UI shows its own wording (rates are set by the studio, for guidance only, the studio charges SGD) |
 | | | UNIQUE (currency, as_of) |
 
 ### 2.6 PriceHistory (Part 4, F-PRICE-01)

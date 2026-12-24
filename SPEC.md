@@ -1,6 +1,6 @@
 # SPEC.md: studio-booking master specification
 
-Status: Parts 1 to 8 are built and merged. The proof ran once on GitHub and passed ([run 51510693939](https://github.com/JEWKoh/studio-booking/actions/runs/51510693939), 2026-12-24); README.md, section Proof, says what it checked. This file follows FRAMEWORK.md (copied unchanged, never edited). Requirement text lives only in `.kiro/specs/part-<N>-<name>/requirements.md`; this file holds the Build plan, the contracts and constants (defined once), the agent rules and the index of every requirement. Decisions with reasons are in DECISIONS.md (`D-nn`, sources `S-nn`). Look and behaviour of the pages are in UIUX.md. A session that reads only this file and PROGRESS.md finds what to do next in sections 3, 8, 9 and 10.
+Status: Parts 1 to 8 are built and merged. Part 9 (look, layout and copy refinement, section 4.10) is built on branch `part-9-ux-refine` (batches 9.1 to 9.8 done, pull request open, not merged); its visual effect and layout shift are unverified until the next e2e run. The proof ran once on GitHub and passed ([run 51510693939](https://github.com/JEWKoh/studio-booking/actions/runs/51510693939), 2026-12-24); README.md, section Proof, says what it checked. This file follows FRAMEWORK.md (copied unchanged, never edited). Requirement text lives only in `.kiro/specs/part-<N>-<name>/requirements.md`; this file holds the Build plan, the contracts and constants (defined once), the agent rules and the index of every requirement. Decisions with reasons are in DECISIONS.md (`D-nn`, sources `S-nn`). Look and behaviour of the pages are in UIUX.md. A session that reads only this file and PROGRESS.md finds what to do next in sections 3, 8, 9 and 10.
 
 ## 1. Purpose
 
@@ -16,7 +16,7 @@ Constraints: no cloud, no paid service, no hosting other than GitHub Pages, no r
 
 Rules for the whole project:
 
-- A banner on every page: "Demo studio: no real bookings, no real payments". No payment is taken anywhere. "Price" means the amount the studio would charge; the review page, the confirmation page and the README say so.
+- The site shows no demo status. The README says this is a demo; no page, title, description, calendar file, message or button a visitor sees uses the word demo (D-85, F-UX-07, NF-UX-01). No payment is taken anywhere. "Price" means the amount the studio would charge; the review page, the confirmation page and the README say so.
 - Original text and original drawn shapes only: no stock photos, no real brand, no downloads. Six drawn pictures chosen from a fixed set (section 5.7).
 - Only a name and an e-mail are kept, fake in all seeded data. No customer accounts (D-18).
 - The earlier course projects (meta-backend-capstone, meta-frontend-capstone) are a reference for scope and shape only. Nothing is forked, copied or built on top of them.
@@ -49,7 +49,7 @@ GitHub Pages can only serve static files, so the Django backend is NOT hosted an
 The frontend is built twice from the same code (D-23):
 
 1. The real build talks to the Django API over HTTP (`HttpBookingApi`), served by Django on one origin (D-24).
-2. The Pages build uses `DemoBookingApi`, which keeps everything in the browser (localStorage), behind the same TypeScript interface `BookingApi`. It shows the banner "Demo mode: your booking is kept in this browser only; the real version stores it in a Django database".
+2. The Pages build uses `DemoBookingApi`, which keeps everything in the browser (localStorage), behind the same TypeScript interface `BookingApi`. The site says in plain words on the confirmation and Privacy pages that bookings made in this browser are kept in this browser (F-UX-08); it shows no banner and no demo status.
 
 Both implementations pass the same contract tests over `contracts/`. The README says plainly that the Pages site is the demo build, that it is less protected than the real build (a meta CSP cannot send `frame-ancestors`, `report-uri` or `sandbox`, S-08), and that the backend is not hosted. The Pages URL pattern for a project site is `https://<owner>.github.io/<repository>` (S-10); the real URL is written in the README only after the first `pages.yml` run.
 
@@ -69,7 +69,7 @@ Work rules for Parts (full text in sections 8 to 10):
 
 | Part | Batches | What exists at the end |
 |---|---|---|
-| 1 Platform skeleton (`part-1-platform`) | 1.1 skeleton, toolchains and CI gates; 1.2 data model, constraints, indexes, migrations, seed, admin, security settings, headers, CSP report-only, start-up checks; 1.3 frontend foundation (tokens in both themes, contrast script, theme switch without a flash, app shell with banner, skip link, stepper, live region, global error handling and 404, route announcements, axe in both themes); 1.4 coverage report | Empty but gated repository: Angular and Django projects with lockfiles, ci.yml (build, test, audit, secret-scan), seeded SQLite database, admin, app shell in light and dark |
+| 1 Platform skeleton (`part-1-platform`) | 1.1 skeleton, toolchains and CI gates; 1.2 data model, constraints, indexes, migrations, seed, admin, security settings, headers, CSP report-only, start-up checks; 1.3 frontend foundation (tokens in both themes, contrast script, theme switch without a flash, app shell with banner (the banner was removed in Part 9, D-85), skip link, stepper, live region, global error handling and 404, route announcements, axe in both themes); 1.4 coverage report | Empty but gated repository: Angular and Django projects with lockfiles, ci.yml (build, test, audit, secret-scan), seeded SQLite database, admin, app shell in light and dark |
 | 2 Catalog (`part-2-catalog`) | 2.1 review of Part 1; 2.2 read API for classes, health, problem error body, OpenAPI and contracts check, server validation, `BookingApi` with HTTP and Demo and shared contract tests, validators; 2.3 Classes page; 2.4 Class details, Home, About, Accessibility, Privacy, metadata, sitemap, robots.txt, prerendering, Pages 404 fallback, check-seo, docs/ACCESSIBILITY.md; 2.5 Pages deployment of the Demo build, run-local.sh with down and reset, bundle size and budget; 2.6 coverage report | Searchable class catalog and every public page, real and demo builds, Pages workflow, local run script |
 | 3 Scheduling (`part-3-scheduling`) | 3.1 review of Part 2; 3.2 sessions API; 3.3 step 1 Choose a time; 3.4 coverage report | Step 1 of the booking flow with sessions by day, sold-out sessions, participants, studio and visitor time |
 | 4 Pricing (`part-4-pricing`) | 4.1 review; 4.2 backend (price history, quote, rounding, DiscountCode, ExchangeRate, E_PRICE_CHANGED, E_DISCOUNT_INVALID); 4.3 frontend (breakdown table, "Have a code?", currency selector); 4.4 coverage report | Server-calculated quote, discount codes, display-only currency, admin price history |
@@ -77,6 +77,7 @@ Work rules for Parts (full text in sections 8 to 10):
 | 6 Managing a booking (`part-6-manage`) | 6.1 review; 6.2 backend (lookup, cancel, restore, change with If-Match); 6.3 manage page (lookup, cancel dialog, Undo without a timer, Restore, change time); 6.4 coverage report | Manage a booking |
 | 7 Resilience (`part-7-resilience`) | 7.1 review; 7.2 scoped throttles and Retry-After handling; 7.3 parallel-request tests against the real server; 7.4 recovery, offline banner, interceptor, double-submit guard, time zone test, corpus wiring, CSP enforced; 7.5 coverage report | Limits, concurrency proof, error recovery, enforced CSP |
 | 8 Proof (`part-8-proof`) | 8.1 review; 8.2 Playwright suites; 8.3 e2e.yml with real backend, screenshots, proof-report.json, restart test, proof branch job; 8.4 UX case study and README with proof; 8.5 junior review and final README check | Proof artifacts from a real run, UX case study, final README |
+| 9 UI and UX refinement (`part-9-ux-refine`) | 9.1 review of Part 8; 9.2 audit, specification and decisions; 9.3 no-demo check; 9.4 copy rewrite; 9.5 shell and Home; 9.6 Classes cards, skeleton and motion; 9.7 booking pages and Manage; 9.8 close-out | Pages without a demo notice, header and footer of a finished studio site, a Home landing page, Classes skeleton that reserves the card size, one motion rule, same behaviour and API |
 
 ### 4.2 Part 1: Platform skeleton
 
@@ -250,6 +251,47 @@ Service: docs. Depends on: 8.3 (a workflow run exists). Covers: F-PROOF-13, NF-D
 #### Batch 8.5: Junior review and final README check
 Service: docs. Depends on: 8.4. Covers: NF-PRC-02
 
+### 4.10 Part 9: UI and UX refinement
+
+- Services involved: frontend, scripts, docs. Backend, API, contracts (except the one `cancellation_policy` wording, D-86), limits, seed numbers and workflows are not changed.
+- Needs: Part 8 merged.
+- Rules: the site shows no demo status, the README does (D-85). The four public design skills named in D-84 are guidance only and are not stored. Visual effect and layout shift are unverified until the next e2e run on GitHub.
+- Requirements are F-UX-01 to F-UX-08 and NF-UX-01 to NF-UX-07 (text in `.kiro/specs/part-9-ux-refine/requirements.md`, scenarios in `features/ux.feature`, tests T-UX-001 to T-UX-045).
+
+#### Batch 9.1: Senior review of Part 8
+Service: docs. Depends on: Part 8 merged. Covers: NF-PRC-01 (rollout)
+
+#### Batch 9.2: Audit, specification and decisions
+Service: docs. Depends on: 9.1. Covers: documents only (docs/UX-REFINEMENT.md, this section, requirements, features, D-84 to D-87, UIUX.md)
+
+#### Batch 9.3: No-demo-text check
+Service: scripts. Depends on: 9.2. Covers: NF-UX-01
+
+#### Batch 9.4: Copy rewrite
+Service: frontend, contracts (one text), scripts. Depends on: 9.3. Covers: F-UX-07, F-UX-08
+
+#### Batch 9.5: Shell and Home
+Service: frontend. Depends on: 9.4. Covers: F-UX-01, F-UX-02
+
+#### Batch 9.6: Classes cards, skeleton and motion
+Service: frontend. Depends on: 9.5. Covers: F-UX-03, F-UX-04, NF-UX-02, NF-UX-03
+
+#### Batch 9.7: Booking pages and Manage
+Service: frontend. Depends on: 9.6. Covers: F-UX-05, F-UX-06, NF-UX-06
+
+#### Batch 9.8: Close-out
+Service: docs, scripts. Depends on: 9.7. Covers: NF-UX-04, NF-UX-05, NF-UX-07
+
+Completion list of Part 9 (all batches done in the sandbox; nothing was seen in a browser):
+- 9.1 to 9.2: review note, docs/UX-REFINEMENT.md, requirements F-UX-01 to F-UX-08 and NF-UX-01 to NF-UX-07, D-84 to D-87.
+- 9.3 to 9.4: `scripts/check-no-demo-text.mjs` (T-UX-001 to T-UX-006), copy rewrite and seed text (T-UX-007 to T-UX-014), D-88.
+- 9.5: header, footer, Home landing page (T-UX-016 to T-UX-024), D-89, D-90.
+- 9.6: Classes card, shared skeleton, one motion rule (T-UX-025 to T-UX-030, T-UX-036 to T-UX-039), D-91, D-94.
+- 9.7: class details and booking pages layout (T-UX-031 to T-UX-035, T-UX-042, T-UX-043), D-92, D-93.
+- 9.8: close-out tests (T-UX-015, T-UX-026, T-UX-040, T-UX-041, T-UX-044, T-UX-045), UX-CASE-STUDY.md with the attribution line, PROGRESS.md, D-94, D-95.
+- Bundle: initial total 309648 at the start, 314244 at the end, limit 325130 (D-90 to D-92).
+- Status: built, not merged. Open: the visual effect and the layout shift are unverified until `e2e.yml` runs on the merged commit; the owner then updates the README proof and may lower `layout-shift-budget.json`.
+
 ## 5. Contracts and shared constants (defined once)
 
 Other files refer to these sections and never redefine them. Numbers here are written once; a change is made here and in nowhere else.
@@ -363,7 +405,7 @@ Validation of stored data on the client (localStorage draft, demo store, theme, 
 - Rounding: `ROUND_HALF_UP` to the currency's minor unit, done once at the end of each step. Steps in order: 1 subtotal = unit price x participants; 2 discount; 3 final total = subtotal - discount; 4 conversion for display.
 - Discount: one code per booking (no stacking). Percentage: discount = round(subtotal x value / 100), value above 0 and at most 100, up to 2 decimals. Fixed amount: value in SGD above 0, discount = min(value, subtotal). The total is never below 0.00. A code applies when it is active, now is within valid-from and valid-until, `used_count < max_total_uses`, the class matches when a class restriction exists, and participants are at least `min_participants`.
 - Use count: incremented in the booking's transaction with an atomic conditional update (`UPDATE ... WHERE used_count < max_total_uses`); cancel decrements it; restore takes it again (D-30).
-- Conversion: display and comparison only. `rate` is the number of display-currency units for 1 SGD from the `ExchangeRate` table (`currency`, `rate`, `as_of` date, `is_sample`); converted = round(total x rate). The UI says "estimate", shows the rate and its date, and labels seed rates SAMPLE RATES. The studio charges SGD. A converted amount is never used to compute any stored value.
+- Conversion: display and comparison only. `rate` is the number of display-currency units for 1 SGD from the `ExchangeRate` table (`currency`, `rate`, `as_of` date, `is_sample`); converted = round(total x rate). The UI says "estimate", shows the rate and its date, and says that rates are set by the studio, are for guidance only and that the studio charges SGD (F-UX-08). The API keeps its `label` and `is_sample` flag; the UI does not print the label (D-85). The studio charges SGD. A converted amount is never used to compute any stored value.
 - Booking snapshot (write-once): `class_title`, `unit_price`, `currency`, `participants`, `subtotal`, `discount_code`, `discount_amount`, `total`, and when a display currency was shown `display_currency`, `rate`, `rate_as_of`, `converted_total`. The API and the admin cannot change them. Changing the session to another time of the same class keeps the snapshot; another class is refused with E_VALIDATION (field `session`).
 
 ### 5.7 Time and studio facts
@@ -411,7 +453,7 @@ List responses: `{"count": n, "next": url or null, "previous": url or null, "res
 | `kc.theme` | `system`, `light` or `dark` | theme control | Clear my data |
 | `kc.currency` | display currency code | currency selector | Clear my data |
 | `kc.draft.v1` | draft booking (class, session, participants, name, e-mail, idempotency key, quote) with schema version | booking store | Start over, Clear my data, successful booking |
-| `kc.demo.v1` | demo build only: bookings and generated sessions | DemoBookingApi | Clear my data |
+| `kc.demo.v1` | the bookings made in this browser when the site runs without the booking server (the Pages build), and generated sessions (the key name is stored data and stays, D-87) | DemoBookingApi | Clear my data |
 
 No cookies are set by the Angular app. Django sets a session and a CSRF cookie for the admin only. No token or secret is ever stored in the browser.
 
@@ -446,8 +488,8 @@ Nothing is copied between owners except by an explicit named action.
 
 ## 7. Test targets and ID rules
 
-- IDs follow FRAMEWORK.md 1.1. Requirement areas (F-): DATA, SHELL, CAT, API, SRCH, CLS, PAGE, DEMO, SESS, TIME, PRICE, BOOK, MAN, RATE, CONC, REC, PROOF. Non-functional areas (NF-): CI, SEC, TST, DB, A11Y, DM, FE, PERF, SEO, API, PRICE, PRIV, ST, TIME, DOC, PRC. T-IDs use the same area code (`T-SEC-007`) and name the F-ID or NF-ID they cover (one each).
-- Gherkin: `features/<area>.feature`, written before the code, every scenario tagged with exactly one requirement tag (`@F-CAT-01`) and one part tag (`@part2`). Files: `data`, `shell`, `catalog`, `demo`, `scheduling`, `pricing`, `booking`, `manage`, `resilience`, `proof`, `security`, `accessibility`, `darkmode`, `seo`, `quality`.
+- IDs follow FRAMEWORK.md 1.1. Requirement areas (F-): DATA, SHELL, CAT, API, SRCH, CLS, PAGE, DEMO, SESS, TIME, PRICE, BOOK, MAN, RATE, CONC, REC, PROOF, UX. Non-functional areas (NF-): CI, SEC, TST, DB, A11Y, DM, FE, PERF, SEO, API, PRICE, PRIV, ST, TIME, DOC, PRC, UX. T-IDs use the same area code (`T-SEC-007`) and name the F-ID or NF-ID they cover (one each).
+- Gherkin: `features/<area>.feature`, written before the code, every scenario tagged with exactly one requirement tag (`@F-CAT-01`) and one part tag (`@part2`). Files: `data`, `shell`, `catalog`, `demo`, `scheduling`, `pricing`, `booking`, `manage`, `resilience`, `proof`, `security`, `accessibility`, `darkmode`, `seo`, `quality`, `ux`.
 - Test names carry the T-ID: backend `def test_T_CAT_004_...`, frontend `it("T-SRCH-004: ...")`.
 - Levels: backend unit and API tests (pytest-django), frontend unit and component tests (Vitest), contract tests on both sides over `contracts/`, parallel-request tests against the real server, hostile-corpus tests, Playwright with axe in GitHub Actions only.
 - Coverage (FRAMEWORK.md 5, per package): domain logic 90 percent, API handlers 80 percent, UI components 70 percent. Reported in batch X.last of each Part.
@@ -533,7 +575,7 @@ If the command `/code-review-and-quality` does not exist in a session, review wi
 
 Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE backend, FE frontend, CI platform and scripts, E2E Playwright, DOC documents, BOTH backend and frontend. Every ID is built in exactly one batch.
 
-### 11.1 Functional requirements (81)
+### 11.1 Functional requirements (89)
 
 | ID | Title | Part | Batch | Side | Feature file |
 |---|---|---|---|---|---|
@@ -541,7 +583,7 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | F-DATA-02 | Migrations apply from empty and reverse | 1 | 1.2 | BE | data |
 | F-DATA-03 | Seed command (6 classes, 14 days, fixed anchor, fake data) | 1 | 1.2 | BE | data |
 | F-DATA-04 | Django admin for staff | 1 | 1.2 | BE | data |
-| F-SHELL-01 | App shell: banner, header, navigation, footer help and contact, landmarks | 1 | 1.3 | FE | shell |
+| F-SHELL-01 | App shell: header, navigation, footer help and contact, landmarks | 1 | 1.3 | FE | shell |
 | F-SHELL-02 | Stepper progress indicator | 1 | 1.3 | FE | shell |
 | F-SHELL-03 | Friendly error page and 404 page with a way back | 1 | 1.3 | FE | shell |
 | F-SHELL-04 | Route announcements, focus move and scroll restoration | 1 | 1.3 | FE | shell |
@@ -561,7 +603,7 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | F-PAGE-02 | About page | 2 | 2.4 | FE | catalog |
 | F-PAGE-03 | Accessibility statement page | 2 | 2.4 | FE | catalog |
 | F-PAGE-04 | Privacy page with the localStorage list and Clear my data | 2 | 2.4 | FE | catalog |
-| F-DEMO-01 | Demo build on GitHub Pages with the demo banner | 2 | 2.5 | CI | demo |
+| F-DEMO-01 | Demo build on GitHub Pages | 2 | 2.5 | CI | demo |
 | F-DEMO-02 | run-local.sh with run, down and reset | 2 | 2.5 | CI | demo |
 | F-SESS-01 | Sessions list API with seats left and filters | 3 | 3.2 | BE | scheduling |
 | F-SESS-02 | Step 1 route, class choice, sessions grouped by day | 3 | 3.3 | FE | scheduling |
@@ -618,8 +660,16 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | F-PROOF-11 | Optional proof branch job | 8 | 8.3 | CI | proof |
 | F-PROOF-12 | run-local.sh tested in the e2e workflow | 8 | 8.3 | CI | proof |
 | F-PROOF-13 | UX case study | 8 | 8.4 | DOC | proof |
+| F-UX-01 | Shell: header and footer of a finished studio site | 9 | 9.5 | FE | ux |
+| F-UX-02 | Home as a landing page | 9 | 9.5 | FE | ux |
+| F-UX-03 | Class card with one primary action | 9 | 9.6 | FE | ux |
+| F-UX-04 | Loading skeleton reserves the card size | 9 | 9.6 | FE | ux |
+| F-UX-05 | Class details and booking steps 1 to 3 laid out for the task | 9 | 9.7 | FE | ux |
+| F-UX-06 | Confirmation and Manage presentation | 9 | 9.7 | FE | ux |
+| F-UX-07 | Visitor-visible copy without demo wording | 9 | 9.4 | FE | ux |
+| F-UX-08 | Truthful lines about payment, rates and storage | 9 | 9.4 | FE | ux |
 
-### 11.2 Non-functional requirements (81)
+### 11.2 Non-functional requirements (88)
 
 | ID | Title | Part | Batch | Side | Feature file |
 |---|---|---|---|---|---|
@@ -704,12 +754,20 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | NF-DOC-01 | README at most 70 lines with proof and honest limits | 8 | 8.4 | DOC | quality |
 | NF-PRC-01 | Senior review batch N.1 (rollout, Parts 2 to 8) | 2 | 2.1 | DOC | quality |
 | NF-PRC-02 | Junior review at the end | 8 | 8.5 | DOC | quality |
+| NF-UX-01 | No visitor-visible demo word (script check) | 9 | 9.3 | CI | ux |
+| NF-UX-02 | Skeleton and layout reservation | 9 | 9.6 | FE | ux |
+| NF-UX-03 | Motion rules | 9 | 9.6 | FE | ux |
+| NF-UX-04 | Bundle stays within 5 percent | 9 | 9.8 | CI | ux |
+| NF-UX-05 | Contrast unchanged | 9 | 9.8 | CI | ux |
+| NF-UX-06 | Reflow, zoom, target size and focus unchanged | 9 | 9.7 | FE | ux |
+| NF-UX-07 | Documents and attribution stay true | 9 | 9.8 | DOC | ux |
 
-Totals: 81 functional and 81 non-functional requirements (162). NF-TST-02 and NF-PRC-01 repeat as tasks in later batches (rollout). Cross-cutting browser behaviour is implemented where each component is built and proven end to end by F-PROOF-01 to F-PROOF-08.
+Totals: 89 functional and 88 non-functional requirements (177). NF-TST-02 and NF-PRC-01 repeat as tasks in later batches (rollout). Cross-cutting browser behaviour is implemented where each component is built and proven end to end by F-PROOF-01 to F-PROOF-08.
 
 ## 12. Known limitations
 
-- A demo: fictional studio, no real bookings, no payments, sample prices, sample discount codes and SAMPLE exchange rates, no live rates.
+- A demo (stated in the README, not on the site, D-85): fictional studio, no real bookings, no payments, sample prices, sample discount codes and sample exchange rates, no live rates.
+- Part 9 changed look, layout and copy without a browser: the visual effect and the layout shift of the Classes page are unverified until the next e2e run on GitHub (`e2e.yml`).
 - The backend is not hosted. The Pages site is the demo build with an in-browser store; it cannot show capacity races, throttling or version conflicts across tabs, and it is less protected than the real build (meta CSP cannot send `frame-ancestors`, `report-uri` or `sandbox`).
 - The proof ran once: [run 51510693939](https://github.com/JEWKoh/studio-booking/actions/runs/51510693939), 2026-12-24, 23 Playwright tests passed in Chromium. The README names the run and says what it checked. Lighthouse did not run, no screen reader was used, and nothing is claimed that the run did not check.
 - SQLite has one writer at a time; the project runs one local process. Throttle counters live in per-process memory (D-16); several workers would each count separately. Django's runserver is used, not a production server.

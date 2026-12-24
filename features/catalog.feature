@@ -334,10 +334,10 @@ Feature: Catalog, API base and static pages
   # F-PAGE-02: About page (Part 2, batch 2.4)
 
   @F-PAGE-02 @part2
-  Scenario: About says it is fictional
+  Scenario: About describes the studio and shows no address or phone
     Given the About page
     When its text is read
-    Then it says the studio is fictional and shows no street address or phone number
+    Then it describes the studio and its six classes, keeps the contact line it holds and shows no street address or phone number
 
   # F-PAGE-03: Accessibility statement page (Part 2, batch 2.4)
 

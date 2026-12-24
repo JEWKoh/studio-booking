@@ -7,9 +7,9 @@ import { filter } from 'rxjs';
 import { LiveRegionService } from './live-region.service';
 import { PageMeta, SeoService } from './seo';
 
-export const SITE_NAME = 'Studio booking';
+export const SITE_NAME = 'Kiln and Clay Studio';
 
-/** Document title "<page> | Studio booking" and remembers the page part for the announcement. */
+/** Document title "<page> | Kiln and Clay Studio" and remembers the page part for the announcement. */
 @Injectable({ providedIn: 'root' })
 export class PageTitleStrategy extends TitleStrategy {
   private readonly title = inject(Title);
