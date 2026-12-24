@@ -1,5 +1,5 @@
-Last completed Part: 10b (Parts 1 to 10b are merged into main; main is at a3f96e6, pull request #24). This branch adds docs only: README, PROOF.md, LIMITATIONS.md, RUN-LOCALLY.md, TESTING.md, the proof screenshots and corrected status text.
-Branch: part-8-readme. Pull request: one new, into main (number set when opened).
+Last completed Part: 10b (Parts 1 to 10b are merged into main; main is at a3f96e6, pull request #24). This branch rewrites README.md to the 15-section standard (120 lines at most) and updates scripts/check-readme.mjs and its test; no code changes.
+Branch: readme-standard. Pull request: one new, into main (number set when opened).
 Next step: none for this docs-only change. The owner reviews and merges the pull request.
 Open problems:
 - The end-to-end proof ran green on main in run 51606230117: 23 tests passed in Chromium, screenshots in docs/proof/. Layout shift was measured on five pages; /book/time was 0.0003195 and the others 0, and layout-shift-budget.json (0.17473197559780546) is the only budget the run compared (/classes). The look of the pages was checked from screenshots only.

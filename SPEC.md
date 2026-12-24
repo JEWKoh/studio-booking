@@ -941,7 +941,7 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | NF-PRIV-01 | No cookies of its own, localStorage listed, only name and e-mail kept | 2 | 2.4 | FE | seo |
 | NF-ST-01 | One owner per piece of state | 5 | 5.3 | FE | booking |
 | NF-TIME-01 | Time display tested with a fixed time zone in CI | 7 | 7.4 | FE | resilience |
-| NF-DOC-01 | README at most 70 lines with proof and honest limits | 8 | 8.4 | DOC | quality |
+| NF-DOC-01 | README at most 120 lines, the 15-section standard, with proof and known limitations | 8 | 8.4 | DOC | quality |
 | NF-PRC-01 | Senior review batch N.1 (rollout, Parts 2 to 8) | 2 | 2.1 | DOC | quality |
 | NF-PRC-02 | Junior review at the end | 8 | 8.5 | DOC | quality |
 | NF-UX-01 | No visitor-visible demo word (script check) | 9 | 9.3 | CI | ux |
