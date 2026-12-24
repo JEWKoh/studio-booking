@@ -25,21 +25,27 @@ test('T-UX-015: SPEC.md, UIUX.md and features/ never demand a demo banner, strip
 
 test('T-UX-026: hover rules sit inside a hover media query and change colour only; press changes transform only', () => {
   const css = read('frontend/src/styles.css');
-  const outside = css.replace(/@media \(hover: hover\) \{[\s\S]*?\n\}\n/g, '');
+  // Part 9b (D-101): a hover block may add a motion condition: "(hover: hover) and (prefers-reduced-motion: no-preference)".
+  const HOVER = '@media \\(hover: hover\\)(?: and \\(prefers-reduced-motion: no-preference\\))? \\{';
+  const outside = css.replace(new RegExp(`${HOVER}[\\s\\S]*?\\n\\}\\n`, 'g'), '');
   assert.doesNotMatch(outside, /:hover/, 'a :hover rule outside @media (hover: hover)');
-  const gated = [...css.matchAll(/@media \(hover: hover\) \{([\s\S]*?)\n\}\n/g)].map((m) => m[1]).join('\n');
+  const gated = [...css.matchAll(new RegExp(`${HOVER}([\\s\\S]*?)\\n\\}\\n`, 'g'))].map((m) => m[1]).join('\n');
   assert.match(gated, /:hover/);
   for (const m of gated.matchAll(/:hover\s*\{([^}]*)\}/g)) {
-    for (const prop of [...m[1].matchAll(/([\w-]+)\s*:/g)].map((p) => p[1])) assert.match(prop, /^(color|background-color|border-color)$/, `hover changes ${prop}`);
+    // D-101: colour, or a lift by translateY on a card (a transform that moves no neighbour).
+    for (const prop of [...m[1].matchAll(/([\w-]+)\s*:\s*([^;]+)/g)]) {
+      assert.match(prop[1], /^(color|background|background-color|border-color|transform)$/, `hover changes ${prop[1]}`);
+      if (prop[1] === 'transform') assert.match(prop[2].trim(), /^translateY\(/);
+    }
   }
   const press = /\.btn:active:not\(:focus-visible\)\s*\{([^}]*)\}/.exec(css);
   assert.ok(press, 'the press rule exists and skips keyboard focus');
   assert.deepEqual([...press[1].matchAll(/([\w-]+)\s*:/g)].map((p) => p[1]), ['transform']);
 });
 
-test('T-UX-040: the budget file holds at most 325130 bytes and a raise above 309648 is recorded in DECISIONS.md', () => {
+test('T-UX-040: the budget file holds at most 351953 bytes (12 percent over Part 9, D-103) and a raise above 309648 is recorded in DECISIONS.md', () => {
   const { initialTotalBytes } = JSON.parse(read('scripts/bundle-budget.json'));
-  assert.ok(initialTotalBytes <= 325130, `${initialTotalBytes} is above the limit of Part 9`);
+  assert.ok(initialTotalBytes <= 351953, `${initialTotalBytes} is above the limit of Part 9b`);
   if (initialTotalBytes > 309648) {
     const decisions = read('DECISIONS.md');
     const heading = [...decisions.matchAll(/^### D-\d+ [^\n]*budget[^\n]*\n([\s\S]*?)(?=^### |$(?![\s\S]))/gim)].map((m) => m[1]);
@@ -54,9 +60,9 @@ test('T-UX-041: the contrast script passes on tokens.css and on the UIUX.md tabl
   }
 });
 
-test('T-UX-044: UX-REFINEMENT.md is short, has at most 12 findings, no em dash, the unverified statement and the sources sentence', () => {
+test('T-UX-044: UX-REFINEMENT.md is short (200 lines with Pass 2), has at most 12 findings, no em dash, the unverified statement and the sources sentence', () => {
   const text = read('docs/UX-REFINEMENT.md');
-  assert.ok(text.trimEnd().split('\n').length <= 120, 'more than 120 lines');
+  assert.ok(text.trimEnd().split('\n').length <= 200, 'more than 200 lines');
   const findings = [...text.matchAll(/^\| (U-\d+) \|/gm)].map((m) => m[1]);
   assert.ok(findings.length >= 1 && findings.length <= 12, `${findings.length} findings`);
   assert.ok(!text.includes('\u2014'), 'an em dash');
