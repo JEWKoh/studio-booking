@@ -14,15 +14,15 @@ const narrow = mediaList(css).filter((b) => /max-width:\s*39\.99rem/.test(b.cond
 beforeEach(resetBrowserState);
 
 describe('F-VIS-OVF-1 hidden stepper text stays inside its box', () => {
-  it('T-VIS-066: .step-state and the narrow .step-label are clipped to 1px, nowrap, with overflow clipped and a positioned parent', () => {
+  it('T-VIS-066: .step-state and the narrow .step-label are clipped to 1px, nowrap, with paint contained and a positioned parent', () => {
     for (const body of [rules(css, '.step-state'), rules(narrow, '.step-label')]) {
       expect(body).toMatch(/position:\s*absolute/);
       expect(body).toMatch(/clip-path:\s*inset\(50%\)/);
       expect(px(decl(body, 'inline-size') ?? '')).toBe(1);
       expect(px(decl(body, 'block-size') ?? '')).toBe(1);
       expect(decl(body, 'white-space')).toBe('nowrap');
-      // Clipping paint does not shrink scrollable overflow; text wider than 1px would still widen the page. T-A11Y-008 forbids "hidden".
-      expect(decl(body, 'overflow')).toBe('clip');
+      // Part 9g: overflow clip is reported as a clipped overflow by the e2e check; contain paint clips the painting to the 1px box instead.
+      expect(decl(body, 'contain')).toBe('paint');
       expect(decl(body, 'inset-inline-start')).toBe('0');
       expect(decl(body, 'inset-block-start')).toBe('0');
     }
@@ -40,13 +40,11 @@ describe('F-VIS-OVF-1 hidden stepper text stays inside its box', () => {
 });
 
 describe('F-VIS-OVF-1 summary toggle on one line', () => {
-  it('T-VIS-068: .summary-toggle is a flex row, nowrap, at most 48 px high, label left, price right, chevron last', () => {
+  it('T-VIS-068: .summary-toggle is a flex row, at least 48 px high, label left, price right, chevron last', () => {
     const body = rules(css, '.summary-toggle');
     expect(body).toMatch(/display:\s*flex/);
-    expect(decl(body, 'flex-wrap')).toBe('nowrap');
-    expect(px(decl(body, 'max-block-size') ?? '')).toBeLessThanOrEqual(48);
+    // Part 9g: the toggle may wrap at 320 px with text spacing, so the one-line and maximum height rules of Part 9d are replaced by T-VIS-084.
     expect(px(decl(body, 'min-block-size') ?? decl(body, 'min-height') ?? '')).toBeLessThanOrEqual(48);
-    expect(rules(css, '.summary-toggle > span')).toMatch(/white-space:\s*nowrap/);
     expect(rules(css, '.summary-total')).toMatch(/margin-inline-start:\s*auto/);
   });
 

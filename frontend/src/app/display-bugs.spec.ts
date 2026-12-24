@@ -51,7 +51,7 @@ describe('F-VIS-16 price table caption', () => {
 });
 
 describe('F-VIS-17 hidden text does not make the page taller', () => {
-  it('T-VIS-072: .visually-hidden is absolute, 1px, nowrap, clip-path and overflow clip, never overflow hidden', () => {
+  it('T-VIS-072: .visually-hidden is absolute, 1px, nowrap, clip-path and contain paint, never overflow hidden', () => {
     const body = rules(css, '.visually-hidden');
     expect(decl(body, 'position')).toBe('absolute');
     expect(px(decl(body, 'inline-size') ?? '')).toBe(1);
@@ -59,7 +59,7 @@ describe('F-VIS-17 hidden text does not make the page taller', () => {
     expect(decl(body, 'margin')).toBe('-1px');
     expect(decl(body, 'clip-path')).toBe('inset(50%)');
     expect(decl(body, 'white-space')).toBe('nowrap');
-    expect(decl(body, 'overflow')).toBe('clip');
+    expect(decl(body, 'contain')).toBe('paint');
     expect(css).not.toMatch(/overflow(?:-[xy])?:\s*hidden/);
   });
 
@@ -82,7 +82,7 @@ describe('F-VIS-17 hidden text does not make the page taller', () => {
       expect(px(decl(body, 'inline-size') ?? ''), selector).toBe(1);
       expect(px(decl(body, 'block-size') ?? ''), selector).toBe(1);
     }
-    expect(decl(rules(css, '.visually-hidden'), 'overflow')).toBe('clip');
+    expect(decl(rules(css, '.visually-hidden'), 'contain')).toBe('paint');
   });
 });
 
