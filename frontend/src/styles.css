@@ -1371,6 +1371,31 @@ main > app-class-details-page {
   block-size: 2.25rem;
 }
 
+/* Under 40rem a step is one row: circle, icon, text. The number and the icon are two marks side by side, not two stacked rows (D-113).
+   Height: two text lines of 1.0625rem x 1.6 plus 2 x 0.75rem is about 78 px, at most 88 px. */
+@media (max-width: 39.99rem) {
+  .home-step {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--s-3);
+    padding-block: var(--s-3);
+    padding-inline: var(--s-4);
+    font-size: var(--text-base);
+    line-height: var(--lh-body);
+  }
+
+  .home-step::before {
+    inline-size: 2rem;
+    block-size: 2rem;
+  }
+
+  .home-step .icon svg {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+  }
+}
+
 .home-more {
   margin-block: var(--s-5) 0;
 }
