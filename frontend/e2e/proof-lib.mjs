@@ -5,6 +5,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const MINUTE = 60_000;
+/** idle() waits until the last recorded call is this old: the window of one minute plus one second for the difference of the clocks. */
+export const IDLE_MS = 61_000;
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -54,12 +56,40 @@ export class Budget {
   #sleep;
   #margin;
   #calls = {};
+  #onRecord;
 
-  constructor(limits, { now = Date.now, sleep = defaultSleep, margin = 1000 } = {}) {
+  /**
+   * `calls` is { scope: [times in ms] } recorded by an earlier Budget (see readWindow), so that a worker that starts later still knows
+   * what the first one sent. `onRecord(calls)` is called after every reserve with everything recorded (see writeWindow).
+   */
+  constructor(limits, { now = Date.now, sleep = defaultSleep, margin = 1000, calls = {}, onRecord = undefined } = {}) {
     this.#limits = limits;
     this.#now = now;
     this.#sleep = sleep;
     this.#margin = margin;
+    this.#onRecord = onRecord;
+    for (const [scope, times] of Object.entries(calls)) this.#calls[scope] = [...times].sort((a, b) => a - b);
+  }
+
+  /** A copy of the recorded calls: { scope: [times in ms] }. */
+  snapshot() {
+    return Object.fromEntries(Object.entries(this.#calls).map(([scope, times]) => [scope, [...times]]));
+  }
+
+  /**
+   * Returns when the sliding window of EVERY scope has no recorded call in the last 61 seconds (IDLE_MS). It reads the clock of the
+   * Budget and the recorded calls and sleeps for the time that is left until the last call is 61 seconds old: it is a wait for a rate
+   * window to expire, not a fixed sleep. With no recorded call it returns at once, and it never waits longer than 61 s after the last call.
+   */
+  async idle() {
+    for (;;) {
+      const now = this.#now();
+      let last = -Infinity;
+      for (const times of Object.values(this.#calls)) if (times.length > 0) last = Math.max(last, times[times.length - 1]);
+      const free = last + IDLE_MS;
+      if (free <= now) return;
+      await this.#sleep(free - now);
+    }
   }
 
   async reserve(scope, n = 1) {
@@ -72,6 +102,7 @@ export class Budget {
       while (calls.length > 0 && calls[0] + MINUTE + this.#margin <= now) calls.shift();
       if (calls.length + n <= limit) {
         for (let i = 0; i < n; i++) calls.push(now);
+        this.#onRecord?.(this.snapshot());
         return;
       }
       await this.#sleep(Math.max(1, calls[0] + MINUTE + this.#margin - now));
@@ -197,9 +228,39 @@ export function takeCounts() {
   return taken;
 }
 
-/** The one Budget of the worker (the limits of the first call), so that both spec files share one window. */
-export function sharedBudget(limits) {
-  return (suite.budget ??= new Budget(limits));
+const WINDOW_FILE = 'rate-window.json';
+
+/** The calls a Budget recorded, as { scope: [times in ms] }, read from <dir>/rate-window.json. {} when there is no file or it is not that shape. */
+export function readWindow(dir) {
+  try {
+    const found = JSON.parse(readFileSync(join(dir, WINDOW_FILE), 'utf8'));
+    const calls = {};
+    for (const [scope, times] of Object.entries(found)) {
+      if (Array.isArray(times) && times.every((t) => typeof t === 'number' && Number.isFinite(t))) calls[scope] = times;
+    }
+    return calls;
+  } catch {
+    return {};
+  }
+}
+
+/** Writes the recorded calls of a Budget to <dir>/rate-window.json (times only, no other data). */
+export function writeWindow(dir, calls) {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, WINDOW_FILE), `${JSON.stringify(calls)}\n`);
+}
+
+/**
+ * The one Budget of the worker (the limits of the first call), so that both spec files of one worker share one window.
+ * Playwright starts a separate worker for each project ("sinks" and "proof" in playwright.config.ts), and a new worker has an empty
+ * globalThis. With `dir` the Budget therefore writes its recorded calls to <dir>/rate-window.json after every reserve and starts from
+ * what an earlier worker wrote, so the proof worker still sees the calls T-SEC-051 made in the last minute (SPEC.md 5.4, D-28).
+ */
+export function sharedBudget(limits, dir) {
+  if (suite.budget === null) {
+    suite.budget = dir === undefined ? new Budget(limits) : new Budget(limits, { calls: readWindow(dir), onRecord: (calls) => writeWindow(dir, calls) });
+  }
+  return suite.budget;
 }
 
 /** Counts the throttled API requests the page sends and the 429 answers it gets. page.request calls raise no page event: log those by hand. */
@@ -211,6 +272,69 @@ export function watchRequests(page) {
   page.on('response', (r) => {
     if (r.status() === 429) noteLimited();
   });
+}
+
+/** The number of 429 answers counted since the last takeCounts: the count of the test that is running. */
+export function peekLimited() {
+  return suite.counts.rate_limited;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A failed wait explains itself: what the page shows instead of the element, the URL, and how many 429 answers the test saw.
+
+const SHOWN_CUT = 300;
+const oneLine = (text) => text.replace(/\s+/g, ' ').trim();
+
+/** `text` with every non-empty secret replaced, cut to `max` characters. The secrets are the values of the environment variables of SECRET_ENV. */
+export function safeText(text, secrets, max = SHOWN_CUT) {
+  let out = oneLine(String(text));
+  for (const secret of secrets) if (secret) out = out.split(secret).join('[hidden]');
+  return out.length > max ? `${out.slice(0, max)}...` : out;
+}
+
+const SECRET_ENV = ['DJANGO_ADMIN_PASSWORD', 'DJANGO_SECRET_KEY'];
+const secretsOfEnv = () => SECRET_ENV.map((name) => process.env[name] ?? '');
+
+/**
+ * What the page shows now: the visible text of the first element with role alert or class error, or else the text of main (cut to 300
+ * characters), and the current URL. Never throws: a page that is gone is described as such.
+ */
+export async function describePage(page, secrets = secretsOfEnv()) {
+  let url = '(no URL)';
+  try {
+    url = safeText(page.url(), secrets, 500);
+  } catch {
+    /* the page is closed */
+  }
+  const read = async (selector) => {
+    try {
+      const element = page.locator(selector).first();
+      if ((await element.count()) === 0) return null;
+      return safeText(await element.innerText({ timeout: 2000 }), secrets);
+    } catch {
+      return null;
+    }
+  };
+  const alert = await read('[role="alert"]:visible, .error:visible');
+  if (alert) return { url, kind: 'alert or error', text: alert };
+  const main = await read('main');
+  return { url, kind: 'main', text: main ?? '(no main element)' };
+}
+
+/**
+ * Runs `wait` (a function that waits for an element, a URL or a download). When it throws, the error that comes out says what was
+ * waited for, what the page shows instead, the URL and the 429 answers of the test, so a timeout of 30 s needs no second run (K-8.10.1).
+ */
+export async function waitShown(page, what, wait) {
+  try {
+    return await wait();
+  } catch (error) {
+    const shown = await describePage(page);
+    const reason = safeText(error instanceof Error ? error.message.split('\n')[0] : String(error), secretsOfEnv());
+    const failure = new Error(`${what} did not appear. URL: ${shown.url}. The page shows (${shown.kind}): "${shown.text}". 429 answers in this test: ${peekLimited()}. Cause: ${reason}`);
+    failure.cause = error;
+    throw failure;
+  }
 }
 
 function readReport(dir) {

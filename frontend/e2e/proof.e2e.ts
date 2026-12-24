@@ -7,7 +7,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Browser, type BrowserContextOptions, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EXPECTED_CONSOLE, SHIFT_SCRIPT, layoutShiftBudget, noteLimited, noteRequest, overLimit, readCorpus, readCorpusModes, recordProof, recordRequests, recordSurvival, scopeOf, sharedBudget, suiteLog, takeCounts, unexpectedConsole, violationsError, waitForRetryAfter } from './proof-lib.mjs';
+import { EXPECTED_CONSOLE, SHIFT_SCRIPT, layoutShiftBudget, noteLimited, noteRequest, overLimit, readCorpus, readCorpusModes, recordProof, recordRequests, recordSurvival, scopeOf, sharedBudget, suiteLog, takeCounts, unexpectedConsole, violationsError, waitForRetryAfter, waitShown } from './proof-lib.mjs';
 import { GUARD_SCRIPT, corpusProblems, loadCorpus, loadRegistry, runCorpusThroughSinks, samplingProblems } from './sinks.mjs';
 import { LIMITS, PAGE_READS, book, reach, setReserve, type Entry } from './sink-reach';
 
@@ -19,7 +19,7 @@ const THEMES = ['light', 'dark'] as const;
 const ZOOMS = [200, 400];
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const PROOF_DIR = process.env['PROOF_DIR'] ?? join(process.cwd(), 'test-results', 'proof');
-const budget = sharedBudget(LIMITS); // one Budget for the worker: text-sinks.e2e.ts draws from the same window
+const budget = sharedBudget(LIMITS, PROOF_DIR); // one window: the calls of text-sinks.e2e.ts (another worker, so read from PROOF_DIR/rate-window.json) count too
 setReserve((scope, n) => budget.reserve(scope, n)); // the reach actions of sink-reach.ts count against the same limits
 
 // What every page of the suite reports. Read by the checks of own origin, console and CSP at the end of the file.
@@ -69,13 +69,19 @@ async function collectViolations(page: Page): Promise<string[]> {
   return found;
 }
 
-/** Goes to a page of the app and waits until it shows its main region. A page load costs a few catalog reads: the budget is spent first. */
+/** The quotes one load of the page sends: the time page asks for one (price-area.ts), the review page asks for one (review-page.ts load). */
+const quotesOf = (url: string): number => (/^\/book\/(time|review)(\?|$)/.test(url) ? 1 : 0);
+
+/** Goes to a page of the app and waits until it shows its main region. A page load costs a few catalog reads and maybe a quote: the budget is spent first. */
 async function visit(page: Page, url: string): Promise<void> {
   await budget.reserve('catalog_read', PAGE_READS);
+  if (quotesOf(url) > 0) await budget.reserve('quote', quotesOf(url));
   await waitForRetryAfter(page, async () => {
-    await page.goto(url);
-    await page.locator('main').first().waitFor();
-    await page.waitForLoadState('networkidle');
+    await waitShown(page, `the main region of ${url}`, async () => {
+      await page.goto(url);
+      await page.locator('main').first().waitFor();
+      await page.waitForLoadState('networkidle');
+    });
   });
   await collectViolations(page);
 }
@@ -84,6 +90,10 @@ async function openSession(page: Page): Promise<number> {
   await budget.reserve('catalog_read', 1);
   noteRequest('catalog_read'); // page.request does not raise the page 'request' event, so it is logged here
   const response = await page.request.get(`/api/v1/sessions/?class=${SLUG}&page_size=100`);
+  if (response.status() === 429) {
+    noteLimited(); // and no 'response' event either: the 429 is counted by hand
+    throw new Error(`the sessions read of openSession was answered 429 (Retry-After ${response.headers()['retry-after'] ?? 'not sent'})`);
+  }
   const body = (await response.json()) as { results: { id: number; seats_left: number; sold_out: boolean }[] };
   const found = body.results.find((s) => s.seats_left >= 1 && !s.sold_out);
   if (!found) throw new Error('no session with a free seat');
@@ -99,14 +109,17 @@ async function bookOne(page: Page): Promise<{ reference: string }> {
 }
 
 async function lookUp(page: Page, reference: string): Promise<void> {
-  await budget.reserve('booking_lookup', 1);
+  // Find my booking sends 1 GET of the booking, then 1 sessions read. The reserve that can wait comes first, the look-up last.
   await budget.reserve('catalog_read', PAGE_READS);
+  await budget.reserve('booking_lookup', 1);
   await waitForRetryAfter(page, async () => {
-    await page.goto('/manage');
-    await page.fill('#manage-reference', reference);
-    await page.fill('#manage-email', PLAIN.email);
-    await page.getByRole('button', { name: 'Find my booking' }).click();
-    await page.locator('main .review-value').first().waitFor();
+    await waitShown(page, 'the booking after Find my booking', async () => {
+      await page.goto('/manage');
+      await page.fill('#manage-reference', reference);
+      await page.fill('#manage-email', PLAIN.email);
+      await page.getByRole('button', { name: 'Find my booking' }).click();
+      await page.locator('main .review-value').first().waitFor();
+    });
   });
 }
 
@@ -131,7 +144,7 @@ async function tabTo(page: Page, target: Locator, seen: string[]): Promise<void>
       return;
     }
   }
-  throw new Error(`Tab never reached ${target}`);
+  await shown(page, `the focus on ${target}`, () => Promise.reject(new Error(`Tab never reached ${target}`)));
 }
 
 /** A description of what is wrong with the focus indicator or its position, or null. */
@@ -153,30 +166,34 @@ async function focusProblem(page: Page): Promise<string | null> {
   });
 }
 
+/** Waits for something to show up; when it does not, the error says what the page shows instead (proof-lib.mjs waitShown). */
+const shown = <T>(page: Page, what: string, wait: () => Promise<T>): Promise<T> => waitShown(page, what, wait);
+const urlIs = (page: Page, pattern: string): Promise<void> => shown(page, `the URL ${pattern}`, () => page.waitForURL(pattern));
+
 /** The whole flow with keys only: Home, Classes, the time, details, review, confirmation, then manage, cancel and restore. */
 async function walkByKeyboard(page: Page, onStep: (name: string) => Promise<void>): Promise<{ reference: string; problems: string[] }> {
   const problems: string[] = [];
   const main = page.locator('main');
+  // The catalog reads and the 2 quotes (time page, review page) are spent first. Each write is reserved just before the key that sends it,
+  // so that the time the budget records is the time the server counts (a reserve at the start of the walk is up to a minute early).
   await budget.reserve('catalog_read', 24);
-  await budget.reserve('booking_create', 1);
-  await budget.reserve('booking_lookup', 1);
-  await budget.reserve('booking_change', 2);
+  await budget.reserve('quote', 2);
   await page.goto('/');
-  await main.first().waitFor();
+  await shown(page, 'the main region of Home', () => main.first().waitFor());
   await onStep('01-home');
   await tabTo(page, page.getByRole('link', { name: 'Browse classes' }), problems);
   await page.keyboard.press('Enter');
-  await page.waitForURL('**/classes');
+  await urlIs(page, '**/classes');
   await onStep('02-classes');
   await tabTo(page, main.getByRole('link', { name: /^Book / }), problems);
   await page.keyboard.press('Enter');
-  await page.waitForURL('**/book/time**');
+  await urlIs(page, '**/book/time**');
   await tabTo(page, page.locator('input[name="session"]:not([disabled])'), problems);
   await page.keyboard.press('Space');
   await onStep('03-time');
   await tabTo(page, page.getByRole('button', { name: 'Continue' }), problems);
   await page.keyboard.press('Enter');
-  await page.waitForURL('**/book/details**');
+  await urlIs(page, '**/book/details**');
   await tabTo(page, page.locator('#details-name'), problems);
   await page.keyboard.type(PLAIN.name);
   await tabTo(page, page.locator('#details-email'), problems);
@@ -184,30 +201,33 @@ async function walkByKeyboard(page: Page, onStep: (name: string) => Promise<void
   await onStep('04-details');
   await tabTo(page, page.getByRole('button', { name: 'Review booking' }), problems);
   await page.keyboard.press('Enter');
-  await page.waitForURL('**/book/review**');
+  await urlIs(page, '**/book/review**');
   await onStep('05-review');
   await tabTo(page, page.getByRole('button', { name: 'Confirm booking' }), problems);
+  await budget.reserve('booking_create', 1);
   await page.keyboard.press('Enter');
-  await page.waitForURL('**/book/confirmation');
-  const reference = (await page.locator('.reference').first().innerText()).trim();
+  await urlIs(page, '**/book/confirmation');
+  const reference = await shown(page, 'the reference on the confirmation page', async () => (await page.locator('.reference').first().innerText()).trim());
   await onStep('06-confirmation');
   await tabTo(page, page.getByRole('link', { name: 'Manage a booking' }).first(), problems);
   await page.keyboard.press('Enter');
-  await page.waitForURL('**/manage');
+  await urlIs(page, '**/manage');
   await tabTo(page, page.locator('#manage-reference'), problems);
   await page.keyboard.type(reference);
   await tabTo(page, page.locator('#manage-email'), problems);
   await page.keyboard.type(PLAIN.email);
+  await budget.reserve('booking_lookup', 1);
   await page.keyboard.press('Enter');
-  await page.locator('main .review-value').first().waitFor();
+  await shown(page, 'the booking after Find my booking (Enter on the manage form)', () => page.locator('main .review-value').first().waitFor());
   await onStep('07-manage');
   await tabTo(page, page.getByRole('button', { name: 'Cancel booking' }), problems);
   await page.keyboard.press('Enter');
   await tabTo(page, page.getByRole('button', { name: 'Yes, cancel booking' }), problems);
+  await budget.reserve('booking_change', 2); // the cancel and its undo, 2 seconds apart at most
   await page.keyboard.press('Enter');
   await tabTo(page, page.getByRole('button', { name: 'Undo' }), problems);
   await page.keyboard.press('Enter');
-  await page.getByRole('button', { name: 'Cancel booking' }).waitFor();
+  await shown(page, 'the Cancel booking button after Undo', () => page.getByRole('button', { name: 'Cancel booking' }).waitFor());
   await onStep('08-restored');
   return { reference, problems };
 }
@@ -226,6 +246,9 @@ async function countPointerEvents(page: Page, stepOf: () => string): Promise<() 
 }
 
 test('T-PROOF-001: the whole flow by keyboard, from Home to a restored booking, sends no pointer event', async ({ browser }) => {
+  // This test starts the proof worker. T-SEC-051 ran in the worker of another project and may have sent calls in the last minute: wait
+  // until the recorded window of every scope is empty (it is read from PROOF_DIR/rate-window.json). Nothing is raised or bypassed.
+  await budget.idle();
   const { page, close } = await openPage(browser, { viewport: { width: 1280, height: 900 } });
   let last = 'start of the walk';
   const pointer = await countPointerEvents(page, () => `after ${last}`);
@@ -262,21 +285,22 @@ async function checkStates(page: Page, check: (name: string, url?: string) => Pr
   await visit(page, '/classes');
   await page.fill('#class-search', 'zzzz no class has this name');
   await page.press('#class-search', 'Enter');
-  await page.getByText(/No classes match/).first().waitFor();
+  await waitShown(page, 'the empty state "No classes match"', () => page.getByText(/No classes match/).first().waitFor());
   await check('empty state, search with no result');
   // loading: the classes answer is held until axe has run on the skeleton.
   let release: () => void = () => {};
   const held = new Promise<void>((resolve) => { release = resolve; });
   await page.route('**/api/v1/classes/**', async (route) => { await held; await route.continue().catch(() => undefined); });
+  await budget.reserve('catalog_read', 1); // the held list read reaches the server when it is released
   await page.goto('/classes', { waitUntil: 'commit' });
-  await page.locator('.skeleton-card').first().waitFor();
+  await waitShown(page, 'the loading skeleton of /classes', () => page.locator('.skeleton-card').first().waitFor());
   await check('loading state, skeleton');
   release();
   await page.unroute('**/api/v1/classes/**');
   // error: the classes request does not reach the server (the page shows its network error text).
   await page.route('**/api/v1/classes/**', (route) => route.abort('failed'));
   await page.goto('/classes');
-  await page.getByText(/could not reach the studio system|did not reach the server/i).first().waitFor();
+  await waitShown(page, 'the network error text of /classes', () => page.getByText(/could not reach the studio system|did not reach the server/i).first().waitFor());
   await check('error state, no answer');
   await page.unroute('**/api/v1/classes/**');
   // full: the time page lists the sold-out session of the seed, shown as not selectable.
@@ -310,7 +334,7 @@ async function sweep(browser: Browser, width: number, theme: (typeof THEMES)[num
     await lookUp(page, reference);
     await check('manage with a booking');
     await page.getByRole('button', { name: 'Cancel booking' }).click();
-    await page.getByRole('dialog').waitFor();
+    await waitShown(page, 'the cancel dialog', () => page.getByRole('dialog').waitFor());
     await check('manage cancel dialog');
     await page.getByRole('button', { name: 'Keep booking' }).click();
     swept.add(key);
@@ -431,7 +455,7 @@ test('T-PROOF-011: the admin list shows a hostile name as text and no script ran
       await page.click('input[type="submit"]');
     }
     await page.goto(`/admin/booking/booking/?q=${encodeURIComponent(reference)}`);
-    await page.locator('#result_list').waitFor();
+    await waitShown(page, 'the booking list of the admin (#result_list)', () => page.locator('#result_list').waitFor());
     await expect(page.locator('#result_list'), `${entry.id}: the value is visible as text`).toContainText(entry.value);
     expect(await page.locator('#result_list script, #result_list [onerror], #result_list [onload]').count(), entry.id).toBe(0);
     expect(await page.evaluate(() => (window as unknown as { __pwned?: unknown }).__pwned), entry.id).toBeUndefined();
@@ -565,6 +589,7 @@ test('T-PROOF-018: no minute of the suite went over a limit of SPEC.md 5.4 and n
 });
 
 test('T-PROOF-019: the helper waits the seconds of Retry-After and tries once more', async ({ page }) => {
+  await budget.reserve('catalog_read', 1); // the second attempt reaches the server with 1 list read
   let runs = 0;
   await page.route('**/api/v1/classes/**', (route) => {
     runs += 1;

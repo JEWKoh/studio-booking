@@ -4,6 +4,7 @@
 // divided by the limit of the scope per minute (SPEC.md 5.4); the scope with the most minutes sets the time of the piece, because
 // the scopes run in parallel. Counting catalog_read alone is wrong: discount_apply, booking_create and booking_lookup allow 10 per minute.
 import { entriesFor, isLimited, valuesFor } from './sinks.mjs';
+import { IDLE_MS } from './proof-lib.mjs';
 
 export { LIMITED_SCOPES, isLimited, sampleFor } from './sinks.mjs';
 
@@ -78,10 +79,12 @@ export function formatPlanTable(plan) {
  */
 export function proofPlan(corpus, limits, { pageReads }) {
   const visit = { catalog_read: pageReads };
-  const book = { catalog_read: 1 + pageReads, booking_create: 1 };
+  // book() reserves 1 quote for the review page that Review booking opens (K-8.10.1); visit() reserves one for a time or review page.
+  const book = { catalog_read: 1 + pageReads, quote: 1, booking_create: 1 };
   const lookUp = { catalog_read: pageReads, booking_lookup: 1 };
-  const sweep = add(add(add(add({}, visit, 15), { catalog_read: 1 }), book), lookUp);
-  const walk = { catalog_read: 24, booking_create: 1, booking_lookup: 1, booking_change: 2 };
+  // A sweep: 15 visits (3 of them load a page with a quote: the time page twice, the review page), openSession and the held list read of the loading state.
+  const sweep = add(add(add(add({}, visit, 15), { catalog_read: 2, quote: 3 }), book), lookUp);
+  const walk = { catalog_read: 24, quote: 2, booking_create: 1, booking_lookup: 1, booking_change: 2 };
   const names = corpus.filter((e) => e.expect.name === 'stored_as_text');
   const ics = names.filter((e) => ['ics-injection', 'crlf', 'script-tag'].includes(e.category)).length;
   const admin = names.filter((e) => ['script-tag', 'svg'].includes(e.category)).slice(0, 2).length;
@@ -90,6 +93,8 @@ export function proofPlan(corpus, limits, { pageReads }) {
     ['T-PROOF-003 and T-PROOF-004: 6 sweeps (3 widths, 2 themes), each 15 visits (10 pages, 2 states, details, draft, review), openSession, book, lookUp', 6, sweep],
     ['T-PROOF-001, T-PROOF-002, T-PROOF-006: walkByKeyboard', 3, walk],
     ['T-PROOF-007: 3 viewports, 8 pages', 24, visit],
+    ['The time page asks for a quote each time it loads: T-PROOF-007 (3), 008, 012, 013, 014 and T-PERF-003 (1 each)', 1, { quote: 8 }],
+    ['T-PROOF-019: the second attempt of the helper reaches the server with one list read', 1, { catalog_read: 1 }],
     ['T-PROOF-008: 8 pages', 8, visit],
     ['T-PROOF-012: 5 pages', 5, visit],
     ['T-PROOF-013 and T-PROOF-014: short flow, 4 pages and 1 look-up (no page-load reserve for it)', 2, add(add({}, visit, 4), { booking_lookup: 1 })],
@@ -102,9 +107,9 @@ export function proofPlan(corpus, limits, { pageReads }) {
   return { parts, calls, ...minutesOf(calls, limits) };
 }
 
-/** Minutes of the e2e job by the table: set-up and restart (assumed, D-76), T-SEC-051, proof.e2e.ts. */
-export function jobPlan(sinks, proof, setupMinutes) {
-  return { setup: setupMinutes, sinks: sinks.total, proof: proof.minutes, total: setupMinutes + sinks.total + proof.minutes };
+/** Minutes of the e2e job by the table: set-up and restart (assumed, D-76), T-SEC-051, the one wait of idle() (at most 61 s), proof.e2e.ts. */
+export function jobPlan(sinks, proof, setupMinutes, idleMinutes = IDLE_MS / 60_000) {
+  return { setup: setupMinutes, sinks: sinks.total, idle: idleMinutes, proof: proof.minutes, total: setupMinutes + sinks.total + idleMinutes + proof.minutes };
 }
 
 /** The markdown table of docs/SECURITY.md for the job: set-up, T-SEC-051, proof.e2e.ts (calls per scope and minutes) and the total. */
@@ -114,6 +119,7 @@ export function formatJobTable(job, proof) {
     '|---|---|---|',
     `| Set-up and restart (assumed) | | ${job.setup.toFixed(2)} |`,
     `| T-SEC-051 (table above) | | ${job.sinks.toFixed(2)} |`,
+    `| Wait for an empty rate window before T-PROOF-001 (at most 61 s, once) | | ${job.idle.toFixed(2)} |`,
     `| proof.e2e.ts | ${CALLS(proof.calls)} | ${job.proof.toFixed(2)} |`,
     `| Total of the e2e job | | ${job.total.toFixed(2)} |`,
   ].join('\n');

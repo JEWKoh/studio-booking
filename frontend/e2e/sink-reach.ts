@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseSpecRates } from '../../scripts/check-no-bypass.mjs';
-import { noteRequest, waitForRetryAfter as retryAfter } from './proof-lib.mjs';
+import { noteLimited, noteRequest, waitForRetryAfter as retryAfter, waitShown } from './proof-lib.mjs';
 import { loadRegistry } from './sinks.mjs';
 
 export type Entry = { id: string; category: string; value: string; expect: Record<string, unknown> };
@@ -49,6 +49,10 @@ async function openSession(page: Page): Promise<number> {
   await reserve('catalog_read');
   noteRequest('catalog_read'); // page.request does not raise the page 'request' event, so it is counted here
   const response = await page.request.get(`/api/v1/sessions/?class=${SLUG}&page_size=100`);
+  if (response.status() === 429) {
+    noteLimited(); // page.request raises no page event either, so the 429 is counted by hand
+    throw new Error(`the sessions read of openSession was answered 429 (Retry-After ${response.headers()['retry-after'] ?? 'not sent'})`);
+  }
   const body = (await response.json()) as { results: { id: number; seats_left: number; sold_out: boolean }[] };
   const found = body.results.find((s) => s.seats_left >= 1 && !s.sold_out);
   if (!found) throw new Error('no session with a free seat');
@@ -60,17 +64,22 @@ const choice = (session: number) => `class=${SLUG}&session=${session}&participan
 /** Books one seat through the pages with these details and stays on the confirmation page. Returns the reference. */
 export async function book(page: Page, details: { name: string; email: string }): Promise<string> {
   const session = await openSession(page);
-  await reserve('booking_create');
+  // The reserve that can wait longest comes first and the write comes last, so that the time recorded for the write is the time it is sent.
+  // Review booking loads the review page (1 sessions read, 1 quote, K-8.10.1); Confirm booking sends the one POST.
   await reserve('catalog_read', PAGE_READS);
+  await reserve('quote');
+  await reserve('booking_create');
   await waitForRetryAfter(page, async () => {
-    await page.goto(`/book/details?${choice(session)}`);
-    await page.fill('#details-name', details.name);
-    await page.fill('#details-email', details.email);
-    await page.getByRole('button', { name: 'Review booking' }).click();
-    await page.getByRole('button', { name: 'Confirm booking' }).click();
-    await page.waitForURL('**/book/confirmation');
+    await waitShown(page, 'the confirmation page after Confirm booking', async () => {
+      await page.goto(`/book/details?${choice(session)}`);
+      await page.fill('#details-name', details.name);
+      await page.fill('#details-email', details.email);
+      await page.getByRole('button', { name: 'Review booking' }).click();
+      await page.getByRole('button', { name: 'Confirm booking' }).click();
+      await page.waitForURL('**/book/confirmation');
+    });
   });
-  return (await page.locator('.reference').first().innerText()).trim();
+  return waitShown(page, 'the reference on the confirmation page', async () => (await page.locator('.reference').first().innerText()).trim());
 }
 
 const booked = new Map<string, { reference: string; email: string }>();
@@ -86,14 +95,18 @@ async function bookingFor(page: Page, entry: Entry, field: 'name' | 'email'): Pr
 }
 
 async function lookUp(page: Page, reference: string, email: string): Promise<void> {
-  await reserve('booking_lookup');
+  // Find my booking sends 1 GET of the booking and then 1 sessions read (manage-page.ts show()). The catalog reserve comes first: it can wait,
+  // and the look-up must be recorded when it is sent.
   await reserve('catalog_read', PAGE_READS);
+  await reserve('booking_lookup');
   await waitForRetryAfter(page, async () => {
-    await page.goto('/manage');
-    await page.fill('#manage-reference', reference);
-    await page.fill('#manage-email', email);
-    await page.getByRole('button', { name: 'Find my booking' }).click();
-    await page.locator('main .review-value').first().waitFor();
+    await waitShown(page, 'the booking after Find my booking', async () => {
+      await page.goto('/manage');
+      await page.fill('#manage-reference', reference);
+      await page.fill('#manage-email', email);
+      await page.getByRole('button', { name: 'Find my booking' }).click();
+      await page.locator('main .review-value').first().waitFor();
+    });
   });
 }
 
@@ -109,10 +122,12 @@ const openRoute = (route: string, ready: string, quotes = 0, reveal?: (page: Pag
   await reserve('catalog_read', PAGE_READS);
   if (quotes > 0) await reserve('quote', quotes);
   await waitForRetryAfter(page, async () => {
-    await page.goto(route);
-    // A place that is not there as the page opens (text-sinks.json `reveal`) is shown first, then waited for.
-    if (reveal) await reveal(page);
-    await page.locator(ready).waitFor();
+    await waitShown(page, `${ready} on ${route.split('?')[0]}`, async () => {
+      await page.goto(route);
+      // A place that is not there as the page opens (text-sinks.json `reveal`) is shown first, then waited for.
+      if (reveal) await reveal(page);
+      await page.locator(ready).waitFor();
+    });
   });
 };
 
@@ -148,7 +163,7 @@ const codeField = (id: string, selector: string): Reach => ({
         .catch(() => null);
       await page.getByRole('button', { name: 'Apply', exact: true }).click();
       await answered;
-      await page.locator('#price-code-error').waitFor();
+      await waitShown(page, 'the error text of the price code (#price-code-error) after Apply', () => page.locator('#price-code-error').waitFor());
     });
   },
 });
@@ -179,7 +194,7 @@ const filterOnPage = (selector: string, commit: 'Enter' | 'Tab'): Reach => ({
         await page.press(selector, commit);
       }
       await listed;
-      await page.locator('[data-testid="results"][aria-busy="false"]').waitFor();
+      await waitShown(page, 'the finished class list after the filter', () => page.locator('[data-testid="results"][aria-busy="false"]').waitFor());
     });
   },
 });
@@ -196,8 +211,10 @@ const review = (field: 'name' | 'email'): Reach => {
       await reserve('catalog_read', 2);
       await reserve('quote', 1);
       await waitForRetryAfter(page, async () => {
-        await page.goto(`/book/review?${choice(session)}`);
-        await page.locator('main .review-value').first().waitFor();
+        await waitShown(page, 'the review page values', async () => {
+          await page.goto(`/book/review?${choice(session)}`);
+          await page.locator('main .review-value').first().waitFor();
+        });
       });
     },
   };
@@ -239,7 +256,7 @@ export const reach: Record<string, Reach> = {
       await book(page, { ...PLAIN, name: value });
       const download = page.waitForEvent('download');
       await page.getByRole('button', { name: 'Add to calendar' }).click();
-      const ics = readFileSync(await (await download).path(), 'utf8');
+      const ics = await waitShown(page, 'the .ics download after Add to calendar', async () => readFileSync(await (await download).path(), 'utf8'));
       // Visitor text appears only escaped inside DESCRIPTION: no line of the file starts with a property the value tried to add.
       const lines = ics.split('\r\n');
       const allowed = /^(BEGIN|END|VERSION|PRODID|CALSCALE|METHOD|UID|DTSTAMP|DTSTART|DTEND|SUMMARY|LOCATION|DESCRIPTION|STATUS| )/;
@@ -257,7 +274,7 @@ export const reach: Record<string, Reach> = {
         await page.click('input[type="submit"]');
       }
       await page.goto(`/admin/booking/booking/?q=${encodeURIComponent(reference)}`);
-      await page.locator('#result_list').waitFor();
+      await waitShown(page, 'the booking list of the admin (#result_list)', () => page.locator('#result_list').waitFor());
     },
   },
 };
