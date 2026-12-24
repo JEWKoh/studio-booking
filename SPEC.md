@@ -365,6 +365,16 @@ Service: frontend. Depends on: 9c.4. Covers: F-VIS-13
 #### Batch 9c.6: Phone check of every page and close-out
 Service: frontend, scripts, docs. Depends on: 9c.5. Covers: F-VIS-15, NF-VIS-08 to NF-VIS-11
 
+Completion list of Part 9c (all batches built in the sandbox; no browser ran, nothing was seen):
+- 9c.1: this section, requirements F-VIS-09 to F-VIS-15 and NF-VIS-08 to NF-VIS-11, features/visual.feature, D-104 to D-110.
+- 9c.2: menu button name, one-row header of 4rem, short brand (T-VIS-046 to T-VIS-050).
+- 9c.3: compact stepper under 40rem, ", done" text (T-VIS-051, T-VIS-052).
+- 9c.4: one "Book this class" action, no gap, stretched card link (T-VIS-053 to T-VIS-055, T-VIS-058, T-VIS-059).
+- 9c.5: time page placeholders with the final height (T-VIS-056, T-VIS-057), D-109.
+- 9c.6: phone check rules (T-VIS-060, T-VIS-061), close-out tests (T-VIS-062 to T-VIS-065), D-111, UIUX.md 4.11, docs/ACCESSIBILITY.md, PROGRESS.md.
+- Bundle: initial total 334021 before (Part 9b), 336159 after (7.0 percent over Part 9, D-111), limit 351953.
+- Status: built, unverified in a browser. Open: the header, stepper, bar, card and phone layout at 320 to 430 px, the axe result at 320, 768 and 1280 px and the layout shift of `/book/time` (target below 0.1) wait for the owner's screenshots and `e2e.yml` with `commit_proof`; `layout-shift-budget.json` is not edited.
+
 ## 5. Contracts and shared constants (defined once)
 
 Other files refer to these sections and never redefine them. Numbers here are written once; a change is made here and in nowhere else.

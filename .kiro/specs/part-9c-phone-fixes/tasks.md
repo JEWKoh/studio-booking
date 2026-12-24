@@ -42,8 +42,8 @@ Depends on: 9c.1
 
 Checklist:
 
-- [ ] K-9c.2.1 test: Failing tests for the header
-- [ ] K-9c.2.2 feat: header
+- [x] K-9c.2.1 test: Failing tests for the header
+- [x] K-9c.2.2 feat: header
 
 ## Batch 9c.3: Compact stepper      Part 9c. Services touched: frontend
 
@@ -57,8 +57,8 @@ Depends on: 9c.2
 
 Checklist:
 
-- [ ] K-9c.3.1 test: Failing tests for the stepper
-- [ ] K-9c.3.2 feat: stepper
+- [x] K-9c.3.1 test: Failing tests for the stepper
+- [x] K-9c.3.2 feat: stepper
 
 ## Batch 9c.4: Class details and class cards      Part 9c. Services touched: frontend
 
@@ -72,8 +72,8 @@ Depends on: 9c.3
 
 Checklist:
 
-- [ ] K-9c.4.1 test: Failing tests for class details and cards
-- [ ] K-9c.4.2 feat: class details and cards
+- [x] K-9c.4.1 test: Failing tests for class details and cards
+- [x] K-9c.4.2 feat: class details and cards
 
 ## Batch 9c.5: Time page placeholders      Part 9c. Services touched: frontend
 
@@ -87,8 +87,8 @@ Depends on: 9c.4
 
 Checklist:
 
-- [ ] K-9c.5.1 test: Failing tests for placeholders
-- [ ] K-9c.5.2 feat: placeholders
+- [x] K-9c.5.1 test: Failing tests for placeholders
+- [x] K-9c.5.2 feat: placeholders
 
 ## Batch 9c.6: Phone check of every page and close-out      Part 9c. Services touched: frontend, scripts, docs
 
@@ -104,9 +104,9 @@ Depends on: 9c.5
 
 Checklist:
 
-- [ ] K-9c.6.1 test: Failing tests for the phone check
-- [ ] K-9c.6.2 feat: phone check rules
-- [ ] K-9c.6.3 test: Close-out tests
-- [ ] K-9c.6.4 docs: documents and PROGRESS.md
+- [x] K-9c.6.1 test: Failing tests for the phone check
+- [x] K-9c.6.2 feat: phone check rules
+- [x] K-9c.6.3 test: Close-out tests
+- [x] K-9c.6.4 docs: documents and PROGRESS.md
 
 Checks to run at the close: pytest, node --test scripts, ng test in Asia/Singapore and America/New_York, ng build, build:demo, bundle-size against the budget, check-seo, check-contrast, check-no-demo-text, check-no-float, secret-scan.
