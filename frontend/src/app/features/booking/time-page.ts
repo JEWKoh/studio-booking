@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, PendingTasks, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, PendingTasks, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BehaviorSubject, catchError, combineLatest, distinctUntilChanged, finalize, map, of, switchMap, tap } from 'rxjs';
@@ -6,77 +7,87 @@ import { ApiError } from '../../core/api/api-error';
 import { BookingApi, SessionListParams } from '../../core/api/booking-api';
 import { WHOLE, isSlug } from '../../core/api/class-query';
 import { ClassListItem, Quote, SessionListItem } from '../../core/api/generated';
-import { BROWSER_ZONE, STUDIO_ZONE, formatSession, formatStudioDay, formatStudioTime, formatVisitorTime, studioDayKey } from '../../core/format';
+import { dayLong } from '../../core/calendar';
+import { CUTOFF_DAY } from '../../core/cutoff';
+import { BROWSER_ZONE, STUDIO_ZONE, capitalise, formatSession, formatStudioDay, formatStudioTime, formatVisitorTime, priceText, studioDayKey } from '../../core/format';
 import { LiveRegionService } from '../../core/live-region.service';
 import { count } from '../../core/plural';
-import { DAYS, LEVELS } from '../../core/validation/validators';
+import { LEVELS } from '../../core/validation/validators';
 import { BookingSummary } from '../../ui/booking-summary';
 import { useBottomBar } from '../../ui/bottom-bar';
+import { DayCalendar } from '../../ui/day-calendar';
+import { Icon } from '../../ui/icon';
 import { Status } from '../../ui/status';
 import { Stepper } from '../../ui/stepper';
 import { BookingStore } from './booking-store';
 import { PriceArea } from './price-area';
 
-/** One page holds every session of a class: 12 open days of at most 3 slots (SPEC.md 5.7), well under the cap of 100. */
+/** One page holds every session of a class: 12 open days of at most 3 slots, or one a day for each of the 6 classes (SPEC.md 5.7), well under the cap of 100. */
 const PAGE_SIZE = '100';
 const LEVEL_LABELS: [string, string][] = [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']];
-const DAY_LABELS: [string, string][] = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
 const PARTICIPANTS = [1, 2, 3, 4];
 
-/** The URL as step 1 reads it (SPEC.md 5.11). Every value is checked here and replaced by a safe default. */
+/** The URL as step 1 reads it (SPEC.md 5.11). Every value is checked here and replaced by a safe default. The day is not in the URL (D-117). */
 interface UrlState {
   classSlug: string;
   level: string;
-  day: string;
   session: number | null;
   participants: number;
   participantsChanged: boolean;
 }
 
-type View = { kind: 'idle' } | { kind: 'loading' } | { kind: 'ready'; sessions: SessionListItem[]; more: boolean } | { kind: 'error'; message: string };
+type View = { kind: 'loading' } | { kind: 'ready'; sessions: SessionListItem[]; more: boolean } | { kind: 'error'; message: string };
 
-interface Group {
-  key: string;
-  heading: string;
+/** A session with its studio day, worked out once. */
+interface Dated {
+  s: SessionListItem;
+  day: string;
+}
+
+/** The sessions of one class on the chosen day, with the facts of the class (for "All classes"). */
+interface ClassGroup {
+  slug: string;
+  title: string;
+  level: string;
+  minutes: number | null;
+  price: string;
   sessions: SessionListItem[];
 }
 
 function readUrl(map: { get(name: string): string | null }): UrlState {
   const slug = map.get('class') ?? '';
   const level = map.get('level') ?? '';
-  const day = map.get('day') ?? '';
   const session = map.get('session') ?? '';
   const raw = map.get('participants');
   const good = raw !== null && /^[1-4]$/.test(raw);
   return {
     classSlug: isSlug(slug) ? slug : '',
     level: (LEVELS as readonly string[]).includes(level) ? level : '',
-    day: (DAYS as readonly string[]).includes(day) ? day : '',
     session: WHOLE.test(session) ? Number(session) : null,
     participants: good ? Number(raw) : 1,
     participantsChanged: raw !== null && !good,
   };
 }
 
-/** Step 1 of the booking flow (F-SESS-02 to F-SESS-05, F-TIME-01). The URL holds the class, filters, session and participants. */
+/**
+ * Step 1 of the booking flow (F-SESS-02 to F-SESS-05, F-TIME-01, F-CAL-01 to F-CAL-07). The URL holds the class, the level, the session and the
+ * participants; the day is chosen in the calendar and is not in the URL (D-117). The page asks for the sessions once for each class choice (one request for
+ * "All classes") and builds the calendar and the list of the day from that answer in the browser, so a month, a day, the participants or the level never
+ * send a request (SPEC.md 5.4).
+ */
 @Component({
   selector: 'app-time-page',
-  imports: [RouterLink, Status, Stepper, PriceArea, BookingSummary],
+  imports: [RouterLink, NgTemplateOutlet, Status, Stepper, PriceArea, BookingSummary, DayCalendar, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<h1>Choose a time</h1>
     <app-stepper [current]="1" />
-    <div class="flow">
-    @if (classTitle(); as title) {
-      <app-booking-summary [title]="title" [when]="selected() ? studioText(selected()!) : ''" [participants]="url().participants" [total]="quoted()?.total ?? ''" />
-    } @else if (view().kind === 'loading' && url().classSlug !== '') {
-      <div class="summary-skeleton skeleton-fill" aria-hidden="true"></div>
-    }
+    <div class="flow flow-time">
     <div class="flow-main">
     <div class="time-controls">
       <div class="field">
         <label for="time-class">Class</label>
         <select id="time-class" (change)="pickClass($any($event.target).value)">
-          <option value="" [selected]="classSlug() === ''">Choose a class</option>
+          <option value="" [selected]="classSlug() === ''">All classes</option>
           @for (c of classes(); track c.slug) {
             <option [value]="c.slug" [selected]="c.slug === classSlug()">{{ c.title }}</option>
           }
@@ -90,7 +101,7 @@ function readUrl(map: { get(name: string): string | null }): UrlState {
           }
         </select>
       </div>
-      @if (classSlug() === '') {
+      @if (slugForUi() === '') {
         <div class="field">
           <label for="time-level">Level</label>
           <select id="time-level" (change)="go({ level: $any($event.target).value })">
@@ -101,35 +112,35 @@ function readUrl(map: { get(name: string): string | null }): UrlState {
           </select>
         </div>
       }
-      <div class="field">
-        <label for="time-day">Day of the week</label>
-        <select id="time-day" (change)="go({ day: $any($event.target).value })">
-          <option value="" [selected]="url().day === ''">Any day</option>
-          @for (day of days; track day[0]) {
-            <option [value]="day[0]" [selected]="url().day === day[0]">{{ day[1] }}</option>
-          }
-        </select>
-      </div>
     </div>
-    @if (classSlug() !== '') {
-      <p class="about-link"><a [routerLink]="['/classes', classSlug()]">About this class</a></p>
+    @if (slugForUi() !== '') {
+      <p class="about-link"><a [routerLink]="['/classes', slugForUi()]">About this class</a></p>
     }
     @if (url().participantsChanged) {
       <p class="note">The number of participants was changed to 1. Choose from 1 to 4.</p>
     }
 
-    <section aria-label="Sessions" [attr.aria-busy]="view().kind === 'loading' ? 'true' : 'false'">
+    <app-day-calendar [cutoff]="cutoff" [counts]="dayCounts()" [selected]="selectedDay()" [lastDay]="lastDay()" [loading]="view().kind !== 'ready'" (picked)="pickDay($event)" />
+
+    <section class="day-panel" aria-label="Sessions" [attr.aria-busy]="view().kind === 'loading' ? 'true' : 'false'">
+      @if (view().kind === 'ready') {
+        <h2><time [attr.datetime]="selectedDay()">{{ dayHeading() }}</time></h2>
+      }
+      <p class="day-status">{{ statusText() }}</p>
       @switch (view().kind) {
-        @case ('idle') {
-          <p>Choose a class to see its times.</p>
-        }
         @case ('loading') {
           <div class="session-day-skeleton skeleton-fill" aria-hidden="true"></div>
-          <ul class="session-list" aria-hidden="true">
-            @for (n of skeletons; track n) {
-              <li class="session skeleton-card"><span class="session-skeleton skeleton-fill"></span></li>
+          @if (url().classSlug === '') {
+            @for (n of groupSkeletons; track n) {
+              <div class="class-group-skeleton skeleton-fill" aria-hidden="true"></div>
             }
-          </ul>
+          } @else {
+            <ul class="session-list" aria-hidden="true">
+              @for (n of skeletons; track n) {
+                <li class="session skeleton-card"><span class="session-skeleton skeleton-fill"></span></li>
+              }
+            </ul>
+          }
         }
         @case ('error') {
           <div class="state-box">
@@ -138,54 +149,42 @@ function readUrl(map: { get(name: string): string | null }): UrlState {
           </div>
         }
         @default {
-          @if (groups().length === 0) {
+          @if (more()) {
+            <p>More sessions exist than the calendar shows. Choose one class to see its days.</p>
+          }
+          @if (filtered() && visible().length === 0) {
             <div class="state-box">
-              <p>No sessions match these filters.</p>
-              @if (filtered()) {
-                <button type="button" (click)="clearFilters()">Clear filters</button>
-              }
+              <button type="button" (click)="clearFilters()">Clear filters</button>
             </div>
-          } @else {
-            @if (more()) {
-              <p>More sessions match. Choose a day to narrow the list.</p>
-            }
+          } @else if (daySessions().length > 0) {
             <fieldset class="session-days">
               <legend>Choose a time</legend>
-              @for (group of groups(); track group.key) {
-                <h2><time [attr.datetime]="group.key">{{ group.heading }}</time></h2>
+              @if (classSlug() !== '') {
                 <ul class="session-list">
-                  @for (s of group.sessions; track s.id) {
-                    <li class="session">
-                      <input type="radio" name="session" [id]="'session-' + s.id" [value]="s.id" [checked]="selectedId() === s.id" [disabled]="!canSelect(s)" [attr.aria-describedby]="canSelect(s) ? null : 'reason-' + s.id" (change)="pick(s.id)" />
-                      <label [for]="'session-' + s.id">
-                        @if (classSlug() === '') {
-                          <strong>{{ s.class.title }}</strong>
-                        }
-                        <span>{{ studioText(s) }}</span>
-                        @if (visitorText(s); as local) {
-                          <span class="session-local">{{ local }}</span>
-                        }
-                        @if (canSelect(s)) {
-                          <span>{{ seatsText(s) }}</span>
-                        }
-                      </label>
-                      @if (!canSelect(s)) {
-                        <span [id]="'reason-' + s.id">
-                          @if (s.sold_out) {
-                            <app-status kind="sold-out">no seats left</app-status>
-                          } @else {
-                            <app-status kind="warning">{{ shortText(s) }}</app-status>
-                          }
-                        </span>
-                        @if (nextAvailable(s); as next) {
-                          <a [routerLink]="'/book/time'" [queryParams]="choice(next.id)">Next available: {{ when(next) }}</a>
-                        } @else {
-                          <span>No later session with seats{{ laterScope() }}</span>
-                        }
-                      }
-                    </li>
+                  @for (s of daySessions(); track s.id) {
+                    <ng-container *ngTemplateOutlet="row; context: { $implicit: s }" />
                   }
                 </ul>
+              } @else {
+                @for (group of groups(); track group.slug) {
+                  <div class="class-group" role="group" [attr.aria-labelledby]="'group-' + group.slug">
+                    <h3 [id]="'group-' + group.slug">{{ group.title }}</h3>
+                    <ul class="facts">
+                      <li class="pill">{{ group.level }}</li>
+                      @if (group.minutes !== null) {
+                        <li><app-icon name="clock" /> {{ group.minutes }} minutes</li>
+                      }
+                      @if (group.price !== '') {
+                        <li>{{ group.price }} per person</li>
+                      }
+                    </ul>
+                    <ul class="session-list">
+                      @for (s of group.sessions; track s.id) {
+                        <ng-container *ngTemplateOutlet="row; context: { $implicit: s }" />
+                      }
+                    </ul>
+                  </div>
+                }
               }
             </fieldset>
           }
@@ -193,8 +192,45 @@ function readUrl(map: { get(name: string): string | null }): UrlState {
       }
     </section>
 
-    @if (classSlug() !== '') {
-      <app-price-area [classSlug]="classSlug()" [participants]="url().participants" (quoted)="quoted.set($event)" />
+    <ng-template #row let-s>
+      <li class="session">
+        <input type="radio" name="session" [id]="'session-' + s.id" [value]="s.id" [checked]="selectedId() === s.id" [disabled]="!canSelect(s)" [attr.aria-describedby]="canSelect(s) ? null : 'reason-' + s.id" (change)="pick(s.id)" />
+        <label [for]="'session-' + s.id">
+          <span>{{ studioText(s) }}</span>
+          @if (visitorText(s); as local) {
+            <span class="session-local">{{ local }}</span>
+          }
+          @if (canSelect(s)) {
+            <span>{{ seatsText(s) }}</span>
+          }
+        </label>
+        @if (!canSelect(s)) {
+          <span [id]="'reason-' + s.id">
+            @if (s.sold_out) {
+              <app-status kind="sold-out">no seats left</app-status>
+            } @else {
+              <app-status kind="warning">{{ shortText(s) }}</app-status>
+            }
+          </span>
+          @if (nextAvailable(s); as next) {
+            <a [routerLink]="'/book/time'" [queryParams]="choice(next.id)">Next available: {{ when(next) }}</a>
+          } @else {
+            <span>No later session with seats</span>
+          }
+        }
+      </li>
+    </ng-template>
+    </div>
+
+    @if (summaryTitle(); as title) {
+      <app-booking-summary [title]="title" [when]="selected() ? whenText(selected()!) : ''" [participants]="url().participants" [total]="quoted()?.total ?? ''" />
+    } @else if (view().kind === 'loading' && url().classSlug !== '') {
+      <div class="summary-skeleton skeleton-fill" aria-hidden="true"></div>
+    }
+
+    <div class="flow-after">
+    @if (summaryClass() !== '') {
+      <app-price-area [classSlug]="summaryClass()" [participants]="url().participants" (quoted)="quoted.set($event)" />
     }
 
     <div class="continue-row">
@@ -216,21 +252,30 @@ export class TimePage {
   private readonly zone = inject(BROWSER_ZONE);
   private readonly again = new BehaviorSubject(0);
   private known: ClassListItem[] | null = null;
+  /** False until the first status text of the page has come; that one is not announced. */
+  private opened = false;
 
+  /** The first day the calendar allows (F-CAL-06). */
+  protected readonly cutoff = inject(CUTOFF_DAY);
   protected readonly levels = LEVEL_LABELS;
-  protected readonly days = DAY_LABELS;
   protected readonly participantOptions = PARTICIPANTS;
-  protected readonly skeletons = [1, 2, 3];
+  protected readonly skeletons = [1];
+  protected readonly groupSkeletons = [1, 2, 3, 4, 5, 6];
 
   protected readonly url = signal<UrlState>(readUrl({ get: () => null }));
   protected readonly classes = signal<ClassListItem[]>([]);
   protected readonly view = signal<View>({ kind: 'loading' });
   /** The latest quote of the price area. */
   protected readonly quoted = signal<Quote | null>(null);
+  /** The day the visitor pressed in the calendar. Reset when the class changes or another session is chosen by a link. */
+  private readonly pickedDay = signal<string | null>(null);
 
   /** The chosen class: the URL value, when the studio has that class. */
   protected readonly classSlug = computed(() => (this.classes().some((c) => c.slug === this.url().classSlug) ? this.url().classSlug : ''));
-  protected readonly filtered = computed(() => this.url().day !== '' || (this.classSlug() === '' && this.url().level !== ''));
+  /** The class that the filters and the link show: the chosen class, and while the classes are not here yet the one of the URL, so that the Level select and the link do not appear and go. */
+  protected readonly slugForUi = computed(() => (this.classes().length === 0 ? this.url().classSlug : this.classSlug()));
+  /** The level filter is on: with "All classes" and a level. It works in the browser on the answer that is there (no request). */
+  protected readonly filtered = computed(() => this.classSlug() === '' && this.url().level !== '');
   protected readonly sessions = computed(() => {
     const view = this.view();
     return view.kind === 'ready' ? view.sessions : [];
@@ -239,24 +284,63 @@ export class TimePage {
     const view = this.view();
     return view.kind === 'ready' && view.more;
   });
-  /** Under a day filter the search for a later session saw only that weekday, so the line says so. */
-  protected readonly laterScope = computed(() => {
-    const day = DAY_LABELS.find(([key]) => key === this.url().day);
-    return day ? ` on a ${day[1]}` : '';
+  /** The sessions from the cutoff day on, with their studio day, after the level filter. A session before the cutoff is never offered. */
+  protected readonly dated = computed<Dated[]>(() => {
+    const level = this.filtered() ? this.url().level : '';
+    return this.sessions()
+      .map((s) => ({ s, day: studioDayKey(s.starts_at) }))
+      .filter((x) => x.day >= this.cutoff && (level === '' || x.s.class.level === level));
   });
-  protected readonly groups = computed<Group[]>(() => {
-    const groups: Group[] = [];
-    for (const s of this.sessions()) {
-      const key = studioDayKey(s.starts_at);
-      const last = groups[groups.length - 1];
-      if (last?.key === key) last.sessions.push(s);
-      else groups.push({ key, heading: formatStudioDay(s.starts_at), sessions: [s] });
-    }
-    return groups;
+  protected readonly visible = computed(() => this.dated().map((x) => x.s));
+  /** The number of sessions of each day, for the dots and the names of the calendar. */
+  protected readonly dayCounts = computed(() => {
+    const counts = new Map<string, number>();
+    for (const x of this.dated()) counts.set(x.day, (counts.get(x.day) ?? 0) + 1);
+    return counts;
   });
-  protected readonly classTitle = computed(() => this.classes().find((c) => c.slug === this.classSlug())?.title ?? '');
-  protected readonly selected = computed(() => this.sessions().find((s) => s.id === this.url().session && this.canSelect(s)) ?? null);
+  protected readonly firstDay = computed(() => [...this.dayCounts().keys()].sort()[0] ?? '');
+  protected readonly lastDay = computed(() => [...this.dayCounts().keys()].sort().at(-1) ?? '');
+  /** The day of the session the page came with, when that session is on offer. */
+  private readonly arrivalDay = computed(() => this.dated().find((x) => x.s.id === this.url().session)?.day ?? '');
+  /** The chosen day: the visitor's own, else the day of the arrival session, else the first day with a session, else the cutoff day. */
+  protected readonly selectedDay = computed(() => this.pickedDay() ?? (this.arrivalDay() || this.firstDay() || this.cutoff));
+  protected readonly daySessions = computed(() => this.dated().filter((x) => x.day === this.selectedDay()).map((x) => x.s));
+  /** The sessions of the day by class, in the order of the catalog, for "All classes". */
+  protected readonly groups = computed<ClassGroup[]>(() => {
+    const day = this.daySessions();
+    const order = this.classes().map((c) => c.slug);
+    const rank = (slug: string): number => (order.includes(slug) ? order.indexOf(slug) : order.length);
+    const slugs = [...new Set(day.map((s) => s.class.slug))].sort((a, b) => rank(a) - rank(b));
+    return slugs.map((slug) => {
+      const rows = day.filter((s) => s.class.slug === slug);
+      const item = this.classes().find((c) => c.slug === slug);
+      return {
+        slug,
+        title: item?.title ?? rows[0].class.title,
+        level: capitalise(item?.level ?? rows[0].class.level),
+        minutes: item?.duration_minutes ?? null,
+        price: item ? priceText(item.currency, item.price_per_person) : '',
+        sessions: rows,
+      };
+    });
+  });
+  protected readonly dayHeading = computed(() => formatStudioDay(`${this.selectedDay()}T04:00:00Z`)); // 12:00 in the studio: the day, in every zone
+  protected readonly statusText = computed(() => {
+    if (this.view().kind !== 'ready') return '';
+    if (this.filtered() && this.visible().length === 0) return 'No sessions match these filters.';
+    const n = this.daySessions().length;
+    if (n > 0) return `${count(n, 'session', 'sessions')} on ${dayLong(this.selectedDay())}`;
+    // Each hint is said only when it is true: another day with a session, and another class to try.
+    const otherDay = this.dayCounts().size > 0;
+    const otherClass = this.classSlug() !== '' && this.classes().length > 1;
+    const hint = otherDay ? (otherClass ? ' Choose another day, or try another class.' : ' Choose another day.') : otherClass ? ' Try another class.' : '';
+    return `No classes on this day.${hint}`;
+  });
+  protected readonly selected = computed(() => this.visible().find((s) => s.id === this.url().session && this.canSelect(s)) ?? null);
   protected readonly selectedId = () => this.selected()?.id ?? null;
+  /** The class of the summary and the price: the chosen class, or with "All classes" the class of the chosen session. */
+  protected readonly summaryClass = computed(() => this.classSlug() || this.selected()?.class.slug || '');
+  protected readonly summaryTitle = computed(() => this.classes().find((c) => c.slug === this.summaryClass())?.title ?? '');
   protected readonly errorMessage = () => {
     const view = this.view();
     return view.kind === 'error' ? view.message : '';
@@ -264,11 +348,26 @@ export class TimePage {
 
   constructor() {
     useBottomBar(() => true);
+    // The count of the day, or "No classes on this day.", is said in the one polite live region of the page when the day changes or a new answer arrives
+    // (F-CAL-05 R2 and R3). The first text after the page opens is not said: the route announcer and a step guard say their own sentence then.
+    effect(() => {
+      const text = this.statusText();
+      if (text === '') return;
+      untracked(() => {
+        if (this.opened) this.live.announce(text);
+        this.opened = true;
+      });
+    });
     combineLatest([
       this.route.queryParamMap.pipe(
         map(readUrl),
-        tap((state) => this.url.set(state)),
-        map((state) => [state.classSlug, state.level, state.day].join('|')),
+        tap((state) => {
+          const before = this.url();
+          // Another class, or another session chosen by a link, shows its own day; the visitor's pick of a day stays while the same class is on.
+          if (state.classSlug !== before.classSlug || (state.session !== null && state.session !== before.session)) this.pickedDay.set(null);
+          this.url.set(state);
+        }),
+        map((state) => state.classSlug),
         distinctUntilChanged(),
       ),
       this.again,
@@ -286,24 +385,19 @@ export class TimePage {
       )
       .subscribe((view) => {
         this.view.set(view);
-        if (view.kind === 'ready') this.live.announce(`${count(view.sessions.length, 'session', 'sessions')} found`);
-        else if (view.kind === 'error') this.live.announce(view.message);
+        if (view.kind === 'error') this.live.announce(view.message);
       });
   }
 
-  /** The classes first (they say which class slugs exist), then the sessions when a class or a level is chosen. */
+  /** The classes first (they say which class slugs exist), then the sessions: one request for the chosen class, or one for all classes. */
   private load() {
     const classes$ = this.known ? of(this.known) : this.api.listClasses({ page_size: '50' }).pipe(map((list) => list.results), tap((list) => (this.known = list)));
     return classes$.pipe(
       tap((list) => this.classes.set(list)),
       switchMap(() => {
-        const url = this.url();
         const slug = this.classSlug();
-        if (slug === '' && url.level === '') return of<View>({ kind: 'idle' });
         const params: Record<string, string> = {};
         if (slug !== '') params['class'] = slug;
-        else params['level'] = url.level;
-        if (url.day !== '') params['day'] = url.day;
         params['page_size'] = PAGE_SIZE;
         return this.api.listSessions(params as SessionListParams).pipe(map((list): View => ({ kind: 'ready', sessions: list.results, more: list.next !== null })));
       }),
@@ -314,22 +408,23 @@ export class TimePage {
   protected studioText = (s: SessionListItem): string => `${formatStudioTime(s.starts_at)} SGT, ${STUDIO_ZONE}`;
   protected visitorText = (s: SessionListItem): string => (this.zone === STUDIO_ZONE ? '' : `Your time: ${formatVisitorTime(s.starts_at, this.zone)} (${this.zone})`);
   protected when = (s: SessionListItem): string => formatSession(s.starts_at);
+  /** The time row of the summary: the day and the studio time, as the visitor chose them. */
+  protected whenText = (s: SessionListItem): string => `${formatSession(s.starts_at)} SGT`;
   protected seatsText = (s: SessionListItem): string => count(s.seats_left, 'seat', 'seats') + ' left';
   protected shortText = (s: SessionListItem): string => `Only ${this.seatsText(s)}`;
   protected canSelect = (s: SessionListItem): boolean => !s.sold_out && s.seats_left >= this.url().participants;
 
   /** The next session of the same class, later than this one, with room for the group (F-SESS-04). */
   protected nextAvailable(s: SessionListItem): SessionListItem | null {
-    return this.sessions().find((o) => o.class.slug === s.class.slug && o.starts_at > s.starts_at && this.canSelect(o)) ?? null;
+    return this.visible().find((o) => o.class.slug === s.class.slug && o.starts_at > s.starts_at && this.canSelect(o)) ?? null;
   }
 
-  /** The step 1 URL parameters for choosing one session: the class and filters kept, the session and number written. */
+  /** The step 1 URL parameters for choosing one session: the class and the level kept, the session and number written. */
   protected choice(id: number): Record<string, string> {
     const url = this.url();
     const query: Record<string, string> = {};
     if (this.classSlug() !== '') query['class'] = this.classSlug();
     else if (url.level !== '') query['level'] = url.level;
-    if (url.day !== '') query['day'] = url.day;
     query['session'] = String(id);
     query['participants'] = String(url.participants);
     return query;
@@ -339,12 +434,19 @@ export class TimePage {
     this.go({ session: String(id) });
   }
 
+  /** The visitor pressed a day. A session chosen on another day is dropped, so that Continue never holds a time that the list does not show. No request. */
+  protected pickDay(day: string): void {
+    this.pickedDay.set(day);
+    const chosen = this.selected();
+    if (chosen && studioDayKey(chosen.starts_at) !== day) this.go({ session: '' });
+  }
+
   protected pickClass(slug: string): void {
     this.go({ class: slug, session: '', level: '' });
   }
 
   protected clearFilters(): void {
-    this.go({ level: '', day: '' });
+    this.go({ level: '' });
   }
 
   protected retry(): void {

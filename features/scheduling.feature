@@ -45,13 +45,13 @@ Feature: Scheduling, choose a time
   Scenario: Sessions grouped by day
     Given the class "wheel-throwing-basics"
     When step 1 opens
-    Then the sessions are listed under day headings in date order
+    Then the sessions of the chosen day are listed under the heading of that day (Part 10: the other days are in the calendar)
 
   @F-SESS-02 @part3
   Scenario: A class can be chosen from the header entry
     Given the visitor enters the flow from the header with no class
     When step 1 opens
-    Then a class choice is shown first and the sessions appear after a class is chosen
+    Then the class choice starts at "All classes", which lists every class of the first day, and a class narrows the list (Part 10)
 
   @F-SESS-02 @part3
   Scenario: Choosing a session updates the URL
@@ -63,7 +63,7 @@ Feature: Scheduling, choose a time
   Scenario: Sessions are radio options
     Given step 1
     When the session list is read
-    Then each session is a radio input with a text label and there is no calendar widget
+    Then each session is a radio input with a text label, the day is chosen in a calendar of buttons (Part 10) and there is no date input
 
   @F-SESS-02 @part3
   Scenario: Continue explains why it is off
@@ -73,11 +73,13 @@ Feature: Scheduling, choose a time
 
   # F-SESS-03: Session filters by level and day (Part 3, batch 3.3)
 
+  # Part 10: the weekday select is retired (F-CAL-05 R5, D-117). The day is chosen in the calendar (features/calendar.feature).
+
   @F-SESS-03 @part3
-  Scenario: Day filter
+  Scenario: A day chosen in the calendar shows only that day
     Given step 1 with sessions on several days
-    When the visitor picks "Saturday"
-    Then only Saturday sessions show and the live region announces the count
+    When the visitor picks Saturday 9 January in the calendar
+    Then only the sessions of that day show and the live region says the count
 
   @F-SESS-03 @part3
   Scenario: Level filter when no class is chosen
@@ -87,7 +89,7 @@ Feature: Scheduling, choose a time
 
   @F-SESS-03 @part3
   Scenario: No match
-    Given a filter with no session
+    Given a level filter with no session
     When the list renders
     Then the page says no sessions match and offers "Clear filters"
 

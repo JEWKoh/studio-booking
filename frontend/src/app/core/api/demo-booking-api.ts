@@ -17,6 +17,8 @@ import { AlternativeSession, ApplyCodeRequest, Booking, BookingCreateRequest, Cl
 /** Options for tests and for the demo build; every one has a default. */
 export interface DemoOptions {
   now?: () => Date;
+  /** The first day of the 14 days of sessions, `YYYY-MM-DD` in the studio zone. Without it they start on the studio day of `now` (D-118). */
+  firstDay?: string;
   storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
   seed?: unknown;
   rates?: unknown;
@@ -141,11 +143,21 @@ export class DemoBookingApi extends BookingApi {
     return { classes, sessions: sessions.filter((s) => s.startsAt > this.now) };
   }
 
+  /** Midnight of the first studio day of the window, as UTC milliseconds: the option `firstDay`, else the studio day of `now`. */
+  private firstDayMs(): number {
+    const given = this.options.firstDay;
+    if (given !== undefined) {
+      const parsed = /^\d{4}-\d{2}-\d{2}$/.test(given) ? Date.parse(`${given}T00:00:00Z`) : NaN;
+      if (Number.isNaN(parsed)) throw new Error('The first day option must be a day like 2027-01-04.');
+      return parsed;
+    }
+    return Math.floor((this.now + STUDIO_OFFSET_MS) / DAY_MS) * DAY_MS;
+  }
+
   /** Every generated session of the window, started ones too, with the seats the stored bookings take. */
   private world(): { classes: readonly SeedClass[]; sessions: DemoSession[] } {
     const classes = validateSeed(this.options.seed ?? DEMO_SEED);
-    const today = Math.floor((this.now + STUDIO_OFFSET_MS) / DAY_MS) * DAY_MS;
-    const sessions = generateSessions(classes, today);
+    const sessions = generateSessions(classes, this.firstDayMs());
     const taken = new Map<number, number>();
     for (const b of this.readStore().bookings) if (b.status === 'confirmed') taken.set(b.session, (taken.get(b.session) ?? 0) + b.participants);
     for (const s of sessions) s.taken += taken.get(s.id) ?? 0;

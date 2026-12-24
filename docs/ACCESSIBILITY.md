@@ -30,7 +30,7 @@ The table lists every WCAG 2.2 level A and AA success criterion: 55 rows (31 at 
 | 1.2.4 | Captions (Live) | AA | not applicable | The app has no live audio or video. | none needed |
 | 1.2.5 | Audio Description (Prerecorded) | AA | not applicable | The app has no video. | none needed |
 | 1.3.1 | Info and Relationships | A | yes | Landmarks, one h1 and ordered headings, labels tied to fields, `fieldset` and `legend` for radio groups, a real table with headers for the price breakdown, errors linked with `aria-describedby`. | NF-A11Y-01 (T-A11Y-001..T-A11Y-002); NF-A11Y-08 (T-A11Y-013..T-A11Y-015); F-PRICE-09 (T-PRICE-039..T-PRICE-043); F-PROOF-02 (T-PROOF-003..T-PROOF-005) |
-| 1.3.2 | Meaningful Sequence | A | yes | The reading order equals the visual order, with one exception: from 64rem the booking summary comes before the form in the DOM and sits to the right of it, so a screen reader meets the summary first. Everything else is one column that grows to more with CSS, without reordering. | F-PROOF-01 (T-PROOF-001..T-PROOF-002); F-VIS-06 (T-VIS-027) |
+| 1.3.2 | Meaningful Sequence | A | yes | The reading order equals the visual order, with one exception: from 64rem the booking summary comes before the form in the DOM and sits to the right of it, so a screen reader meets the summary first. On the time page (Part 10) the summary is after the list in the DOM and beside the content from 64rem, so the order there is the visual order. Everything else is one column that grows to more with CSS, without reordering. | F-PROOF-01 (T-PROOF-001..T-PROOF-002); F-VIS-06 (T-VIS-027) |
 | 1.3.3 | Sensory Characteristics | A | yes | Instructions never rely on colour, shape or position alone (content rules, UIUX.md 5). | none automated; read in the junior review (NF-PRC-02) |
 | 1.3.4 | Orientation | AA | yes | No orientation lock in the manifest or CSS. | NF-A11Y-05 (T-A11Y-007..T-A11Y-009) |
 | 1.3.5 | Identify Input Purpose | AA | yes | Name and e-mail fields carry `autocomplete="name"` and `autocomplete="email"` and the right input type. | NF-FE-05 (T-FE-009..T-FE-011); F-BOOK-08 (T-BOOK-039..T-BOOK-043) |
@@ -61,7 +61,7 @@ The table lists every WCAG 2.2 level A and AA success criterion: 55 rows (31 at 
 | 2.5.2 | Pointer Cancellation | A | yes | Native buttons and links fire on the up event; no custom `mousedown` or `pointerdown` action handler is written. | none automated; checked in the senior review of each Part |
 | 2.5.3 | Label in Name | A | yes | The accessible name of a control starts with its visible label. | NF-A11Y-08 (T-A11Y-013..T-A11Y-015); F-PROOF-02 (T-PROOF-003..T-PROOF-005) |
 | 2.5.4 | Motion Actuation | A | not applicable | No function uses device motion. | none needed |
-| 2.5.7 | Dragging Movements (new in 2.2) | AA | yes | No drag exists: participants use a stepper or select, sessions are radio options, nothing is reordered. The date and time choice is a list of options, not a pop-up calendar. | NF-A11Y-09 (T-A11Y-016..T-A11Y-017) |
+| 2.5.7 | Dragging Movements (new in 2.2) | AA | yes | No drag exists: participants use a stepper or select, the day is a button in a month grid and the sessions are radio options, nothing is reordered. The date and time choice is a calendar on the page, not a pop-up. | NF-A11Y-09 (T-A11Y-016..T-A11Y-017) |
 | 2.5.8 | Target Size (Minimum) (new in 2.2) | AA | yes | The criterion asks for at least 24 by 24 CSS px (with exceptions). The project rule is 44 by 44 CSS px (`--target-min`), which is larger. Both numbers are recorded; the test uses 44. Other controls are at least 24 px (T-VIS-061); the compact stepper circles are 24 px. | NF-A11Y-03 (T-A11Y-005); F-VIS-15 (T-VIS-061) |
 | 3.1.1 | Language of Page | A | yes | `lang="en"` on the html element of every page. | NF-SEO-01 (T-SEO-001..T-SEO-002) |
 | 3.1.2 | Language of Parts | AA | not applicable | All site text is English. Text typed by a visitor is shown as typed and is not marked up. | none needed |
@@ -90,7 +90,7 @@ The table lists every WCAG 2.2 level A and AA success criterion: 55 rows (31 at 
 | Live region | one polite region for all status messages | F-SHELL-05 |
 | Forms | instructions before the form, visible labels, errors linked by `aria-describedby`, an error summary that takes focus, validation after the field is left (not while typing the first time) | NF-A11Y-08, F-BOOK-08 |
 | Dialogs | CDK focus trap, Escape closes, focus returns to the opener | F-MAN-06 |
-| Date and time choice | a list of radio options grouped by day, never a pop-up calendar | F-SESS-02 |
+| Date and time choice | a month calendar of buttons on the page (arrows, Home, End, PageUp and PageDown move the focus, a day before the cutoff is `aria-disabled`), then radio options of the chosen day, grouped by class for All classes; never a pop-up | F-SESS-02, F-CAL-01 to F-CAL-05 |
 | Motion | `prefers-reduced-motion` removes animation | NF-A11Y-04 |
 | Themes | System, Light, Dark; contrast computed for both; focus ring visible in both | NF-DM-01 to NF-DM-06 |
 | Forced colours | stylesheet keeps text, borders and focus visible; emulated in Playwright | NF-DM-09, F-PROOF-03 |
