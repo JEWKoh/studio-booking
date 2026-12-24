@@ -402,8 +402,18 @@ header.site-header.is-scrolled::after {
   }
 }
 
+/* The page is at least one screen high and the footer is the last flex item, so a short page ends at the bottom edge (F-VIS-19, D-115).
+   100vh is the fallback for a browser without svh. */
+app-root {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100vh;
+  min-block-size: 100svh;
+}
+
 main {
   display: block;
+  flex: 1 0 auto;
   padding: 0;
 }
 
@@ -439,6 +449,7 @@ main > app-class-details-page {
 
 /* ---- Footer (F-VIS-02 R5): the deep clay band with three columns. Not shown until the first route has rendered (NF-VIS-02). ---- */
 .site-footer {
+  flex: none;
   background: var(--c-band-clay);
   color: var(--c-on-clay);
   padding: var(--s-7) var(--s-4) var(--s-6);
@@ -2155,6 +2166,11 @@ form .field {
 
 /* Print (F-BOOK-10 R2, UIUX.md 7): one page, no header, footer, stepper or buttons. The light colours are in tokens.css. */
 @media print {
+  app-root {
+    display: block;
+    min-block-size: 0;
+  }
+
   .site-header,
   .site-footer,
   .stepper-nav,
