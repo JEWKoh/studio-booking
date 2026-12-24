@@ -83,14 +83,17 @@ describe('NF-UX-03 one motion rule', () => {
       if (hover.includes(m[1].trim())) continue;
       expect.unreachable(`:hover rule outside (hover: hover): ${m[1].trim()}`);
     }
-    for (const m of hover.matchAll(/\{([^{}]*)\}/g)) {
-      expect(m[1], 'hover rules change colour only').not.toMatch(/transform|margin|padding|width|height|inset|top|left/);
+    // D-101: a card may lift by translateY (a transform, no layout); nothing may change margin, padding, size or position.
+    for (const m of hover.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+      expect(m[2], `hover rule ${m[1].trim()} changes no layout`).not.toMatch(/margin|padding|width|height|inset|top|left|block-size|inline-size/);
+      for (const t of m[2].matchAll(/transform:\s*([^;]+)/g)) expect(t[1].trim(), `hover rule ${m[1].trim()}`).toMatch(/^translateY\(/);
     }
     expect(css).toMatch(/\.btn:active:not\(:focus-visible\)\s*\{[^}]*transform:\s*scale\(/);
     const pulse = declarations(css, /^animation(-duration)?$/).find((d) => /skeleton-pulse|calc\(/.test(d.value))!;
     const factor = Number(/\* (\d+)\)/.exec(pulse.value)?.[1]);
     expect(factor * 200).toBeGreaterThanOrEqual(1000);
     expect(pulse.value).toMatch(/infinite/);
+    // The pulse is opacity only; the check of the confirmation has no keyframes at all (D-101), so the rule holds for every keyframe sheet.
     for (const k of keyframes(css)) expect(k.body).not.toContain('transform');
   });
 });

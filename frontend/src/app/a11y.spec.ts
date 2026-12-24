@@ -36,31 +36,28 @@ describe('NF-A11Y-02 focus', () => {
     expect(css).toMatch(/--focus-ring:\s*([3-9]|\d{2,})px/);
   });
 
-  it('T-A11Y-004: where the header is sticky the scroll padding equals its height', () => {
+  it('T-A11Y-004: the header is sticky at every width, its height is the token, and the scroll padding equals it (D-98)', () => {
     const css = allCss();
-    const wide = mediaBlock(css, /min-width:\s*48rem/);
-    expect(wide).toMatch(/position:\s*sticky/);
-    expect(wide).toMatch(/--sticky-header-h:\s*\d/);
+    const header = ruleBody(css, /^\s*header\.site-header\s*$/);
+    expect(header).toMatch(/position:\s*sticky/);
+    expect(header).toMatch(/min-block-size:\s*var\(--sticky-header-h\)/);
+    expect(css).toMatch(/--sticky-header-h:\s*4\.5rem/);
     expect(ruleBody(css, /^\s*html\s*$/)).toMatch(/scroll-padding-top:\s*var\(--sticky-header-h\)/);
     expect(ruleBody(css, /\[id\]|:target/)).toMatch(/scroll-margin-top:\s*var\(--sticky-header-h\)/);
-    expect(ruleBody(css, /^\s*header\.site-header\s*$/)).not.toMatch(/position:\s*sticky/);
   });
 });
 
 describe('F-UX-01 sticky header offset', () => {
-  it('T-UX-019: the offset is derived from the header rows and is no longer the 7rem sized for the two strips', () => {
+  it('T-UX-019: the offset is the one header row, not the 7rem of the two strips nor the 8rem of the two rows', () => {
     const css = allCss();
-    expect(css).not.toMatch(/--sticky-header-h:\s*7rem/);
+    expect(css).not.toMatch(/--sticky-header-h:\s*(7|8)rem/);
     expect(css).not.toContain('.demo-strip');
-    // From 48rem the header is sticky and always has two rows (brand and theme, then the navigation), so one value holds at every wider width.
-    expect(mediaBlock(css, /min-width:\s*48rem/)).toMatch(/--sticky-header-h:\s*8rem/);
-    expect(mediaBlock(css, /min-width:\s*48rem/)).toMatch(/min-block-size:\s*var\(--sticky-header-h\)/);
-    expect(mediaBlock(css, /min-width:\s*72rem/)).not.toMatch(/--sticky-header-h/);
+    expect(ruleBody(css, /^\s*\.header-row\s*$/)).toMatch(/min-block-size:\s*var\(--sticky-header-h\)/);
+    expect(mediaBlock(css, /min-width:\s*48rem/)).not.toMatch(/--sticky-header-h/);
   });
 
-  it('T-UX-019: the two rows are fixed by the layout (navigation on its own row), so the token cannot fall below the header', () => {
-    const wide = mediaBlock(allCss(), /min-width:\s*48rem/);
-    expect(wide).toMatch(/\.site-nav\s*\{[^}]*flex-basis:\s*100%/);
+  it('T-UX-019: the row cannot wrap, so the token cannot fall below the header', () => {
+    expect(ruleBody(allCss(), /^\s*\.header-row\s*$/)).toMatch(/flex-wrap:\s*nowrap/);
   });
 });
 
@@ -71,7 +68,7 @@ describe('NF-A11Y-03 targets', () => {
     const body = ruleBody(css, /button/);
     expect(body).toMatch(/min-height:\s*var\(--target-min\)/);
     expect(body).toMatch(/min-width:\s*var\(--target-min\)/);
-    for (const sel of [/nav a|\.nav-link/, /input|select|textarea/, /\.theme-option/]) expect(ruleBody(css, sel)).toMatch(/min-height:\s*var\(--target-min\)/);
+    for (const sel of [/nav a|\.nav-link/, /input|select|textarea/, /\.theme-button/, /\.menu-button/]) expect(ruleBody(css, sel)).toMatch(/min-height:\s*var\(--target-min\)/);
     expect(readSrc('../../docs/ACCESSIBILITY.md')).toMatch(/2\.5\.8[^\n]*24/);
   });
 });
