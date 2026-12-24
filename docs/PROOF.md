@@ -24,7 +24,7 @@ The only demonstration is real output of this project's own CI: the report and t
 | Survival | booking `KC-BX32DFYD` was found after the server restart |
 | Lighthouse | not run (D-72, see below) |
 
-The limits of SPEC.md 5.4 were kept, not raised and not bypassed. Free seats fell from 407 to 348, which is 59, the same as the 59 `booking_create` requests.
+The limits of SPEC.md 5.4 were kept, not raised and not bypassed. Free seats fell from 407 to 348 (59 fewer) and the report counts 59 `booking_create` requests and 6 `booking_change` requests. The report does not say how the seat change and the request counts relate, so none is claimed.
 
 ### Hostile input corpus
 
