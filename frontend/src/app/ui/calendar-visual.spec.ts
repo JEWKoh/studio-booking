@@ -113,10 +113,10 @@ describe('F-CAL-01 the order on a desktop and the reserved sizes', () => {
   });
 
   it('T-CAL-044: the day list keeps a reserved height and the placeholders have the final sizes', () => {
-    expect(rules(css, '.day-panel')).toMatch(/min-block-size:\s*calc\([^;]*var\(--session-row-h\)/);
+    // Placeholders: one row for a class, six groups for "All classes", each the size of a real group (name, facts and one row).
+    expect(rules(css, '.class-group-skeleton')).toMatch(/min-block-size:\s*calc\([^;]*var\(--session-row-h\)/);
     expect(rules(css, '.cal-day-skeleton')).toMatch(/min-block-size:\s*var\(--target-min\)/);
     expect(rules(css, '.day-status')).toMatch(/min-block-size:\s*[^;]*\d/);
-    expect(rules(css, '.class-group-skeleton')).toMatch(/min-block-size:\s*[^;]*\d/);
     // The row, heading and quote placeholders of Part 9c stay.
     expect(rules(css, '.session-skeleton')).toMatch(/min-block-size:\s*var\(--session-row-h\)/);
     expect(rules(css, '.quote-skeleton')).toMatch(/min-block-size:\s*var\(--quote-h\)/);
