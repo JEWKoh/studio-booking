@@ -199,6 +199,7 @@ header.site-header.is-scrolled::after {
 .brand {
   display: inline-flex;
   min-inline-size: 0;
+  white-space: nowrap;
   align-items: center;
   gap: var(--s-2);
   min-height: var(--target-min);
@@ -209,6 +210,11 @@ header.site-header.is-scrolled::after {
   line-height: 1.1;
   color: var(--c-text);
   text-decoration: none;
+}
+
+.brand-rest,
+.cta-rest {
+  display: none;
 }
 
 .brand-mark {
@@ -261,6 +267,8 @@ header.site-header.is-scrolled::after {
 
 .theme-button {
   display: inline-flex;
+  flex: none;
+  white-space: nowrap;
   align-items: center;
   justify-content: center;
   gap: var(--s-2);
@@ -285,6 +293,8 @@ header.site-header.is-scrolled::after {
 
 .menu-button {
   display: inline-flex;
+  flex: none;
+  white-space: nowrap;
   align-items: center;
   justify-content: center;
   gap: var(--s-2);
@@ -348,17 +358,31 @@ header.site-header.is-scrolled::after {
   }
 }
 
-/* On the narrowest phones the mark goes first, so the name, "Book a class" and the menu button share the row. */
-@media (max-width: 21.99rem) {
-  .brand-mark {
-    display: none;
-  }
+/* The menu word is shown from 27rem; the button is named "Menu" by aria-label at every width, so the name never depends on it. */
+.menu-label {
+  display: none;
+}
 
-  .brand {
-    font-size: var(--text-base);
-  }
-
+@media (min-width: 27rem) {
   .menu-label {
+    display: inline;
+  }
+}
+
+/* The full name and "Book a class" show from 40rem; below it the row holds "Kiln and Clay", "Book" and the menu button (D-106). */
+@media (min-width: 40rem) {
+  .brand-rest {
+    display: inline;
+  }
+
+  .cta-rest {
+    display: inline;
+  }
+}
+
+/* On the narrowest phones (under 24rem) the mark goes first so the row fits in 64 px of height at 320 px. */
+@media (max-width: 23.99rem) {
+  .brand-mark {
     display: none;
   }
 }

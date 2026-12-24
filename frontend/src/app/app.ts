@@ -22,12 +22,12 @@ import { ThemeControl } from './ui/theme-control';
     <span class="top-sentinel" #sentinel aria-hidden="true"></span>
     <header class="site-header" [class.is-scrolled]="scrolled()" #header (keydown.escape)="escape($event)" (focusout)="leave($event)">
       <div class="header-row">
-        <a class="brand" routerLink="/">
+        <a class="brand" routerLink="/" aria-label="Kiln and Clay Studio">
           <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
             <path d="M12.5 4.5h7v4.2c3.6 1.6 5.8 4.7 5.8 8.1 0 4.2-3.3 6.9-9.3 6.9s-9.3-2.7-9.3-6.9c0-3.4 2.2-6.5 5.8-8.1z" fill="currentColor" />
             <path d="M4 26.5h24a2 2 0 0 1 0 4H4a2 2 0 0 1 0-4z" fill="currentColor" />
           </svg>
-          <span class="brand-name">Kiln and Clay Studio</span>
+          <span class="brand-name"><span class="brand-short">Kiln and Clay</span><span class="brand-rest"> Studio</span></span>
         </a>
         <nav class="site-nav" id="site-nav" aria-label="Main" [class.is-open]="menuOpen()" #panel>
           <ul>
@@ -37,9 +37,9 @@ import { ThemeControl } from './ui/theme-control';
             <li class="nav-theme"><app-theme-control [showLabel]="true" /></li>
           </ul>
         </nav>
-        <a class="btn btn-primary nav-cta" routerLink="/book" routerLinkActive ariaCurrentWhenActive="page">Book a class</a>
+        <a class="btn btn-primary nav-cta" routerLink="/book" routerLinkActive ariaCurrentWhenActive="page" aria-label="Book a class">Book<span class="cta-rest"> a class</span></a>
         <app-theme-control class="theme-desktop" />
-        <button type="button" class="menu-button" #menuButton aria-controls="site-nav" [attr.aria-expanded]="menuOpen() ? 'true' : 'false'" (click)="toggleMenu()">
+        <button type="button" class="menu-button" #menuButton aria-label="Menu" aria-controls="site-nav" [attr.aria-expanded]="menuOpen() ? 'true' : 'false'" (click)="toggleMenu()">
           <app-icon [name]="menuOpen() ? 'close' : 'menu'" />
           <span class="menu-label">Menu</span>
         </button>
