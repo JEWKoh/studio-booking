@@ -1,5 +1,5 @@
 import { ApplicationRef, Component, ErrorHandler } from '@angular/core';
-import { Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
 import { Location, ViewportScroller } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { openApp, resetBrowserState, seedDraft } from '../testing/harness';
@@ -177,6 +177,80 @@ describe('F-SHELL-04 route announcements, focus and scroll', () => {
     await fixture.whenStable();
     expect(document.activeElement).toBe(el.querySelector('h1'));
     expect(document.activeElement?.textContent).toBe('Classes');
+  });
+
+  it('T-SHELL-015: with the focus on the body after a navigation the h1 gets the focus', async () => {
+    const { router, fixture, el } = await openApp('/');
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(document.activeElement).toBe(document.body);
+    await router.navigateByUrl('/about');
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(el.querySelector('main h1'));
+  });
+
+  it('T-SHELL-016: the clicked link had the focus and is removed: the h1 gets the focus', async () => {
+    const { router, fixture, el } = await openApp('/');
+    const link = el.querySelector<HTMLElement>('main a[href]')!;
+    link.focus();
+    expect(document.activeElement).toBe(link);
+    await router.navigateByUrl('/about');
+    await fixture.whenStable();
+    expect(el.contains(link)).toBe(false);
+    expect(document.activeElement).toBe(el.querySelector('main h1'));
+  });
+
+  /** Moves the focus to a new control inside main right after NavigationEnd, before the render callback of the announcer. */
+  async function takenBefore(tag: 'input' | 'button') {
+    const { router, fixture, el } = await openApp('/');
+    const control = document.createElement(tag);
+    if (tag === 'button') control.textContent = 'Typing here';
+    router.events.subscribe((event) => {
+      if (!(event instanceof NavigationEnd)) return;
+      el.querySelector('main')!.append(control);
+      control.focus();
+    });
+    await router.navigateByUrl('/about');
+    await fixture.whenStable();
+    return { control, el };
+  }
+
+  it('T-SHELL-017: an input that took the focus before the render keeps it, and the title is announced', async () => {
+    const { control, el } = await takenBefore('input');
+    expect(document.activeElement).toBe(control);
+    const region = el.querySelector('[aria-live="polite"]')!;
+    await vi.waitFor(() => expect(region.textContent).toBe('About'));
+  });
+
+  it('T-SHELL-018: a button that took the focus before the render keeps it, and the title is announced', async () => {
+    const { control, el } = await takenBefore('button');
+    expect(document.activeElement).toBe(control);
+    const region = el.querySelector('[aria-live="polite"]')!;
+    await vi.waitFor(() => expect(region.textContent).toBe('About'));
+  });
+
+  it('T-SHELL-019: the element that had the focus at the end of the navigation still has it: the h1 gets the focus', async () => {
+    const { router, fixture, el } = await openApp('/');
+    const link = el.querySelector<HTMLElement>('header a[href="/about"]')!;
+    link.focus();
+    await router.navigateByUrl('/about');
+    await fixture.whenStable();
+    expect(el.contains(link)).toBe(true);
+    expect(document.activeElement).toBe(el.querySelector('main h1'));
+  });
+
+  it('T-SHELL-020: a change of the query string only moves no focus', async () => {
+    const { router, fixture, el } = await openApp('/classes');
+    const box = el.querySelector<HTMLElement>('main input')!;
+    box.focus();
+    await router.navigateByUrl('/classes?q=wheel');
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(box);
+  });
+
+  it('T-SHELL-023: the focus tests of F-SHELL-04 are kept as they were', () => {
+    const spec = readSrc('app/shell.spec.ts');
+    expect(spec).toContain("expect(document.activeElement?.textContent).toBe('Classes');");
+    expect(readSrc('app/a11y.spec.ts')).toContain("expect(document.activeElement).toBe(el.querySelector('main#main'));");
   });
 
   it('T-SHELL-010: the title is announced once and set on the document', async () => {
