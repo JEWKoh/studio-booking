@@ -1,4 +1,4 @@
-/* Design tokens, copied unchanged from UIUX.md section 2 (D-05). The only file that may hold colour values.
+/* Design tokens, copied unchanged from UIUX.md section 2 (D-05, D-97). The only file that may hold colour values.
    scripts/check-contrast.mjs reads the --c-* blocks below. */
 
 :root,
@@ -7,7 +7,7 @@
   --c-bg: #FBF7F2;
   --c-surface: #FFFFFF;
   --c-surface-2: #F3EBE1;
-  --c-text: #2A211B;
+  --c-text: #2B1E18;
   --c-text-muted: #5E5147;
   --c-border: #7D6E61;
   --c-accent: #A8472A;
@@ -18,6 +18,34 @@
   --c-error: #B3261E;
   --c-warning: #7A4F00;
   --c-info: #1F4E79;
+  --c-teal: #1D5C5A;
+  --c-on-teal: #FFFFFF;
+  --c-band-sage: #DDE8DC;
+  --c-band-butter: #F6E3B4;
+  --c-band-clay: #3B2218;
+  --c-on-clay: #FBF3EA;
+  --c-on-clay-muted: #E6D6C6;
+  --c-focus-on-clay: #7CC4CB;
+  --c-tint-wheel: #F4D9CC;
+  --c-deep-wheel: #A8472A;
+  --c-tint-bowl: #DDE8DC;
+  --c-deep-bowl: #4F6B4A;
+  --c-tint-glaze: #D3E8E6;
+  --c-deep-glaze: #1D5C5A;
+  --c-tint-kids: #F6E3B4;
+  --c-deep-kids: #9A6A12;
+  --c-tint-mug: #F3D6D2;
+  --c-deep-mug: #B04A4A;
+  --c-tint-vase: #DCE5EE;
+  --c-deep-vase: #3F5F86;
+  --c-art-1: #E58A67;
+  --c-art-2: #7CC4BE;
+  --c-art-3: #F6E3B4;
+  --c-art-4: #DDE8DC;
+  --shadow-1: 0 1px 2px rgb(43 30 24 / 0.1), 0 1px 3px rgb(43 30 24 / 0.08);
+  --shadow-2: 0 12px 24px -14px rgb(43 30 24 / 0.32), 0 2px 6px rgb(43 30 24 / 0.1);
+  --shadow-header: 0 8px 16px -12px rgb(43 30 24 / 0.35);
+  --shadow-bar: 0 -8px 16px -12px rgb(43 30 24 / 0.4);
 }
 
 [data-theme="dark"] {
@@ -25,10 +53,10 @@
   --c-bg: #1A1411;
   --c-surface: #241C17;
   --c-surface-2: #2E241E;
-  --c-text: #F3EAE0;
+  --c-text: #F5EBDD;
   --c-text-muted: #C2B4A6;
   --c-border: #8F7F70;
-  --c-accent: #E08A66;
+  --c-accent: #E58A67;
   --c-on-accent: #1A1411;
   --c-link: #F0A585;
   --c-focus: #7CC4CB;
@@ -36,6 +64,34 @@
   --c-error: #FF9A91;
   --c-warning: #E3B450;
   --c-info: #8DBEF0;
+  --c-teal: #7CC4BE;
+  --c-on-teal: #1A1411;
+  --c-band-sage: #22302A;
+  --c-band-butter: #352B1B;
+  --c-band-clay: #3A2318;
+  --c-on-clay: #F5EBDD;
+  --c-on-clay-muted: #D9C9B8;
+  --c-focus-on-clay: #7CC4CB;
+  --c-tint-wheel: #3D2A22;
+  --c-deep-wheel: #E58A67;
+  --c-tint-bowl: #27332B;
+  --c-deep-bowl: #9DBE93;
+  --c-tint-glaze: #1F3331;
+  --c-deep-glaze: #7CC4BE;
+  --c-tint-kids: #3A3220;
+  --c-deep-kids: #E3B450;
+  --c-tint-mug: #3C2628;
+  --c-deep-mug: #E59A9A;
+  --c-tint-vase: #252F3B;
+  --c-deep-vase: #8FB1DC;
+  --c-art-1: #E58A67;
+  --c-art-2: #7CC4BE;
+  --c-art-3: #F6E3B4;
+  --c-art-4: #DDE8DC;
+  --shadow-1: 0 0 0 1px rgb(245 235 221 / 0.1);
+  --shadow-2: 0 0 0 1px rgb(245 235 221 / 0.18);
+  --shadow-header: 0 1px 0 rgb(245 235 221 / 0.14);
+  --shadow-bar: 0 -1px 0 rgb(245 235 221 / 0.14);
 }
 
 /* Theme choice "System": no data-theme attribute, the operating system decides. Same values as the dark block above. */
@@ -45,10 +101,10 @@
     --c-bg: #1A1411;
     --c-surface: #241C17;
     --c-surface-2: #2E241E;
-    --c-text: #F3EAE0;
+    --c-text: #F5EBDD;
     --c-text-muted: #C2B4A6;
     --c-border: #8F7F70;
-    --c-accent: #E08A66;
+    --c-accent: #E58A67;
     --c-on-accent: #1A1411;
     --c-link: #F0A585;
     --c-focus: #7CC4CB;
@@ -56,7 +112,35 @@
     --c-error: #FF9A91;
     --c-warning: #E3B450;
     --c-info: #8DBEF0;
-  }
+    --c-teal: #7CC4BE;
+    --c-on-teal: #1A1411;
+    --c-band-sage: #22302A;
+    --c-band-butter: #352B1B;
+    --c-band-clay: #3A2318;
+    --c-on-clay: #F5EBDD;
+    --c-on-clay-muted: #D9C9B8;
+    --c-focus-on-clay: #7CC4CB;
+    --c-tint-wheel: #3D2A22;
+    --c-deep-wheel: #E58A67;
+    --c-tint-bowl: #27332B;
+    --c-deep-bowl: #9DBE93;
+    --c-tint-glaze: #1F3331;
+    --c-deep-glaze: #7CC4BE;
+    --c-tint-kids: #3A3220;
+    --c-deep-kids: #E3B450;
+    --c-tint-mug: #3C2628;
+    --c-deep-mug: #E59A9A;
+    --c-tint-vase: #252F3B;
+    --c-deep-vase: #8FB1DC;
+    --c-art-1: #E58A67;
+    --c-art-2: #7CC4BE;
+    --c-art-3: #F6E3B4;
+    --c-art-4: #DDE8DC;
+    --shadow-1: 0 0 0 1px rgb(245 235 221 / 0.1);
+    --shadow-2: 0 0 0 1px rgb(245 235 221 / 0.18);
+    --shadow-header: 0 1px 0 rgb(245 235 221 / 0.14);
+    --shadow-bar: 0 -1px 0 rgb(245 235 221 / 0.14);
+}
 }
 
 /* Print is always light (NF-DM-08): the light values again, whatever the theme. The selectors are as specific as the "System" block above and
@@ -68,7 +152,7 @@
     --c-bg: #FBF7F2;
     --c-surface: #FFFFFF;
     --c-surface-2: #F3EBE1;
-    --c-text: #2A211B;
+    --c-text: #2B1E18;
     --c-text-muted: #5E5147;
     --c-border: #7D6E61;
     --c-accent: #A8472A;
@@ -79,7 +163,35 @@
     --c-error: #B3261E;
     --c-warning: #7A4F00;
     --c-info: #1F4E79;
-  }
+    --c-teal: #1D5C5A;
+    --c-on-teal: #FFFFFF;
+    --c-band-sage: #DDE8DC;
+    --c-band-butter: #F6E3B4;
+    --c-band-clay: #3B2218;
+    --c-on-clay: #FBF3EA;
+    --c-on-clay-muted: #E6D6C6;
+    --c-focus-on-clay: #7CC4CB;
+    --c-tint-wheel: #F4D9CC;
+    --c-deep-wheel: #A8472A;
+    --c-tint-bowl: #DDE8DC;
+    --c-deep-bowl: #4F6B4A;
+    --c-tint-glaze: #D3E8E6;
+    --c-deep-glaze: #1D5C5A;
+    --c-tint-kids: #F6E3B4;
+    --c-deep-kids: #9A6A12;
+    --c-tint-mug: #F3D6D2;
+    --c-deep-mug: #B04A4A;
+    --c-tint-vase: #DCE5EE;
+    --c-deep-vase: #3F5F86;
+    --c-art-1: #E58A67;
+    --c-art-2: #7CC4BE;
+    --c-art-3: #F6E3B4;
+    --c-art-4: #DDE8DC;
+    --shadow-1: 0 1px 2px rgb(43 30 24 / 0.1), 0 1px 3px rgb(43 30 24 / 0.08);
+    --shadow-2: 0 12px 24px -14px rgb(43 30 24 / 0.32), 0 2px 6px rgb(43 30 24 / 0.1);
+    --shadow-header: 0 8px 16px -12px rgb(43 30 24 / 0.35);
+    --shadow-bar: 0 -8px 16px -12px rgb(43 30 24 / 0.4);
+}
 }
 
 :root {
@@ -87,13 +199,13 @@
   --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --text-xs: 0.8125rem;
   --text-sm: 0.9375rem;
-  --text-base: 1rem;
-  --text-lg: 1.1875rem;
-  --text-xl: 1.5rem;
-  --text-2xl: 2rem;
-  --text-3xl: 2.5rem;
-  --lh-tight: 1.2;
-  --lh-body: 1.55;
+  --text-base: 1.0625rem;
+  --text-lg: 1.25rem;
+  --text-xl: clamp(1.5rem, 1.25rem + 1.1vw, 1.875rem);
+  --text-2xl: clamp(1.875rem, 1.4rem + 2.2vw, 2.75rem);
+  --text-3xl: clamp(2.375rem, 1.5rem + 4.4vw, 4.5rem);
+  --lh-tight: 1.15;
+  --lh-body: 1.6;
   --s-1: 0.25rem;
   --s-2: 0.5rem;
   --s-3: 0.75rem;
@@ -102,18 +214,30 @@
   --s-6: 2rem;
   --s-7: 3rem;
   --s-8: 4rem;
+  --s-9: 6rem;
+  --section-y: clamp(3rem, 2rem + 4vw, 6rem);
   --r-sm: 0.375rem;
-  --r-md: 0.75rem;
-  --r-lg: 1.25rem;
+  --r-md: 0.875rem;
+  --r-lg: 1.5rem;
+  --r-xl: 2rem;
   --r-pill: 999px;
-  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.12);
-  --shadow-2: 0 4px 12px rgb(0 0 0 / 0.18);
   --dur-fast: 120ms;
   --dur-base: 200ms;
-  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
   --content-max: 72rem;
   --target-min: 2.75rem;
   --focus-ring: 3px;
   --focus-offset: 2px;
-  --sticky-header-h: 0px;
+  --sticky-header-h: 4.5rem;
+  --bar-h: 4.5rem;
+  --z-bar: 20;
+  --z-header: 40;
+  --z-skip: 60;
+}
+
+/* The body text is 17 px on a phone and 18 px from 48rem (D-102). Every size is in rem, so text zoom reflows. */
+@media (min-width: 48rem) {
+  :root {
+    --text-base: 1.125rem;
+  }
 }
