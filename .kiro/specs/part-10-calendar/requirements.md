@@ -1,6 +1,6 @@
 # Part 10: A calendar to choose the day, requirements
 
-Format: FRAMEWORK.md section 2.1. Contracts, numbers and rules are in SPEC.md and are not repeated. Scenarios are in `features/calendar.feature` (tag `@part10`), tests in design.md (T-CAL-001 to T-CAL-052), tasks in tasks.md. Decisions: D-117 (calendar design), D-118 (cutoff date and the Pages clock), D-119 (bundle).
+Format: FRAMEWORK.md section 2.1. Contracts, numbers and rules are in SPEC.md and are not repeated. Scenarios are in `features/calendar.feature` (tag `@part10`), tests in design.md (T-CAL-001 to T-CAL-053), tasks in tasks.md. Decisions: D-117 (calendar design), D-118 (cutoff date and the Pages clock), D-119 (bundle).
 
 Status: the owner asked whether a calendar is better than a day-of-the-week select and a long list of all days. It is: the day is the thing the visitor knows ("Saturday the 26th"), a weekday select cannot say which Saturday, and a month grid shows at once which days have a class. The sandbox has no browser: the look and the layout shift are unverified until the owner's check.
 

@@ -107,5 +107,6 @@ F-SESS-03 (filters by level and day): the weekday filter is retired by F-CAL-05 
 | T-CAL-050 | NF-CAL-02 | component | axe finds no violation on the time page with the calendar |
 | T-CAL-051 | F-CAL-05 | component | The day heading and the radio rows keep their time, seats and zone texts |
 | T-CAL-052 | F-CAL-06 | component | The calendar never offers a day before the cutoff in the page, and the arrival day is never a past day |
+| T-CAL-053 | F-CAL-07 | component | A next page of sessions is said, not hidden: "More sessions exist than the calendar shows" |
 
 Changed on purpose (reason in the commit message): T-SESS-009 (first option), T-SESS-010 and T-SESS-011 (no calendar widget), T-SESS-012 text stays, T-SESS-013 (day filter), T-SESS-015 (day filter and clear filters), T-SESS-016 (day scope text), T-SESS-017, T-SESS-018, T-TIME-001 to T-TIME-004, T-SESS-008 (request and heading tests), T-PRICE-039, T-VIS-029 and any other test that lists the old day list; the list is in the commit that changes each one.

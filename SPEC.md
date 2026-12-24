@@ -428,7 +428,7 @@ Completion list of Part 9g (built in the sandbox; No browser ran, nothing was se
 - What changes on `/book/time`: top to bottom the stepper, the filters (Class with the first option "All classes", Participants, Level with "All classes"), the calendar, the sessions of the chosen day, the booking summary, the price area and the Continue row. The "Day of the week" select and the long list of every day are removed. No session is chosen until the visitor picks one (a `?session=` link still chooses it).
 - The cutoff date: the calendar allows no day before it. Real build: today in Asia/Singapore. Pages build: the constant `PAGES_CUTOFF_DAY` (2026-12-28, D-118); `DemoBookingApi` builds its sessions from a fixed date and a fixed clock, so the Pages site never goes stale.
 - Requests: one sessions request per class selection (one for "All classes"), the rest in the browser (SPEC 5.4 unchanged).
-- Requirements are F-CAL-01 to F-CAL-07 and NF-CAL-01 to NF-CAL-04 (`.kiro/specs/part-10-calendar/requirements.md`, scenarios in `features/calendar.feature` tagged `@part10`, tests T-CAL-001 to T-CAL-052).
+- Requirements are F-CAL-01 to F-CAL-07 and NF-CAL-01 to NF-CAL-04 (`.kiro/specs/part-10-calendar/requirements.md`, scenarios in `features/calendar.feature` tagged `@part10`, tests T-CAL-001 to T-CAL-053).
 - Batches: 10.1 specification, 10.2 tests, 10.3 calendar, 10.4 time page and Pages clock, 10.5 contrast and end-to-end helpers, 10.6 close-out.
 
 Completion list of Part 10 (built in the sandbox; no browser ran, nothing was seen): filled in at 10.6.
