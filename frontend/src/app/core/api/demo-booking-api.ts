@@ -148,7 +148,7 @@ export class DemoBookingApi extends BookingApi {
     const given = this.options.firstDay;
     if (given !== undefined) {
       const parsed = /^\d{4}-\d{2}-\d{2}$/.test(given) ? Date.parse(`${given}T00:00:00Z`) : NaN;
-      if (Number.isNaN(parsed)) throw new Error('DemoOptions.firstDay must be a day like 2027-01-04.');
+      if (Number.isNaN(parsed)) throw new Error('The first day option must be a day like 2027-01-04.');
       return parsed;
     }
     return Math.floor((this.now + STUDIO_OFFSET_MS) / DAY_MS) * DAY_MS;

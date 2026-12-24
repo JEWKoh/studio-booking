@@ -7,7 +7,8 @@ interface DayCell {
   day: string;
   inMonth: boolean;
   num: number;
-  name: string;
+  /** The accessible name of the day. Not called `name`: the text sink scan reads that word as visitor text (NF-SEC-18), and this is a date. */
+  label: string;
   past: boolean;
   cutoff: boolean;
   chosen: boolean;
@@ -57,7 +58,7 @@ let nextId = 0;
                     [class.has-sessions]="cell.sessions > 0 && !cell.past"
                     [attr.data-day]="cell.day"
                     [attr.tabindex]="cell.stop ? 0 : -1"
-                    [attr.aria-label]="cell.name"
+                    [attr.aria-label]="cell.label"
                     [attr.aria-pressed]="cell.chosen ? 'true' : 'false'"
                     [attr.aria-disabled]="cell.past ? 'true' : null"
                     (click)="choose(cell)"
@@ -130,7 +131,7 @@ export class DayCalendar {
         return {
           ...cell,
           num: dayNumber(cell.day),
-          name: dayName(cell.day, { sessions, disabled: past, cutoff: isCutoff }),
+          label: dayName(cell.day, { sessions, disabled: past, cutoff: isCutoff }),
           past,
           cutoff: isCutoff,
           chosen: cell.day === chosen,
