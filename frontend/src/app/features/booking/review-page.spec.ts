@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { throwError } from 'rxjs';
 import { byText, corpus, openSession, stepUrl, wait } from '../../../testing/booking-flow';
 import { readExample } from '../../../testing/contract';
-import { openApp, resetBrowserState } from '../../../testing/harness';
+import { openApp, resetBrowserState, strayElements } from '../../../testing/harness';
 import { ApiError } from '../../core/api/api-error';
 import { BookingApi } from '../../core/api/booking-api';
 import { Quote } from '../../core/api/generated';
@@ -180,7 +180,7 @@ describe('NF-SEC-17 the corpus in the review', () => {
 
   const asText = (el: HTMLElement, value: string) => {
     const main = el.querySelector('main')!;
-    expect(main.querySelector('script, img, iframe, object, embed, svg:not(.status-icon)')).toBeNull();
+    expect(strayElements(main)).toEqual([]);
     expect(main.querySelectorAll('[onerror], [onload], [onmouseover], [onclick]').length).toBe(0);
     expect((window as unknown as Record<string, unknown>)['__pwned']).toBeUndefined();
     return Array.from(main.querySelectorAll('.review-value')).map((e) => e.textContent).includes(value);

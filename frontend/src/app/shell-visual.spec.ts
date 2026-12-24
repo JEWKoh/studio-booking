@@ -177,7 +177,7 @@ describe('NF-VIS-03 motion', () => {
   });
 
   it('T-VIS-041: no rule hides content at rest, except the shadow layers and placeholders listed here', () => {
-    const hiding = [...css.matchAll(/([^{}]+)\{([^{}]*(?:opacity:\s*0\b|visibility:\s*hidden)[^{}]*)\}/g)].map((m) => m[1].trim().replace(/\s+/g, ' '));
+    const hiding = [...css.matchAll(/([^{}]+)\{([^{}]*(?:opacity:\s*0(?![.\d])|visibility:\s*hidden)[^{}]*)\}/g)].map((m) => m[1].trim().replace(/\s+/g, ' '));
     const allowed = /^(header\.site-header::after|header\.site-header::after,|@keyframes|to|from|\.skeleton-fill|\.skeleton-pulse)/;
     for (const selector of hiding) expect(selector, 'a rule that hides content at rest').toMatch(allowed);
     // The only entrance is @starting-style, which shows the final state without script.
@@ -185,6 +185,6 @@ describe('NF-VIS-03 motion', () => {
   });
 
   it('T-VIS-041: the app template adds no script gate: nothing waits for a class that a script adds', () => {
-    expect(readSrc('app/app.ts')).not.toMatch(/\.js\b|is-ready|opacity/);
+    expect(readSrc('app/app.ts')).not.toMatch(/is-ready|classList\.add\('js'\)|\.js\b/);
   });
 });

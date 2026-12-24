@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { byText, corpus, leave, openSession, stepUrl, typeInto } from '../../../testing/booking-flow';
-import { openApp, resetBrowserState } from '../../../testing/harness';
+import { openApp, resetBrowserState, strayElements } from '../../../testing/harness';
 import { BookingStore } from './booking-store';
 
 // F-BOOK-08 (step 2), NF-A11Y-08 (form accessibility), NF-FE-05 (input types, no truncation, paste) and NF-SEC-17 (corpus in the form).
@@ -176,7 +176,7 @@ describe('NF-SEC-17 the corpus in the details form', () => {
     const typed = name.value;
     byText<HTMLButtonElement>(el, 'button', 'Review booking').click();
     await settle();
-    expect(el.querySelector('script, img, iframe, object, embed, svg:not(.status-icon)')).toBeNull();
+    expect(strayElements(el)).toEqual([]);
     expect((window as unknown as Record<string, unknown>)['__pwned']).toBeUndefined();
     if (typed === entry.value && entry.expect.name === 'E_VALIDATION') {
       expect(router.url).toContain('/book/details');
@@ -195,7 +195,7 @@ describe('NF-SEC-17 the corpus in the details form', () => {
     const typed = email.value;
     byText<HTMLButtonElement>(el, 'button', 'Review booking').click();
     await settle();
-    expect(el.querySelector('script, img, iframe, object, embed, svg:not(.status-icon)')).toBeNull();
+    expect(strayElements(el)).toEqual([]);
     if (typed === entry.value) expect(router.url.includes('/book/review')).toBe(entry.expect.email !== 'E_VALIDATION');
   });
 });

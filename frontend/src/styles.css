@@ -1,6 +1,6 @@
 @import './styles/tokens.css';
 
-/* Global styles (D-05). Colours come from tokens.css only; check-no-hardcoded-colour.mjs enforces it. */
+/* Global styles (D-05, D-102). Colours come from tokens.css only; check-no-hardcoded-colour.mjs enforces it. */
 
 *,
 *::before,
@@ -10,8 +10,11 @@
 
 html {
   scroll-padding-top: var(--sticky-header-h);
+  /* The scrollbar has its room from the first paint, so one that appears when a list loads does not move the page (NF-VIS-02, D-99). */
+  scrollbar-gutter: stable;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 [id],
@@ -34,6 +37,8 @@ h2,
 h3 {
   font-family: var(--font-serif);
   line-height: var(--lh-tight);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 h1 {
@@ -48,14 +53,18 @@ h3 {
   font-size: var(--text-lg);
 }
 
-/* Prose keeps a readable line length of about 65 characters; cards and tables are narrower than that already. */
+/* Prose keeps a readable line length of at most 65 characters; cards and tables are narrower than that already. */
 main p {
   max-inline-size: 65ch;
+  text-wrap: pretty;
 }
 
+/* A link is underlined in running text only (D-102). Navigation, buttons, cards, the stepper and the footer links turn the underline off below
+   and show the current page and the focus by a pill, a border or a bar. */
 a {
   color: var(--c-link);
   text-underline-offset: 0.2em;
+  text-decoration-thickness: 0.08em;
 }
 
 /* Targets of 44 px (NF-A11Y-03). The WCAG 2.2 minimum is 24 px; the project rule is the stricter one. */
@@ -72,6 +81,21 @@ textarea {
   border: 2px solid var(--c-border);
   border-radius: var(--r-sm);
   padding: var(--s-2) var(--s-3);
+}
+
+button,
+.btn {
+  border-radius: var(--r-pill);
+  padding-inline: var(--s-4);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled,
+.btn[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 /* Fields: the border is 2px in every state. Focus and error change colour and outline only, so a field never moves (U-06). */
@@ -105,10 +129,11 @@ textarea[aria-invalid="true"] {
   position: absolute;
   inset-inline-start: var(--s-2);
   inset-block-start: var(--s-2);
-  z-index: 10;
+  z-index: var(--z-skip);
   padding: var(--s-3) var(--s-4);
   background: var(--c-surface);
   border: 2px solid var(--c-border);
+  border-radius: var(--r-md);
   transform: translateY(-300%);
 }
 
@@ -116,10 +141,51 @@ textarea[aria-invalid="true"] {
   transform: none;
 }
 
-/* Header, navigation, footer */
+/* The sentinel at the top of the page: when it leaves the window the header shows its shadow. */
+.top-sentinel {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 1px;
+  block-size: 1px;
+  pointer-events: none;
+}
+
+/* ---- Header (F-VIS-01, D-98). One row, one fixed height token, sticky at every width. ---- */
 header.site-header {
-  background: var(--c-surface);
-  border-block-end: 1px solid var(--c-border);
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  min-block-size: var(--sticky-header-h);
+  background: var(--c-bg);
+}
+
+/* The shadow is a layer whose opacity changes, so scrolling never changes the size or position of anything. */
+header.site-header::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 1px;
+  box-shadow: var(--shadow-header);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease);
+}
+
+header.site-header.is-scrolled::after {
+  opacity: 1;
+}
+
+.header-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--s-3);
+  max-inline-size: var(--content-max);
+  min-block-size: var(--sticky-header-h);
+  margin-inline: auto;
+  padding-inline: var(--s-4);
 }
 
 .offline-banner {
@@ -130,62 +196,176 @@ header.site-header {
   text-align: center;
 }
 
-.header-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-3) var(--s-5);
-  max-inline-size: var(--content-max);
-  margin-inline: auto;
-  padding: var(--s-3) var(--s-4);
-}
-
 .brand {
   display: inline-flex;
   min-inline-size: 0;
   align-items: center;
+  gap: var(--s-2);
   min-height: var(--target-min);
+  margin-inline-end: auto;
   font-family: var(--font-serif);
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-weight: 700;
+  line-height: 1.1;
   color: var(--c-text);
   text-decoration: none;
+}
+
+.brand-mark {
+  flex: none;
+  inline-size: 2rem;
+  block-size: 2rem;
+  color: var(--c-accent);
+}
+
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  padding-inline: var(--s-3);
+  border: 2px solid transparent;
+  border-radius: var(--r-pill);
+  font-weight: 600;
+  color: var(--c-text);
+  text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+/* The current page is a pill with a 2 px border and a heavier weight, not an underline and not a colour alone (D-102). */
+.site-nav a[aria-current="page"] {
+  background: var(--c-surface-2);
+  border-color: var(--c-accent);
+  border-radius: var(--r-pill);
+  font-weight: 700;
 }
 
 .site-nav ul,
 .site-footer ul {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s-1) var(--s-3);
+  gap: var(--s-1);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.site-nav a,
-.site-footer nav a {
+.nav-theme {
+  display: none;
+}
+
+.nav-cta {
+  flex: none;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.theme-button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
   min-height: var(--target-min);
-  padding-inline: var(--s-2);
+  min-width: var(--target-min);
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--c-text);
 }
 
-.site-nav a.is-current {
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 0.2em;
+.theme-button-labelled {
+  inline-size: 100%;
+  justify-content: flex-start;
+  padding-inline: var(--s-3);
 }
 
-/* The Book a class link is the one primary action of the header: the button look of .btn-primary, inside the list. */
-.site-nav a.btn {
-  padding-inline: var(--s-4);
+.theme-desktop {
+  display: none;
+}
+
+.menu-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-height: var(--target-min);
+  min-width: var(--target-min);
+  padding-inline: var(--s-3);
+  background: var(--c-surface);
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.icon svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+/* Below 64rem the navigation is a panel under the row, closed by default. It is out of the tab order while closed (display: none). */
+@media (max-width: 63.99rem) {
+  .site-nav {
+    display: none;
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 100%;
+    padding: var(--s-3) var(--s-4) var(--s-4);
+    background: var(--c-surface);
+    border-block: 1px solid var(--c-border);
+    box-shadow: var(--shadow-2);
+  }
+
+  .site-nav.is-open {
+    display: block;
+  }
+
+  .site-nav ul {
+    flex-direction: column;
+    align-items: stretch;
+    max-inline-size: var(--content-max);
+    margin-inline: auto;
+  }
+
+  .site-nav a {
+    inline-size: 100%;
+  }
+
+  .nav-theme {
+    display: block;
+  }
+}
+
+/* From 64rem the row holds the navigation, the primary link and the theme button, and the menu button is gone. */
+@media (min-width: 64rem) {
+  .menu-button {
+    display: none;
+  }
+
+  .theme-desktop {
+    display: flex;
+  }
+}
+
+/* On the narrowest phones the mark goes first, so the name, "Book a class" and the menu button share the row. */
+@media (max-width: 21.99rem) {
+  .brand-mark {
+    display: none;
+  }
+
+  .brand {
+    font-size: var(--text-base);
+  }
+
+  .menu-label {
+    display: none;
+  }
 }
 
 main {
   display: block;
-  max-inline-size: var(--content-max);
-  margin-inline: auto;
-  padding: var(--s-5) var(--s-4);
+  padding: 0;
 }
 
 main:focus {
@@ -196,23 +376,48 @@ h1:focus {
   outline: none;
 }
 
+/* Every page is a container of the content width. Pages with full-width bands (Home, Classes, class details) take the width back and
+   hold their own containers. */
+main > :not(router-outlet) {
+  display: block;
+  max-inline-size: var(--content-max);
+  margin-inline: auto;
+  padding: var(--s-5) var(--s-4) var(--s-7);
+}
+
+main > app-home-page,
+main > app-classes-page,
+main > app-class-details-page {
+  max-inline-size: none;
+  padding: 0;
+}
+
+.wrap {
+  max-inline-size: var(--content-max);
+  margin-inline: auto;
+  padding-inline: var(--s-4);
+}
+
+/* ---- Footer (F-VIS-02 R5): the deep clay band with three columns. Not shown until the first route has rendered (NF-VIS-02). ---- */
 .site-footer {
-  border-block-start: 1px solid var(--c-border);
-  background: var(--c-surface-2);
-  padding: var(--s-5) var(--s-4);
+  background: var(--c-band-clay);
+  color: var(--c-on-clay);
+  padding: var(--s-7) var(--s-4) var(--s-6);
+}
+
+.site-footer.is-pending {
+  display: none;
 }
 
 .footer-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3) var(--s-5);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-6);
   max-inline-size: var(--content-max);
   margin-inline: auto;
 }
 
-.footer-row > * {
+.footer-col > * {
   min-inline-size: 0;
 }
 
@@ -222,45 +427,89 @@ h1:focus {
 
 .footer-name {
   font-family: var(--font-serif);
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
   font-weight: 700;
 }
 
-/* Theme control */
-.theme-control {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-1) var(--s-3);
-  margin: 0;
-  padding: 0;
-  border: 0;
+.footer-line {
+  margin-block-start: var(--s-2);
+  color: var(--c-on-clay-muted);
 }
 
-.theme-control legend {
-  padding: 0;
+.footer-title {
+  margin-block-end: var(--s-2);
+  color: var(--c-on-clay-muted);
   font-size: var(--text-sm);
 }
 
-.theme-option {
+.site-footer a {
+  color: var(--c-on-clay);
+}
+
+.site-footer nav a {
   display: inline-flex;
   align-items: center;
   min-height: var(--target-min);
-  gap: var(--s-1);
+  font-weight: 600;
+  text-decoration: none;
 }
 
-.theme-option input {
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
-  margin: 0;
-  accent-color: var(--c-accent);
+.site-footer ul {
+  flex-direction: column;
+  gap: 0;
 }
 
-.theme-option label {
+.on-clay :focus-visible,
+.site-footer :focus-visible {
+  outline-color: var(--c-focus-on-clay);
+}
+
+@media (min-width: 48rem) {
+  .footer-row {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--s-7);
+  }
+}
+
+/* ---- Buttons (D-102). The primary is the accent fill, the secondary keeps the 2 px border, the quiet one has a transparent border so
+   it never changes size. On a clay band the primary is the cream fill and the secondary a cream outline (D-97). ---- */
+.btn {
   display: inline-flex;
   align-items: center;
-  min-height: var(--target-min);
-  padding-inline-end: var(--s-2);
+  justify-content: center;
+  gap: var(--s-2);
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  border-color: var(--c-accent);
+}
+
+.btn-quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--c-link);
+}
+
+.on-clay .btn-primary {
+  background: var(--c-on-clay);
+  border-color: var(--c-on-clay);
+  color: var(--c-band-clay);
+}
+
+.on-clay .btn-secondary {
+  background: transparent;
+  border-color: var(--c-on-clay);
+  color: var(--c-on-clay);
+}
+
+.state-box {
+  padding: var(--s-4);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
 }
 
 /* Stepper */
@@ -349,47 +598,41 @@ h1:focus {
   color: var(--c-text-muted);
 }
 
-/* Wide screens: the header stays visible, so scroll padding equals its height (NF-A11Y-02, F-UX-01, D-88, D-89).
-   From 48rem the header always has two rows: the brand and the theme control, then the navigation on its own row
-   (flex-basis 100%), so one value holds at every wider width and no width needs a guess about how many links fit a row.
-   Each row is the 2.75rem target; the rows add the 0.75rem row gap, 1.5rem of padding and the 1px border:
-   2 x 2.75rem + 0.75rem + 1.5rem + 1px = 7.8125rem, rounded up to 8rem. The header has min-block-size equal to the token,
-   so it is never shorter than the offset; a third row must raise the token. The row-one content (brand about 16.5rem, theme
-   control about 24rem) fits the 46rem of 768 px; if it did not, the theme control would wrap inside itself and the header
-   would grow past the token. Computed from the CSS, not measured: no browser ran (unverified until the e2e run). */
-@media (min-width: 48rem) {
-  header.site-header {
-    position: sticky;
-    top: 0;
-    z-index: 5;
-    --sticky-header-h: 8rem;
-    min-block-size: var(--sticky-header-h);
-  }
-
-  html {
-    --sticky-header-h: 8rem;
-  }
-
-  .header-row app-theme-control {
-    margin-inline-start: auto;
-  }
-
-  .site-nav {
-    flex-basis: 100%;
-  }
-}
-
-/* Feedback (U-02). Hover only where a pointer hovers; it changes colour, never size or position, so neighbours do not move.
+/* Feedback (U-02, D-101). Hover only where a pointer hovers; it changes colour, and a card lifts by translateY, which moves no neighbour.
    Press scales the button a little and not for keyboard focus, so nothing animates for a key press. */
 .btn {
-  transition: transform var(--dur-fast) var(--ease);
+  transition: transform var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 
 .btn:active:not(:focus-visible) {
   transform: scale(0.97);
 }
 
+.menu-button:active:not(:focus-visible),
+.theme-button:active:not(:focus-visible) {
+  transform: scale(0.97);
+}
+
 @media (hover: hover) {
+  .btn-primary:hover {
+    background: var(--c-link);
+    border-color: var(--c-link);
+  }
+
+  .site-nav a:hover {
+    background: var(--c-surface-2);
+  }
+
+  .theme-button:hover,
+  .menu-button:hover {
+    background: var(--c-surface-2);
+  }
+
+  .site-footer nav a:hover,
+  .site-footer a:hover {
+    text-decoration: underline;
+  }
+
   .class-card {
     transition: border-color var(--dur-fast) var(--ease);
   }
@@ -417,7 +660,6 @@ h1:focus {
   select,
   textarea,
   .skip-link,
-  header.site-header,
   .site-footer,
   .hero,
   .home-step,
@@ -434,18 +676,20 @@ h1:focus {
     box-shadow: none;
   }
 
+  header.site-header {
+    border-block-end: 1px solid ButtonText;
+  }
+
+  .site-nav a[aria-current="page"] {
+    border-color: Highlight;
+  }
+
   :focus-visible {
     outline: var(--focus-ring) solid Highlight;
   }
 }
 
 /* Classes page and class cards (F-SRCH-01 to F-SRCH-05). Colours from tokens only. */
-main {
-  max-inline-size: var(--content-max);
-  margin-inline: auto;
-  padding: var(--s-4);
-}
-
 .field {
   display: flex;
   flex-direction: column;
@@ -558,27 +802,6 @@ main {
   font-weight: 700;
   text-decoration: underline;
   text-decoration-thickness: 2px;
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-}
-
-.btn-primary {
-  background: var(--c-accent);
-  color: var(--c-on-accent);
-  border-color: var(--c-accent);
-  font-weight: 600;
-}
-
-.state-box {
-  padding: var(--s-4);
-  background: var(--c-surface-2);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
 }
 
 /* The skeleton card is a .class-card: padding, gap, border and the part rules below are the card's own, so it has no size rules of its own. */
