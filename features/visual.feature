@@ -296,3 +296,61 @@ Feature: Visual design
     Given the specification, the design and the decisions
     When they are read
     Then each says that widths, wrapping and layout shift are calculated and unverified until the owner's screenshots and the next e2e run
+
+  # Part 9e: three display bugs seen on a phone (390 px). The visual result is unverified until the owner's screenshots; no browser ran.
+
+  # F-VIS-16 (Part 9e)
+
+  @F-VIS-16 @part9e
+  Scenario: The price table caption is a full-width block on a phone
+    Given a window 40rem wide or narrower
+    When the price breakdown is shown
+    Then the caption "Price breakdown" is a block as wide as the table and the table keeps its caption, header cells and ARIA roles
+
+  # F-VIS-17 (Part 9e)
+
+  @F-VIS-17 @part9e
+  Scenario: Hidden text never makes the page taller
+    Given any page
+    When the live region and the visually hidden text are clipped to one pixel and the live region is fixed
+    Then the scroll height of the page equals the bottom of the footer
+
+  # F-VIS-18 (Part 9e)
+
+  @F-VIS-18 @part9e
+  Scenario: The Home steps are one compact row each on a phone
+    Given a window narrower than 40rem
+    When "How booking works" is shown
+    Then each of the three steps is one row of at most 88 px with the number, the icon and the text, in the same ordered list and sage band
+
+  # NF-VIS-12 (Part 9e)
+
+  @NF-VIS-12 @part9e
+  Scenario: Part 9e changes look only
+    Given the e2e files, the workflows and the layout shift budget
+    When the Part 9e diff is read
+    Then none of them changed and the documents say that no browser ran
+
+  # Part 9f: a short page fills the screen. The visual result is unverified until the owner's check; no browser ran.
+
+  # F-VIS-19 (Part 9f)
+
+  @F-VIS-19 @part9f
+  Scenario: The footer touches the bottom edge on a short page
+    Given a screen taller than the content, 768 x 1024
+    When About or the not found page is shown
+    Then the footer touches the bottom edge and no cream strip is below it
+
+  @F-VIS-19 @part9f
+  Scenario: The footer bottom equals the scroll height on a long page
+    Given a page longer than the screen
+    When it is scrolled to the end
+    Then the footer bottom equals the scroll height, the header stays sticky and the fixed bars do not move
+
+  # NF-VIS-13 (Part 9f)
+
+  @NF-VIS-13 @part9f
+  Scenario: Part 9f changes look only
+    Given the e2e files, the workflows and the layout shift budget
+    When the Part 9f diff is read
+    Then none of them changed and the documents say that no browser ran

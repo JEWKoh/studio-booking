@@ -41,3 +41,23 @@ test('T-VIS-065: SPEC.md, design.md and the decisions of Part 9c say that no bro
   }
   assert.ok(!read('PROGRESS.md').includes('\u2014'), 'an em dash');
 });
+
+test('T-VIS-077: SPEC.md, design.md, requirements.md and D-113 say that Part 9e was not seen in a browser', () => {
+  const spec = read('SPEC.md').split('### 4.13 Part 9e')[1].split('## 5.')[0];
+  assert.match(spec, /No browser ran/);
+  assert.match(read('.kiro/specs/part-9e-display-bugs/design.md'), /No browser ran/);
+  assert.match(read('.kiro/specs/part-9e-display-bugs/requirements.md'), /no browser/i);
+  const body = read('DECISIONS.md').split(/^### D-113 /m)[1]?.split(/^### /m)[0] ?? '';
+  assert.match(body, /unverified|not seen|no browser/i, 'D-113 says nothing about the missing browser');
+  assert.match(body, /2085/);
+});
+
+test('T-VIS-082: SPEC.md, design.md, requirements.md and D-115 say that Part 9f was not seen in a browser and give the measured numbers', () => {
+  const spec = read('SPEC.md').split('### 4.14 Part 9f')[1].split('## 5.')[0];
+  assert.match(spec, /No browser ran/);
+  assert.match(read('.kiro/specs/part-9f-sticky-footer/design.md'), /No browser ran/);
+  assert.match(read('.kiro/specs/part-9f-sticky-footer/requirements.md'), /no browser/i);
+  const body = read('DECISIONS.md').split(/^### D-115 /m)[1]?.split(/^### /m)[0] ?? '';
+  assert.match(body, /unverified|not seen|no browser/i, 'D-115 says nothing about the missing browser');
+  for (const n of ['844', '730', '627']) assert.ok(body.includes(n), `D-115 does not name ${n}`);
+});

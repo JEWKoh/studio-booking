@@ -7,24 +7,24 @@ import { formatAmount, formatDateOnly, priceText } from '../../core/format';
   selector: 'app-quote-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@if (quote(); as q) {
-    <table class="price-table">
+    <table class="price-table" role="table">
       <caption>Price breakdown</caption>
-      <thead>
-        <tr>
-          <th scope="col">Price per person (SGD)</th>
-          <th scope="col">People</th>
-          <th scope="col">Subtotal (SGD)</th>
-          <th scope="col">Discount (SGD)</th>
-          <th scope="col">Total (SGD)</th>
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">Price per person (SGD)</th>
+          <th scope="col" role="columnheader">People</th>
+          <th scope="col" role="columnheader">Subtotal (SGD)</th>
+          <th scope="col" role="columnheader">Discount (SGD)</th>
+          <th scope="col" role="columnheader">Total (SGD)</th>
         </tr>
       </thead>
-      <tbody>
-        <tr>
-          <td data-label="Price per person (SGD)">{{ amount(q.unit_price) }}</td>
-          <td data-label="People">{{ q.participants }}</td>
-          <td data-label="Subtotal (SGD)">{{ amount(q.subtotal) }}</td>
-          <td data-label="Discount (SGD)">{{ discount(q) }}</td>
-          <td data-label="Total (SGD)">{{ amount(q.total) }}</td>
+      <tbody role="rowgroup">
+        <tr role="row">
+          <td role="cell" data-label="Price per person (SGD)">{{ amount(q.unit_price) }}</td>
+          <td role="cell" data-label="People">{{ q.participants }}</td>
+          <td role="cell" data-label="Subtotal (SGD)">{{ amount(q.subtotal) }}</td>
+          <td role="cell" data-label="Discount (SGD)">{{ discount(q) }}</td>
+          <td role="cell" data-label="Total (SGD)">{{ amount(q.total) }}</td>
         </tr>
       </tbody>
     </table>

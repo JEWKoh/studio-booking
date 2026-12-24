@@ -116,6 +116,7 @@ textarea[aria-invalid="true"] {
 
 .visually-hidden {
   position: absolute;
+  overflow: clip;
   inline-size: 1px;
   block-size: 1px;
   margin: -1px;
@@ -123,6 +124,13 @@ textarea[aria-invalid="true"] {
   border: 0;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* The live region has no positioned parent: fixed takes it out of the scroll area, so it never adds height below the footer (D-113). */
+.live-region {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
 }
 
 .skip-link {
@@ -394,8 +402,18 @@ header.site-header.is-scrolled::after {
   }
 }
 
+/* The page is at least one screen high and the footer is the last flex item, so a short page ends at the bottom edge (F-VIS-19, D-115).
+   100vh is the fallback for a browser without svh. */
+app-root {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100vh;
+  min-block-size: 100svh;
+}
+
 main {
   display: block;
+  flex: 1 0 auto;
   padding: 0;
 }
 
@@ -431,6 +449,7 @@ main > app-class-details-page {
 
 /* ---- Footer (F-VIS-02 R5): the deep clay band with three columns. Not shown until the first route has rendered (NF-VIS-02). ---- */
 .site-footer {
+  flex: none;
   background: var(--c-band-clay);
   color: var(--c-on-clay);
   padding: var(--s-7) var(--s-4) var(--s-6);
@@ -1363,6 +1382,31 @@ main > app-class-details-page {
   block-size: 2.25rem;
 }
 
+/* Under 40rem a step is one row: circle, icon, text. The number and the icon are two marks side by side, not two stacked rows (D-113).
+   Height: two text lines of 1.0625rem x 1.6 plus 2 x 0.75rem is about 78 px, at most 88 px. */
+@media (max-width: 39.99rem) {
+  .home-step {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--s-3);
+    padding-block: var(--s-3);
+    padding-inline: var(--s-4);
+    font-size: var(--text-base);
+    line-height: var(--lh-body);
+  }
+
+  .home-step::before {
+    inline-size: 2rem;
+    block-size: 2rem;
+  }
+
+  .home-step .icon svg {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+  }
+}
+
 .home-more {
   margin-block: var(--s-5) 0;
 }
@@ -1940,6 +1984,12 @@ main > app-time-page {
     display: block;
   }
 
+  /* The caption is a table-caption box; in a block table it would shrink to nothing (one letter per line, D-113). */
+  .price-table caption {
+    display: block;
+    inline-size: 100%;
+  }
+
   .price-table td {
     display: flex;
     justify-content: space-between;
@@ -2116,6 +2166,11 @@ form .field {
 
 /* Print (F-BOOK-10 R2, UIUX.md 7): one page, no header, footer, stepper or buttons. The light colours are in tokens.css. */
 @media print {
+  app-root {
+    display: block;
+    min-block-size: 0;
+  }
+
   .site-header,
   .site-footer,
   .stepper-nav,

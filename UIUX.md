@@ -191,6 +191,21 @@ Not seen in a browser; every width is calculated from the style sheets (design.m
 - Time page: placeholders have the height of the loaded rows, summary and quote (`--session-row-h`, `--quote-h`).
 - Every page at 320 px: flex and grid children can shrink, long words break (`overflow-wrap: anywhere`), short button labels do not wrap, primary buttons are at least 44 px high and other controls at least 24 px. Not testable without a browser: real wrapping, clipping and scroll width.
 
+### 4.12 Phone rules of Part 9e (F-VIS-16 to F-VIS-18, D-113, D-114)
+
+Not seen in a browser; unverified until the owner's screenshots.
+
+- Price table: under 40rem the table is blocks; its caption is `display: block` and full width, and the table has explicit ARIA roles.
+- Hidden text: `.visually-hidden` clips its text (`overflow: clip`, never `hidden`); the live region is `position: fixed` so the page ends at the footer.
+- Home steps: under 40rem one row per step (number circle, icon, text), at most 88 px; from 40rem the cards of Part 9b.
+
+### 4.13 Sticky footer of Part 9f (F-VIS-19, D-115)
+
+Not seen in a browser; unverified until the owner's check.
+
+- Page: `app-root` is a flex column at least one screen high (`100vh`, then `100svh`); `main` grows (`flex: 1 0 auto`), the footer does not (`flex: none`). Print resets `app-root` to a block.
+- Manual check: on a tall screen (768 x 1024) About and 404: the footer touches the bottom edge, no cream strip below. On a long page the footer bottom equals `scrollHeight`.
+
 ## 5. Content rules
 
 - Plain language, short sentences, no jargon ("Choose a time", not "Select a session slot"). Reading level around grade 8.
