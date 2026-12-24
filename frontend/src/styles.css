@@ -636,6 +636,7 @@ main > app-class-details-page {
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 0;
+  overflow: clip;
   inline-size: 1px;
   block-size: 1px;
   margin: -1px;
