@@ -1,13 +1,13 @@
 @area-shell
 Feature: App shell
 
-  # F-SHELL-01: App shell: banner, header, navigation, footer help and contact, landmarks (Part 1, batch 1.3)
+  # F-SHELL-01: App shell: header, navigation, footer help and contact, landmarks (Part 1, batch 1.3)
 
   @F-SHELL-01 @part1
-  Scenario: The banner is on every page
+  Scenario: No page shows a demo strip
     Given the pages Home, Classes, About and the 404 page
     When each page is opened
-    Then each shows "Demo studio: no real bookings, no real payments"
+    Then no page shows a strip, banner or notice about demo status above the header
 
   @F-SHELL-01 @part1
   Scenario: Landmarks are present and unique

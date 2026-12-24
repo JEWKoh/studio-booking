@@ -143,7 +143,7 @@ Feature: Pricing, discounts and currency
     When it is applied
     Then the answer is 400 "E_DISCOUNT_INVALID"
 
-  # F-PRICE-06: ExchangeRate table and rates endpoint (sample, display only) (Part 4, batch 4.2)
+  # F-PRICE-06: ExchangeRate table and rates endpoint (sample, display only; the API keeps its label, the UI does not print it, F-UX-08) (Part 4, batch 4.2)
 
   @F-PRICE-06 @part4
   Scenario: Rates are listed with dates
