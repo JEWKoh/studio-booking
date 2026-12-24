@@ -521,7 +521,7 @@ test('T-SEC-051: the time of a sink is the slowest scope of all its calls, not c
     assert.equal(r.minutes, slowest, r.id);
   }
   const manage = planOf().rows.find((r) => r.id === 'manage-name');
-  assert.deepEqual(Object.keys(manage.calls).sort(), ['booking_create', 'booking_lookup', 'catalog_read']);
+  assert.deepEqual(Object.keys(manage.calls).sort(), ['booking_create', 'booking_lookup', 'catalog_read', 'quote']);
 });
 
 test('T-SEC-051: the plan counts the calls of the registry: setup once per pass, perEntry for every entry run, a shared pass is one row', () => {
@@ -533,8 +533,8 @@ test('T-SEC-051: the plan counts the calls of the registry: setup once per pass,
   assert.deepEqual(row('details-name').calls, { catalog_read: 4 });
   assert.deepEqual(row('price-code').calls, { catalog_read: 4, quote: 1, discount_apply: 16 });
   assert.deepEqual(row('review-name').calls, { catalog_read: 1 + 13 * 2, quote: 13 });
-  assert.deepEqual(row('confirmation-name').calls, { catalog_read: 13 * 4, booking_create: 13 });
-  assert.deepEqual(row('manage-name').calls, { catalog_read: 13 * 7, booking_create: 13, booking_lookup: 13 });
+  assert.deepEqual(row('confirmation-name').calls, { catalog_read: 13 * 4, booking_create: 13, quote: 13 }, 'book() sends one quote at the review page');
+  assert.deepEqual(row('manage-name').calls, { catalog_read: 13 * 7, booking_create: 13, booking_lookup: 13, quote: 13 });
   assert.deepEqual(row('admin-booking-list').calls, {}, 'it reads the bookings of manage-name');
   assert.equal(row('admin-booking-list').entries, row('manage-name').entries);
   assert.equal(row('price-code').mode, 'sampled (16 of 75)');
@@ -561,7 +561,8 @@ test('T-SEC-051: the whole e2e job (set-up 10 minutes, T-SEC-051, proof.e2e.ts) 
   const proof = proofOf();
   const job = jobPlan(planOf(), proof, 10);
   assert.ok(job.total <= 40, `the e2e job totals ${job.total.toFixed(2)} minutes`);
-  assert.equal(job.total, 10 + planOf().total + proof.minutes);
+  assert.equal(job.total, 10 + planOf().total + job.idle + proof.minutes);
+  assert.equal(job.idle, 61 / 60, 'the one wait of idle(): at most 61 seconds');
   assert.ok(proof.calls.catalog_read > 0 && proof.calls.booking_create > 0 && proof.calls.booking_lookup > 0 && proof.calls.booking_change > 0);
   assert.equal(proof.worst, 'catalog_read');
   assert.ok(proof.parts.every((p) => p.what.length > 10 && Object.keys(p.calls).length > 0));
@@ -572,9 +573,8 @@ test('T-SEC-051: the counts of proof.e2e.ts in the plan are the reserve() calls 
   const reach = readFileSync(join(ROOT, 'frontend/e2e/sink-reach.ts'), 'utf8');
   for (const call of ["reserve('catalog_read', 24)", "reserve('booking_create', 1)", "reserve('booking_lookup', 1)", "reserve('booking_change', 2)"]) assert.ok(e2e.includes(call), call);
   assert.equal([...e2e.matchAll(/reserve\('catalog_read', PAGE_READS\)/g)].length, 3, 'visit, lookUp, firstFrame');
-  assert.match(reach, /await reserve\('catalog_read', PAGE_READS\);\n  await waitForRetryAfter\(page, async \(\) => \{\n    await page\.goto\(`\/book\/details/, 'book() reserves one page load');
-  assert.match(reach, /await reserve\('booking_create'\);/);
-  assert.match(reach, /await reserve\('booking_lookup'\);/);
+  assert.match(reach, /await reserve\('catalog_read', PAGE_READS\);\n  await reserve\('quote'\);\n  await reserve\('booking_create'\);\n  await waitForRetryAfter\(page, async \(\) => \{\n    await waitShown\(page, '[^']*', async \(\) => \{\n      await page\.goto\(`\/book\/details/, 'book() reserves one page load, the quote of the review page, and the write last');
+  assert.match(reach, /await reserve\('catalog_read', PAGE_READS\);\n  await reserve\('booking_lookup'\);/, 'lookUp() reserves the page reads first, the look-up last');
   const rows = proofOf().parts;
   assert.equal(rows.find((p) => p.what.startsWith('T-PROOF-001')).calls.catalog_read, 72);
   assert.equal(rows.find((p) => p.what.startsWith('T-PROOF-003')).times, 6);
@@ -778,7 +778,7 @@ test('T-SEC-051: the reach action of every click reveal opens the place with the
   assert.match(code, /#price-code-error/, 'and for the error text');
   assert.match(readFileSync(join(APP, 'features/booking/price-area.ts'), 'utf8'), /<button type="button" \(click\)="apply\(\)">Apply<\/button>/);
   assert.match(source, /'price-code': codeField\('price-code', '#price-code'\)/);
-  assert.match(source, /if \(reveal\) await reveal\(page\);\n    await page\.locator\(ready\)\.waitFor\(\);/, 'the open step runs before the wait for the field');
+  assert.match(source, /if \(reveal\) await reveal\(page\);\n\s+await page\.locator\(ready\)\.waitFor\(\);/, 'the open step runs before the wait for the field');
 });
 
 test('T-SEC-051: the time of the price-code sink with the Apply step stays the 16 discount_apply calls of the table, and the totals are within 15 and 40 minutes', () => {

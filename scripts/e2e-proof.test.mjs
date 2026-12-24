@@ -5,11 +5,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { EventEmitter } from 'node:events';
 import {
-  Budget, EXPECTED_CONSOLE, formatViolations, layoutShiftBudget, maxPerMinute, noteLimited, noteRequest, overLimit, readCorpus, readCorpusModes, recordCorpus,
+  Budget, EXPECTED_CONSOLE, IDLE_MS, describePage, peekLimited, readWindow, safeText, waitShown, writeWindow, formatViolations, layoutShiftBudget, maxPerMinute, noteLimited, noteRequest, overLimit, readCorpus, readCorpusModes, recordCorpus,
   recordProof, recordRequests, scopeOf, sharedBudget, suiteLog, takeCounts, unexpectedConsole, violationsError, waitForRetryAfter, watchRequests,
 } from '../frontend/e2e/proof-lib.mjs';
 import { checkNoBypass, parseSpecRates } from './check-no-bypass.mjs';
@@ -289,10 +290,10 @@ test('T-PROOF-018: the reach actions of the corpus tests reserve from the same b
   assert.match(REACH, /export function setReserve/);
   for (const scope of ['booking_create', 'booking_lookup', 'catalog_read']) assert.match(REACH, new RegExp(`reserve\\('${scope}'`), `sink-reach reserves ${scope}`);
   assert.match(E2E, /setReserve\(\(scope, n\) => budget\.reserve\(scope, n\)\)/);
-  assert.match(E2E, /const budget = sharedBudget\(LIMITS\)/);
+  assert.match(E2E, /const budget = sharedBudget\(LIMITS, PROOF_DIR\)/);
   assert.doesNotMatch(E2E, /new Budget\(/, 'the two spec files draw from one budget');
   const sinks = readFileSync(join(ROOT, 'frontend/e2e/text-sinks.e2e.ts'), 'utf8');
-  assert.match(sinks, /const budget = sharedBudget\(LIMITS\)/);
+  assert.match(sinks, /const budget = sharedBudget\(LIMITS, PROOF_DIR\)/);
   assert.match(sinks, /setReserve\(\(scope, n\) => budget\.reserve\(scope, n\)\)/);
   assert.match(sinks, /watchRequests\(page\)/);
   assert.match(sinks, /recordRequests\(PROOF_DIR, testInfo\.title\.split\(':'\)\[0\], takeCounts\(\), testInfo\.duration\)/);
@@ -425,4 +426,197 @@ test('T-PROOF-009: every page-load reservation of proof.e2e.ts uses the shared P
   assert.match(E2E, /import \{[^}]*\bPAGE_READS\b[^}]*\} from '\.\/sink-reach'/, 'proof.e2e.ts imports PAGE_READS');
   assert.equal([...E2E.matchAll(/reserve\('catalog_read', PAGE_READS\)/g)].length, 3, 'visit, lookUp and firstFrame');
   assert.doesNotMatch(E2E, /reserve\('catalog_read', 6\)/);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// K-8.10.1: an empty rate window at the start of the proof tests, and a failed wait that explains itself.
+
+/** A Budget on a fake clock: a sleep moves the clock. `slept` lists every sleep. */
+function clockBudget(extra = {}) {
+  const clock = { t: 0, slept: [] };
+  const budget = new Budget(PERMINUTE, { now: () => clock.t, sleep: async (ms) => void ((clock.t += ms), clock.slept.push(ms)), ...extra });
+  return { clock, budget };
+}
+
+test('T-PROOF-018: idle() waits until the last recorded call of every scope is 61 s old', async () => {
+  const { clock, budget } = clockBudget();
+  await budget.reserve('booking_create', 3); // t = 0
+  clock.t = 20_000;
+  await budget.reserve('booking_lookup', 1); // the last call of any scope, 20 s
+  clock.t = 25_000;
+  await budget.idle();
+  assert.equal(clock.t, 20_000 + IDLE_MS, 'it returned when the last call was 61 s old, not before');
+  assert.equal(IDLE_MS, 61_000);
+  assert.deepEqual(clock.slept, [20_000 + IDLE_MS - 25_000], 'one sleep for the time that was left, no fixed sleep');
+});
+
+test('T-PROOF-018: idle() returns at once on an empty budget, and when the last call is already older than 61 s', async () => {
+  const empty = clockBudget();
+  await empty.budget.idle();
+  assert.deepEqual(empty.clock.slept, []);
+  assert.equal(empty.clock.t, 0);
+  const old = clockBudget();
+  await old.budget.reserve('quote', 2);
+  old.clock.t = IDLE_MS;
+  await old.budget.idle();
+  assert.deepEqual(old.clock.slept, [], 'a call that is exactly 61 s old is outside the window');
+});
+
+test('T-PROOF-018: idle() never waits longer than 61 s after the last call, whatever the scope, and a late wake-up does not make it sleep again', async () => {
+  for (const [scope, at] of [['catalog_read', 0], ['discount_apply', 7_000], ['booking_change', 59_999]]) {
+    const { clock, budget } = clockBudget();
+    clock.t = at;
+    await budget.reserve(scope, 1);
+    await budget.idle();
+    assert.equal(clock.t, at + IDLE_MS, scope);
+    assert.ok(clock.t - at <= IDLE_MS);
+  }
+  // A sleep that wakes up late: the clock is 5 s past the end, idle() returns and does not sleep again.
+  let t = 0;
+  const slept = [];
+  const budget = new Budget(PERMINUTE, { now: () => t, sleep: async (ms) => { slept.push(ms); t += ms + 5_000; } });
+  await budget.reserve('booking_create', 1);
+  await budget.idle();
+  assert.deepEqual(slept, [IDLE_MS]);
+  // A call recorded while it waits moves the end: idle() looks again.
+  t = 0;
+  const again = [];
+  const second = new Budget(PERMINUTE, { now: () => t, sleep: async (ms) => { again.push(ms); t += ms; if (again.length === 1) await second.reserve('quote', 1); } });
+  await second.reserve('booking_lookup', 1);
+  await second.idle();
+  assert.deepEqual(again, [IDLE_MS, IDLE_MS]);
+});
+
+test('T-PROOF-018: a Budget starts from the calls an earlier worker wrote, so idle() and reserve() see them', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proof-'));
+  assert.deepEqual(readWindow(dir), {}, 'no file: an empty window');
+  const first = clockBudget({ onRecord: (calls) => writeWindow(dir, calls) });
+  first.clock.t = 1_000_000;
+  await first.budget.reserve('booking_lookup', 10);
+  assert.deepEqual(readWindow(dir).booking_lookup.length, 10);
+  // The next worker: a new Budget, the file as its start, 30 s later.
+  const next = clockBudget({ calls: readWindow(dir) });
+  next.clock.t = 1_030_000;
+  await next.budget.reserve('booking_lookup', 1);
+  assert.equal(next.clock.t, 1_000_000 + 61_000, 'the 11th look-up waits for the first ten to leave the window');
+  const another = clockBudget({ calls: readWindow(dir) });
+  another.clock.t = 1_030_000;
+  await another.budget.idle();
+  assert.equal(another.clock.t, 1_000_000 + IDLE_MS);
+  // A file that is not a window is ignored.
+  writeWindow(dir, { quote: ['x'], catalog_read: [5] });
+  assert.deepEqual(readWindow(dir), { catalog_read: [5] });
+});
+
+test('T-PROOF-018: the window is handed from the sinks worker to the proof worker through PROOF_DIR (each project has its own worker)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proof-'));
+  const lib = join(ROOT, 'frontend/e2e/proof-lib.mjs');
+  const run = (code) => spawnSync(process.execPath, ['--input-type=module', '-e', `import { sharedBudget } from ${JSON.stringify(lib)}; ${code}`], { encoding: 'utf8' });
+  const sinks = run(`const b = sharedBudget({ booking_lookup: 10, quote: 30 }, ${JSON.stringify(dir)}); await b.reserve('booking_lookup', 4);`);
+  assert.equal(sinks.status, 0, sinks.stderr);
+  const proof = run(`const b = sharedBudget({ booking_lookup: 10, quote: 30 }, ${JSON.stringify(dir)}); console.log(JSON.stringify(b.snapshot()));`);
+  assert.equal(proof.status, 0, proof.stderr);
+  assert.equal(JSON.parse(proof.stdout).booking_lookup.length, 4, 'the second process knows the 4 look-ups of the first');
+  const playwright = readFileSync(join(ROOT, 'frontend/playwright.config.ts'), 'utf8');
+  assert.match(playwright, /name: 'sinks'/);
+  assert.match(playwright, /name: 'proof'/);
+});
+
+test('T-PROOF-001: the first test of proof.e2e.ts waits for an empty rate window before it sends anything', () => {
+  const first = E2E.slice(E2E.indexOf("test('T-PROOF-001:"), E2E.indexOf("test('T-PROOF-002:"));
+  assert.match(first, /await budget\.idle\(\);/);
+  assert.ok(first.indexOf('budget.idle()') < first.indexOf('openPage('), 'idle() comes before the first page is opened');
+  assert.equal([...E2E.matchAll(/budget\.idle\(\)/g)].length, 1, 'once: the reserve() calls keep the later tests inside the limits');
+  assert.doesNotMatch(E2E, /setTimeout|waitForTimeout\(\s*6\d{3,}/, 'no fixed sleep of a minute');
+});
+
+/** A page stand-in with url() and locator(selector).first().{count,innerText}. `texts` maps a selector to the text it shows (absent: no element). */
+function textPage(url, texts) {
+  return {
+    url: () => url,
+    locator: (selector) => ({
+      first: () => ({
+        count: async () => (selector in texts ? 1 : 0),
+        innerText: async () => {
+          if (texts[selector] instanceof Error) throw texts[selector];
+          return texts[selector];
+        },
+      }),
+    }),
+  };
+}
+const ALERT = '[role="alert"]:visible, .error:visible';
+
+test('T-PROOF-001: a wait that times out says what the page shows (the alert, else main cut to 300 characters), the URL and the 429 count', async () => {
+  takeCounts();
+  noteLimited();
+  noteLimited();
+  const alerting = textPage('http://127.0.0.1:8000/manage', { [ALERT]: 'Too many tries.\n  Wait 12 seconds.', main: 'ignored' });
+  await assert.rejects(
+    () => waitShown(alerting, 'the booking after Find my booking', async () => { throw new Error('locator.waitFor: Timeout 30000ms exceeded.\n  - waiting for locator'); }),
+    (error) => {
+      assert.match(error.message, /^the booking after Find my booking did not appear\./);
+      assert.match(error.message, /URL: http:\/\/127\.0\.0\.1:8000\/manage\./);
+      assert.match(error.message, /\(alert or error\): "Too many tries\. Wait 12 seconds\."/);
+      assert.match(error.message, /429 answers in this test: 2\./);
+      assert.match(error.message, /Cause: locator\.waitFor: Timeout 30000ms exceeded\.$/);
+      assert.ok(error.cause instanceof Error);
+      return true;
+    },
+  );
+  assert.equal(peekLimited(), 2, 'looking does not reset the count');
+  const plain = await describePage(textPage('http://x/classes', { main: `${'a '.repeat(400)}` }));
+  assert.equal(plain.kind, 'main');
+  assert.ok(plain.text.length <= 303, 'main is cut to 300 characters (and "...")');
+  assert.deepEqual(await describePage(textPage('http://x/blank', {})), { url: 'http://x/blank', kind: 'main', text: '(no main element)' });
+  const broken = await describePage(textPage('http://x/', { [ALERT]: new Error('page closed') }));
+  assert.equal(broken.kind, 'main', 'an element that cannot be read is skipped, not thrown');
+  assert.equal(await waitShown(plain, 'x', async () => 7), 7, 'a wait that works returns its value');
+  takeCounts();
+});
+
+test('T-PROOF-001: the text of a failed wait never holds the admin password or the secret key', async () => {
+  const before = { ...process.env };
+  process.env.DJANGO_ADMIN_PASSWORD = 'hunter2-hunter2';
+  try {
+    const page = textPage('http://x/admin/login/?pw=hunter2-hunter2', { main: 'Wrong password hunter2-hunter2 for staff' });
+    await assert.rejects(() => waitShown(page, 'the admin list', async () => { throw new Error('Timeout while typing hunter2-hunter2'); }), (error) => {
+      assert.doesNotMatch(error.message, /hunter2/);
+      assert.match(error.message, /\[hidden\]/);
+      return true;
+    });
+  } finally {
+    process.env.DJANGO_ADMIN_PASSWORD = before.DJANGO_ADMIN_PASSWORD;
+    if (before.DJANGO_ADMIN_PASSWORD === undefined) delete process.env.DJANGO_ADMIN_PASSWORD;
+  }
+  assert.equal(safeText('a   b\n c', []), 'a b c');
+});
+
+test('T-PROOF-001: walkByKeyboard and every wait for a result after a submit or a page load in the e2e sources go through waitShown', () => {
+  const reach = readFileSync(join(ROOT, 'frontend/e2e/sink-reach.ts'), 'utf8');
+  const walk = E2E.slice(E2E.indexOf('async function walkByKeyboard'), E2E.indexOf('/** Counts pointer events'));
+  assert.doesNotMatch(walk, /await page\.waitForURL/, 'the walk waits for a URL through urlIs() only');
+  assert.match(walk, /urlIs\(page, '\*\*\/book\/confirmation'\)/);
+  assert.match(walk, /shown\(page, 'the booking after Find my booking \(Enter on the manage form\)'/);
+  // A bare wait is allowed only inside a waitShown(...) call or its callback.
+  for (const [name, source] of [['proof.e2e.ts', E2E], ['sink-reach.ts', reach]]) {
+    const lines = source.split('\n');
+    lines.forEach((line, i) => {
+      if (!/\.(waitFor|waitForURL|waitForEvent)\(/.test(line) || /\.waitFor\(\{ timeout/.test(line)) return;
+      const around = lines.slice(Math.max(0, i - 8), i + 5).join('\n');
+      assert.match(around, /waitShown\(|shown\(|urlIs\(/, `${name}:${i + 1} waits without explaining: ${line.trim()}`);
+    });
+  }
+  assert.match(E2E, /const urlIs = /);
+});
+
+test('T-PROOF-018: a 429 of the page and of page.request is counted for the test that saw it, and the per-test count is recorded', () => {
+  assert.match(E2E.slice(E2E.indexOf('function track')), /if \(r\.status\(\) === 429\) \{[^}]*noteLimited\(\)/);
+  for (const [name, source] of [['proof.e2e.ts', E2E], ['sink-reach.ts', REACH]]) {
+    const open = source.slice(source.indexOf('async function openSession'));
+    assert.match(open.slice(0, 900), /response\.status\(\) === 429\) \{\n\s+noteLimited\(\)/, `${name}: openSession counts its own 429`);
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'proof-'));
+  recordRequests(dir, 'T-PROOF-001', { per_scope: { booking_lookup: 1 }, rate_limited: 3 }, 500);
+  assert.equal(JSON.parse(readFileSync(join(dir, 'proof-report.json'), 'utf8')).requests.per_test['T-PROOF-001'].rate_limited, 3);
 });
