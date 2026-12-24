@@ -6,11 +6,10 @@ What each batch covers is in SPEC.md section 4.12 and section 11. The visual res
 
 Existing tests that read markup that changes on purpose (each is changed in a separate `test` commit with the reason, never weakened):
 
-- T-VIS-026 (`visual-booking.spec.ts`): the state word is `, done` and not `(done)`.
-- T-VIS-023 (`visual-details.spec.ts`): the link of the booking card is "Book this class" and the head has no link.
-- T-VIS-029 and T-VIS-038 (`visual-booking.spec.ts`, `visual-system.spec.ts`): the placeholder rules use the row height token, not `3.5rem`.
-- T-UX-031 (`booking-layout.spec.ts`): the head holds no link; the one link is in the card.
-- T-VIS-002 and T-VIS-007 (`shell-visual.spec.ts`): the menu label rule and the header height token.
+- T-A11Y-004 (`a11y.spec.ts`): the header token is `4rem` (64 px), not `4.5rem` (F-VIS-10 R1, D-106).
+- T-VIS-026 (`visual-booking.spec.ts`): the state word is `, done` at the end of the item and not `(done)` in brackets (D-107). The new check is stricter.
+- T-VIS-029 (`visual-booking.spec.ts`): the placeholder rules use `--session-row-h` and `--quote-h`, not `3.5rem` and `12rem` (D-109).
+- T-VIS-023 (`visual-details.spec.ts`) and T-UX-031 (`booking-layout.spec.ts`): the link of the booking card is "Book this class" and the head band has no link (D-108).
 
 ## Batch 9c.1: Specification and decisions      Part 9c. Services touched: docs
 
