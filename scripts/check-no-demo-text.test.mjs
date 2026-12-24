@@ -2,7 +2,7 @@
 // check exists (K-9.3.1). The test of the real tree (T-UX-006) was added in K-9.4.1, before the copy rewrite, and passes after K-9.4.2.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -103,4 +103,17 @@ test('T-UX-001: the command exits non-zero for a folder with a demo string and z
 
 test('T-UX-006: the real source tree passes the check (this is how the check runs in CI, without a workflow change)', () => {
   assert.deepEqual(checkDir(join(import.meta.dirname, '..', 'frontend')), []);
+});
+
+test('T-UX-011: the cancellation policy text is the same in seed.json, the generated seed and the contract example (D-86)', () => {
+  const root = join(import.meta.dirname, '..');
+  const NEW = 'Cancel in the app up to the session start. No payment is taken.';
+  const seed = JSON.parse(readFileSync(join(root, 'contracts/seed.json'), 'utf8'));
+  assert.equal(seed.classes.length, 6);
+  for (const c of seed.classes) assert.equal(c.cancellation_policy, NEW);
+  const generated = readFileSync(join(root, 'frontend/src/app/core/api/demo-seed.ts'), 'utf8');
+  assert.equal(generated.split(`"cancellation_policy": "${NEW}"`).length - 1, 6);
+  const detail = JSON.parse(readFileSync(join(root, 'contracts/classes.detail.response.json'), 'utf8'));
+  assert.equal(detail.body.cancellation_policy, NEW);
+  for (const text of [JSON.stringify(seed), generated, JSON.stringify(detail)]) assert.ok(!text.includes('Fictional studio: no payment is taken'));
 });

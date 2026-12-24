@@ -19,7 +19,7 @@ export const DEMO_SEED = {
       "included": "Clay, tools, an apron and firing of two pieces.",
       "what_to_bring": "Short nails and clothes that can get clay on them.",
       "accessibility_notes": "Ground floor room, step-free entrance, one wheel station that can be used seated.",
-      "cancellation_policy": "Cancel in the app up to the session start. Fictional studio: no payment is taken.",
+      "cancellation_policy": "Cancel in the app up to the session start. No payment is taken.",
       "tags": "wheel throwing beginner",
       "picture": "wheel"
     },
@@ -38,7 +38,7 @@ export const DEMO_SEED = {
       "included": "Clay, tools, an apron and firing of two pieces.",
       "what_to_bring": "Clothes that can get clay on them.",
       "accessibility_notes": "Ground floor room, step-free entrance, tables at a seated height.",
-      "cancellation_policy": "Cancel in the app up to the session start. Fictional studio: no payment is taken.",
+      "cancellation_policy": "Cancel in the app up to the session start. No payment is taken.",
       "tags": "bowl pinch coil beginner",
       "picture": "bowl"
     },
@@ -57,7 +57,7 @@ export const DEMO_SEED = {
       "included": "Glazes, brushes, tiles and a second firing.",
       "what_to_bring": "One fired piece from an earlier class.",
       "accessibility_notes": "Ground floor room, step-free entrance, brushes with thick handles on request.",
-      "cancellation_policy": "Cancel in the app up to the session start. Fictional studio: no payment is taken.",
+      "cancellation_policy": "Cancel in the app up to the session start. No payment is taken.",
       "tags": "glaze colour finish",
       "picture": "glaze"
     },
@@ -76,7 +76,7 @@ export const DEMO_SEED = {
       "included": "Clay, tools, a small apron and firing of one piece.",
       "what_to_bring": "A grown-up who stays for the whole hour.",
       "accessibility_notes": "Ground floor room, step-free entrance, low tables.",
-      "cancellation_policy": "Cancel in the app up to the session start. Fictional studio: no payment is taken.",
+      "cancellation_policy": "Cancel in the app up to the session start. No payment is taken.",
       "tags": "kids play family",
       "picture": "kids"
     },
@@ -95,7 +95,7 @@ export const DEMO_SEED = {
       "included": "Clay, tools, an apron, a glaze colour and firing of one mug.",
       "what_to_bring": "Short nails and clothes that can get clay on them.",
       "accessibility_notes": "Ground floor room, step-free entrance, seated work stations.",
-      "cancellation_policy": "Cancel in the app up to the session start. Fictional studio: no payment is taken.",
+      "cancellation_policy": "Cancel in the app up to the session start. No payment is taken.",
       "tags": "mug handle",
       "picture": "mug"
     },
@@ -114,7 +114,7 @@ export const DEMO_SEED = {
       "included": "Clay, tools, an apron and firing of one vase.",
       "what_to_bring": "Short nails and clothes that can get clay on them.",
       "accessibility_notes": "Ground floor room, step-free entrance, one station that can be used seated.",
-      "cancellation_policy": "Cancel in the app up to the session start. Fictional studio: no payment is taken.",
+      "cancellation_policy": "Cancel in the app up to the session start. No payment is taken.",
       "tags": "vase advanced",
       "picture": "vase"
     }
