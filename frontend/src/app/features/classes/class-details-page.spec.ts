@@ -62,7 +62,7 @@ describe('F-CLS-01 class details', () => {
 
   it('T-CLS-003: the page sets its own title, description and canonical URL', async () => {
     await openApp('/classes/wheel-throwing-basics', provide);
-    expect(document.title).toBe(`${wheel.title} | Studio booking`);
+    expect(document.title).toBe(`${wheel.title} | Kiln and Clay Studio`);
     expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(wheel.summary);
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(`${SITE_URL}classes/wheel-throwing-basics/`);
   });
@@ -80,7 +80,7 @@ describe('F-CLS-02 unknown slug', () => {
     expect(el.querySelector('main h1')?.textContent).toBe('We could not find that page');
     expect(Array.from(el.querySelectorAll('main a')).some((a) => a.getAttribute('href') === '/classes')).toBe(true);
     expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
-    expect(document.title).toBe('404 Page not found | Studio booking');
+    expect(document.title).toBe('404 Page not found | Kiln and Clay Studio');
   });
 
   it('T-CLS-005: a failure that is not a missing class shows a message with Retry, not the 404 page', async () => {

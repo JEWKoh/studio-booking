@@ -52,10 +52,15 @@ describe('F-UX-01 sticky header offset', () => {
     const css = allCss();
     expect(css).not.toMatch(/--sticky-header-h:\s*7rem/);
     expect(css).not.toContain('.demo-strip');
-    // one token value per width range, and the header is never shorter than it
+    // From 48rem the header is sticky and always has two rows (brand and theme, then the navigation), so one value holds at every wider width.
     expect(mediaBlock(css, /min-width:\s*48rem/)).toMatch(/--sticky-header-h:\s*8rem/);
-    expect(mediaBlock(css, /min-width:\s*72rem/)).toMatch(/--sticky-header-h:\s*4\.5rem/);
     expect(mediaBlock(css, /min-width:\s*48rem/)).toMatch(/min-block-size:\s*var\(--sticky-header-h\)/);
+    expect(mediaBlock(css, /min-width:\s*72rem/)).not.toMatch(/--sticky-header-h/);
+  });
+
+  it('T-UX-019: the two rows are fixed by the layout (navigation on its own row), so the token cannot fall below the header', () => {
+    const wide = mediaBlock(allCss(), /min-width:\s*48rem/);
+    expect(wide).toMatch(/\.site-nav\s*\{[^}]*flex-basis:\s*100%/);
   });
 });
 
