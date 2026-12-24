@@ -335,7 +335,7 @@ Completion list of Part 9b (all batches done in the sandbox; nothing was seen in
 - 9b.7: class details (T-VIS-022 to T-VIS-025).
 - 9b.8: stepper, summary, placeholders, bottom bars, confirmation (T-VIS-026 to T-VIS-031).
 - 9b.9: close-out tests (T-VIS-032 to T-VIS-034, T-VIS-038, T-VIS-042 to T-VIS-045), D-103, UIUX.md 4.10, docs/UX-REFINEMENT.md Pass 2, docs/UX-CASE-STUDY.md, docs/ACCESSIBILITY.md, PROGRESS.md.
-- Bundle: initial total 314244 before, 334091 after (6.3 percent, D-103), limit 351953.
+- Bundle: initial total 314244 before, 334021 after (6.3 percent, D-103), limit 351953.
 - Status: built, not merged. Open: the visual effect and the layout shift are unverified until the owner's screenshots and `e2e.yml` run on the merged commit; `layout-shift-budget.json` is not edited.
 
 ## 5. Contracts and shared constants (defined once)
