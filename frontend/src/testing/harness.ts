@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { appConfig } from '../app/app.config';
 import { App } from '../app/app';
 import { BookingApi } from '../app/core/api/booking-api';
+import { CUTOFF_DAY, studioDayOf } from '../app/core/cutoff';
 import { DEMO_OPTIONS, DemoBookingApi } from '../app/core/api/demo-booking-api';
 
 /** The day the demo data is built for in component tests (a Monday, so the studio is closed that day). */
@@ -18,6 +19,7 @@ export async function openApp(url: string, providers: Provider[] = []) {
     providers: [
       ...appConfig.providers,
       { provide: DEMO_OPTIONS, useValue: { now: () => TEST_NOW } },
+      { provide: CUTOFF_DAY, useValue: studioDayOf(TEST_NOW) }, // the calendar allows no day before 4 January 2027
       { provide: BookingApi, useClass: DemoBookingApi },
       ...providers,
     ],
