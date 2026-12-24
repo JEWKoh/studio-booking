@@ -303,10 +303,11 @@ test('T-PROOF-018: the reach actions of the corpus tests reserve from the same b
   // book() reserves itself: callers must not reserve the same booking a second time.
   assert.doesNotMatch(E2E.slice(E2E.indexOf('async function bookOne'), E2E.indexOf('async function lookUp')), /reserve\('booking_create'/);
   assert.doesNotMatch(section('T-PROOF-011', 'T-PROOF-012'), /reserve\('booking_create'/);
-  // The catalog read of openSession is a request the page event does not see: it is logged by hand.
-  assert.match(E2E.slice(E2E.indexOf('async function openSession')), /noteRequest\('catalog_read'\)/);
-  assert.doesNotMatch(E2E.slice(E2E.indexOf('async function openSession'), E2E.indexOf('const choice')), /apiLog\.push/);
-  assert.match(REACH.slice(REACH.indexOf('async function openSession')), /noteRequest\('catalog_read'\)/);
+  // The catalog read of openSession is a request the page event does not see: it is logged by hand (readSessions of sink-reach.ts, the one
+  // place that reads the sessions of the suite since K-8.11.1; proof.e2e.ts has no copy of it).
+  assert.doesNotMatch(E2E, /async function openSession/, 'proof.e2e.ts takes openSession from sink-reach.ts');
+  assert.doesNotMatch(E2E, /apiLog\.push/);
+  assert.match(REACH.slice(REACH.indexOf('async function readSessions')), /noteRequest\('catalog_read'\)/);
 });
 
 test('T-PROOF-004: the axe sweep visits the empty, loading, error and full states', () => {
@@ -642,10 +643,8 @@ test('T-PROOF-001: walkByKeyboard and every wait for a result after a submit or 
 
 test('T-PROOF-018: a 429 of the page and of page.request is counted for the test that saw it, and the per-test count is recorded', () => {
   assert.match(E2E.slice(E2E.indexOf('function track')), /if \(r\.status\(\) === 429\) \{[^}]*noteLimited\(\)/);
-  for (const [name, source] of [['proof.e2e.ts', E2E], ['sink-reach.ts', REACH]]) {
-    const open = source.slice(source.indexOf('async function openSession'));
-    assert.match(open.slice(0, 900), /response\.status\(\) === 429\) \{\n\s+noteLimited\(\)/, `${name}: openSession counts its own 429`);
-  }
+  const read = REACH.slice(REACH.indexOf('async function readSessions'));
+  assert.match(read.slice(0, 900), /response\.status\(\) === 429\) \{\n\s+noteLimited\(\)/, 'sink-reach.ts: the sessions read counts its own 429');
   const dir = mkdtempSync(join(tmpdir(), 'proof-'));
   recordRequests(dir, 'T-PROOF-001', { per_scope: { booking_lookup: 1 }, rate_limited: 3 }, 500);
   assert.equal(JSON.parse(readFileSync(join(dir, 'proof-report.json'), 'utf8')).requests.per_test['T-PROOF-001'].rate_limited, 3);

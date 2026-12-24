@@ -577,6 +577,7 @@ test('T-SEC-051: the counts of proof.e2e.ts in the plan are the reserve() calls 
   assert.match(reach, /await reserve\('catalog_read', PAGE_READS\);\n  await reserve\('booking_lookup'\);/, 'lookUp() reserves the page reads first, the look-up last');
   const rows = proofOf().parts;
   assert.equal(rows.find((p) => p.what.startsWith('T-PROOF-001')).calls.catalog_read, 72);
+  assert.equal(rows.find((p) => p.what.startsWith('openSession of each walkByKeyboard')).calls.catalog_read, 3, 'one seat read for each of the 3 walks (K-8.11.1)');
   assert.equal(rows.find((p) => p.what.startsWith('T-PROOF-003')).times, 6);
 });
 
