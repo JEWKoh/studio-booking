@@ -1998,6 +1998,45 @@ main > app-class-details-page {
   margin-block: 0 var(--s-3);
 }
 
+/* The list of the chosen day (F-CAL-05). The panel keeps the height of a typical day while the sessions load, so what follows it does not move:
+   one row for a class, the six classes of "All classes" with their name and facts (NF-CAL-01, D-117). A day with more rows pushes the rest down. */
+.day-panel {
+  min-block-size: calc(var(--session-row-h) + 6rem);
+}
+
+.day-panel.is-all {
+  min-block-size: calc(6 * (var(--session-row-h) + 5.5rem) + 6rem);
+}
+
+.day-status {
+  min-block-size: calc(2 * var(--lh-body) * var(--text-base));
+  margin-block: var(--s-2);
+  font-weight: 600;
+}
+
+.class-group {
+  margin-block: var(--s-4);
+}
+
+.class-group h3 {
+  margin-block: 0 var(--s-2);
+}
+
+.class-group .facts {
+  margin-block: 0 var(--s-2);
+  padding: 0;
+}
+
+.class-group-skeleton {
+  min-block-size: 7rem;
+  margin-block: var(--s-3);
+  border-radius: var(--r-md);
+}
+
+.flow-after {
+  min-inline-size: 0;
+}
+
 /* The placeholders take the size of what replaces them, so nothing below them moves (D-109). */
 .session.skeleton-card {
   padding: 0;
@@ -2065,6 +2104,20 @@ main > app-class-details-page {
 
   .summary-toggle {
     display: none;
+  }
+
+  /* Step 1: the content is the filters, the calendar and the list (row 1) and the price and Continue (row 2); the summary card stays beside both. */
+  .flow-time > .summary-card {
+    grid-row: 1 / span 2;
+  }
+
+  .flow-time > .summary-skeleton {
+    grid-row: 1 / span 2;
+  }
+
+  .flow-time > .flow-after {
+    grid-column: 1;
+    grid-row: 2;
   }
 }
 
