@@ -296,3 +296,37 @@ Feature: Visual design
     Given the specification, the design and the decisions
     When they are read
     Then each says that widths, wrapping and layout shift are calculated and unverified until the owner's screenshots and the next e2e run
+
+  # Part 9e: three display bugs seen on a phone (390 px). The visual result is unverified until the owner's screenshots; no browser ran.
+
+  # F-VIS-16 (Part 9e)
+
+  @F-VIS-16 @part9e
+  Scenario: The price table caption is a full-width block on a phone
+    Given a window 40rem wide or narrower
+    When the price breakdown is shown
+    Then the caption "Price breakdown" is a block as wide as the table and the table keeps its caption, header cells and ARIA roles
+
+  # F-VIS-17 (Part 9e)
+
+  @F-VIS-17 @part9e
+  Scenario: Hidden text never makes the page taller
+    Given any page
+    When the live region and the visually hidden text are clipped to one pixel and the live region is fixed
+    Then the scroll height of the page equals the bottom of the footer
+
+  # F-VIS-18 (Part 9e)
+
+  @F-VIS-18 @part9e
+  Scenario: The Home steps are one compact row each on a phone
+    Given a window narrower than 40rem
+    When "How booking works" is shown
+    Then each of the three steps is one row of at most 88 px with the number, the icon and the text, in the same ordered list and sage band
+
+  # NF-VIS-12 (Part 9e)
+
+  @NF-VIS-12 @part9e
+  Scenario: Part 9e changes look only
+    Given the e2e files, the workflows and the layout shift budget
+    When the Part 9e diff is read
+    Then none of them changed and the documents say that no browser ran

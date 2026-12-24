@@ -375,6 +375,15 @@ Completion list of Part 9c (all batches built in the sandbox; no browser ran, no
 - Bundle: initial total 334021 before (Part 9b), 336274 after Part 9c (D-111), 336587 after Part 9d (D-112), limit 351953.
 - Status: built, unverified in a browser. Open: the header, stepper, bar, card and phone layout at 320 to 430 px, the axe result at 320, 768 and 1280 px and the layout shift of `/book/time` (target below 0.1) wait for the owner's screenshots and `e2e.yml` with `commit_proof`; `layout-shift-budget.json` is not edited.
 
+### 4.13 Part 9e: Display bugs on a phone
+
+- Services involved: frontend, docs. Backend, API, contracts, limits, seed, e2e files, workflows and `layout-shift-budget.json` are not changed.
+- Needs: Part 9d merged (pull request #20). Part 9e is a new branch `part-9e-display-bugs` and one new pull request.
+- Rules: look only; the rules of Part 9c stay (no dependency, font, raster image or external request, bundle cap 351953 bytes, WCAG 2.2 AA, wording rule). No browser ran: the result is unverified until the owner's screenshots.
+- Why: the owner saw three bugs on a real iPhone (390 px) and in Chrome: the price table caption drawn one letter per line (14 px wide), 27 px of empty page below the footer on the review page (scroll height 2085 px, footer bottom 2058 px), and Home step cards of about 160 px each. D-113.
+- Requirements are F-VIS-16 to F-VIS-18 and NF-VIS-12 (`.kiro/specs/part-9e-display-bugs/requirements.md`, scenarios in `features/visual.feature` tagged `@part9e`, tests T-VIS-070 to T-VIS-077).
+- Batches: 9e.1 specification, 9e.2 tests, 9e.3 fixes (F-VIS-16, F-VIS-17, F-VIS-18), 9e.4 close-out.
+
 ## 5. Contracts and shared constants (defined once)
 
 Other files refer to these sections and never redefine them. Numbers here are written once; a change is made here and in nowhere else.
@@ -766,6 +775,9 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | F-VIS-13 | Time page placeholders with the final height | 9c | 9c.5 | FE | visual |
 | F-VIS-14 | Whole class card clickable through its one link | 9c | 9c.4 | FE | visual |
 | F-VIS-15 | Phone check: no overflow, no clipped text, no wrapped button label, target sizes | 9c | 9c.6 | FE | visual |
+| F-VIS-16 | The price table keeps its caption when it becomes blocks | 9e | 9e.3 | FE | visual |
+| F-VIS-17 | A visually hidden element never makes the page taller | 9e | 9e.3 | FE | visual |
+| F-VIS-18 | Compact Home steps under 640 px | 9e | 9e.3 | FE | visual |
 
 ### 11.2 Non-functional requirements (92)
 
@@ -870,8 +882,9 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | NF-VIS-09 | Look and feel only: selectors, names, behaviour and the wording rule stay | 9c | 9c.6 | FE | visual |
 | NF-VIS-10 | Accessibility: WCAG 2.2 AA, names, targets, contrast of new pairs | 9c | 9c.6 | FE | visual |
 | NF-VIS-11 | Documents say that no browser ran | 9c | 9c.6 | DOC | visual |
+| NF-VIS-12 | Part 9e changes look only and says it was not seen | 9e | 9e.4 | FE | visual |
 
-Totals: 104 functional and 99 non-functional requirements (203). NF-TST-02 and NF-PRC-01 repeat as tasks in later batches (rollout). Cross-cutting browser behaviour is implemented where each component is built and proven end to end by F-PROOF-01 to F-PROOF-08.
+Totals: 107 functional and 100 non-functional requirements (207). NF-TST-02 and NF-PRC-01 repeat as tasks in later batches (rollout). Cross-cutting browser behaviour is implemented where each component is built and proven end to end by F-PROOF-01 to F-PROOF-08.
 
 ## 12. Known limitations
 
