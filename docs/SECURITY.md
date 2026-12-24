@@ -166,11 +166,11 @@ The browser run waits for the limits of [SPEC.md section 5.4](../SPEC.md) and ne
 | manage-email | 75 (full) | catalog_read 3 | 0.05 |
 | review-name | 13 (sampled (13 of 54)) | catalog_read 27, quote 13 | 0.45 |
 | review-email | 3 (sampled (3 of 3)) | catalog_read 7, quote 3 | 0.12 |
-| confirmation-name | 13 (sampled (13 of 54)) | catalog_read 52, booking_create 13 | 1.30 |
-| confirmation-email | 3 (sampled (3 of 3)) | catalog_read 12, booking_create 3 | 0.30 |
-| manage-name | 13 (sampled (13 of 54)) | catalog_read 91, booking_create 13, booking_lookup 13 | 1.52 |
-| manage-email-shown | 3 (sampled (3 of 3)) | catalog_read 21, booking_create 3, booking_lookup 3 | 0.35 |
-| ics-content | 13 (sampled (13 of 54)) | catalog_read 52, booking_create 13 | 1.30 |
+| confirmation-name | 13 (sampled (13 of 54)) | catalog_read 52, booking_create 13, quote 13 | 1.30 |
+| confirmation-email | 3 (sampled (3 of 3)) | catalog_read 12, booking_create 3, quote 3 | 0.30 |
+| manage-name | 13 (sampled (13 of 54)) | catalog_read 91, booking_create 13, booking_lookup 13, quote 13 | 1.52 |
+| manage-email-shown | 3 (sampled (3 of 3)) | catalog_read 21, booking_create 3, booking_lookup 3, quote 3 | 0.35 |
+| ics-content | 13 (sampled (13 of 54)) | catalog_read 52, booking_create 13, quote 13 | 1.30 |
 | admin-booking-list | 13 (sampled (13 of 54)) | none | 0.00 |
 | Total of T-SEC-051 | | | 14.82 |
 
@@ -180,8 +180,11 @@ The proof tests (`proof.e2e.ts`) count the calls of their `reserve()` lines (axe
 |---|---|---|
 | Set-up and restart (assumed) | | 10.00 |
 | T-SEC-051 (table above) | | 14.82 |
-| proof.e2e.ts | catalog_read 593, booking_create 20, booking_lookup 11, booking_change 6 | 9.88 |
-| Total of the e2e job | | 34.70 |
+| Wait for an empty rate window before T-PROOF-001 (at most 61 s, once) | | 1.02 |
+| proof.e2e.ts | catalog_read 600, quote 49, booking_create 20, booking_lookup 11, booking_change 6 | 10.00 |
+| Total of the e2e job | | 35.83 |
+
+Since K-8.10.1 the job has one more line: the wait for an empty rate window. Playwright starts one worker for each project (`sinks` and `proof` in `playwright.config.ts`), so the proof worker did not know what T-SEC-051 had sent in its last minute. The `Budget` now writes the calls it records to `rate-window.json` in the proof folder (`PROOF_DIR`, times only) and the next worker starts from that file. The first test of `proof.e2e.ts` calls `budget.idle()`, which returns when no scope has a recorded call in the last 61 seconds: at most 61 s once (1.02 minutes), counted in the table. T-SEC-051 stays 14.82 minutes, under 15; the job is 35.83 minutes, under 40. The reserves also gained the quote of the review page (`book()`, walk, `visit()` of the time and review pages) and two catalog reads; no scope with a small limit became the slowest one.
 
 The estimate of D-76 counted `catalog_read` alone. Since K-8.9.1 the `price-code` reach action opens the page once, clicks "Have a code?" and then, for each entry, fills `#price-code` and presses Apply, so the 16 `discount_apply` calls of the table are made by the action itself (one `reserve('discount_apply')` per press). The table did not change.
 
