@@ -431,7 +431,12 @@ Completion list of Part 9g (built in the sandbox; No browser ran, nothing was se
 - Requirements are F-CAL-01 to F-CAL-07 and NF-CAL-01 to NF-CAL-04 (`.kiro/specs/part-10-calendar/requirements.md`, scenarios in `features/calendar.feature` tagged `@part10`, tests T-CAL-001 to T-CAL-054).
 - Batches: 10.1 specification, 10.2 tests, 10.3 calendar, 10.4 time page and Pages clock, 10.5 contrast and end-to-end helpers, 10.6 close-out.
 
-Completion list of Part 10 (built in the sandbox; no browser ran, nothing was seen): filled in at 10.6.
+Completion list of Part 10 (built in the sandbox; no browser ran, nothing was seen):
+- 10.3: `core/calendar.ts` (grid of six rows, names, key moves, Monday first), `core/cutoff.ts`, `ui/day-calendar.ts` with its style rules (T-CAL-001 to T-CAL-022).
+- 10.4: the time page (filters, calendar, day list, summary below, one request per class choice), `DemoOptions.firstDay` and the fixed Pages clock (`PAGES_CUTOFF_DAY` 2026-12-28) (T-CAL-023 to T-CAL-044, T-CAL-049 to T-CAL-053).
+- 10.5: `CALENDAR_PAIRS` (242 pairs in all), the e2e seat with its day and `chooseDay` in the keyboard walk (T-CAL-045 to T-CAL-047).
+- 10.6: bundle budget 341856 (D-119), D-117 and D-118, UIUX.md 4.14, UX case study, PROGRESS.md, close-out tests (T-CAL-048, T-CAL-054).
+- Status: built, unverified in a browser; the owner's check and e2e run decide.
 
 ## 5. Contracts and shared constants (defined once)
 
