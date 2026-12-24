@@ -78,6 +78,7 @@ Work rules for Parts (full text in sections 8 to 10):
 | 7 Resilience (`part-7-resilience`) | 7.1 review; 7.2 scoped throttles and Retry-After handling; 7.3 parallel-request tests against the real server; 7.4 recovery, offline banner, interceptor, double-submit guard, time zone test, corpus wiring, CSP enforced; 7.5 coverage report | Limits, concurrency proof, error recovery, enforced CSP |
 | 8 Proof (`part-8-proof`) | 8.1 review; 8.2 Playwright suites; 8.3 e2e.yml with real backend, screenshots, proof-report.json, restart test, proof branch job; 8.4 UX case study and README with proof; 8.5 junior review and final README check | Proof artifacts from a real run, UX case study, final README |
 | 9 UI and UX refinement (`part-9-ux-refine`) | 9.1 review of Part 8; 9.2 audit, specification and decisions; 9.3 no-demo check; 9.4 copy rewrite; 9.5 shell and Home; 9.6 Classes cards, skeleton and motion; 9.7 booking pages and Manage; 9.8 close-out | Pages without a demo notice, header and footer of a finished studio site, a Home landing page, Classes skeleton that reserves the card size, one motion rule, same behaviour and API |
+| 9b Visual design (`part-9b-visual-design`) | 9b.1 senior review of Part 9; 9b.2 specification, tokens and decisions; 9b.3 colour tokens and the contrast script; 9b.4 shell: header, menu, theme button, footer and the layout-shift fixes; 9b.5 Home; 9b.6 class cards and the Classes page; 9b.7 class details; 9b.8 booking flow and confirmation; 9b.9 close-out | A designed look in both themes: sticky header with a menu, a colourful Home with a still life, tinted class cards, filters behind a button on a phone, a booking bar, a stepper with states, an animated confirmation; same behaviour and API |
 
 ### 4.2 Part 1: Platform skeleton
 
@@ -292,6 +293,40 @@ Completion list of Part 9 (all batches done in the sandbox; nothing was seen in 
 - Bundle: initial total 309648 at the start, 314244 at the end, limit 325130 (D-90 to D-92).
 - Status: built, not merged. Open: the visual effect and the layout shift are unverified until `e2e.yml` runs on the merged commit; the owner then updates the README proof and may lower `layout-shift-budget.json`.
 
+### 4.11 Part 9b: Visual design
+
+- Services involved: frontend, scripts, docs. Backend, API, contracts, limits, seed numbers, workflows and the layout-shift budget file are not changed.
+- Needs: Part 9 merged (PR #19 is merged).
+- Rules: look and feel only; behaviour, messages' meaning, booking rules and the wording rule of Part 9 (no demo wording) stay. System fonts, no web font, no raster image, no new dependency, no external request (CSP: own origin only). The four design skills of D-84 are read again in full from a directory outside the repository and are guidance only; nothing of them is stored (D-96). The visual result and the layout shift are unverified until the owner's screenshots and the next e2e run (`e2e.yml` with commit_proof).
+- Requirements are F-VIS-01 to F-VIS-08 and NF-VIS-01 to NF-VIS-07 (text in `.kiro/specs/part-9b-visual-design/requirements.md`, scenarios in `features/visual.feature`, tests T-VIS-001 to T-VIS-045).
+
+#### Batch 9b.1: Senior review of Part 9
+Service: docs. Depends on: Part 9 merged. Covers: NF-PRC-01 (rollout)
+
+#### Batch 9b.2: Specification, tokens and decisions
+Service: docs. Depends on: 9b.1. Covers: documents only (this section, requirements, design, tasks, features/visual.feature, D-96 and later, UIUX.md tokens)
+
+#### Batch 9b.3: Colour tokens and the contrast script
+Service: scripts, frontend. Depends on: 9b.2. Covers: F-VIS-08, NF-VIS-01
+
+#### Batch 9b.4: Shell, header, menu, theme button, footer and layout-shift fixes
+Service: frontend. Depends on: 9b.3. Covers: F-VIS-01, NF-VIS-02, NF-VIS-03
+
+#### Batch 9b.5: Home
+Service: frontend. Depends on: 9b.4. Covers: F-VIS-02
+
+#### Batch 9b.6: Class cards and the Classes page
+Service: frontend. Depends on: 9b.5. Covers: F-VIS-03, F-VIS-04
+
+#### Batch 9b.7: Class details
+Service: frontend. Depends on: 9b.6. Covers: F-VIS-05
+
+#### Batch 9b.8: Booking flow and confirmation
+Service: frontend. Depends on: 9b.7. Covers: F-VIS-06, F-VIS-07
+
+#### Batch 9b.9: Close-out
+Service: docs, scripts. Depends on: 9b.8. Covers: NF-VIS-04, NF-VIS-05, NF-VIS-06, NF-VIS-07
+
 ## 5. Contracts and shared constants (defined once)
 
 Other files refer to these sections and never redefine them. Numbers here are written once; a change is made here and in nowhere else.
@@ -488,8 +523,8 @@ Nothing is copied between owners except by an explicit named action.
 
 ## 7. Test targets and ID rules
 
-- IDs follow FRAMEWORK.md 1.1. Requirement areas (F-): DATA, SHELL, CAT, API, SRCH, CLS, PAGE, DEMO, SESS, TIME, PRICE, BOOK, MAN, RATE, CONC, REC, PROOF, UX. Non-functional areas (NF-): CI, SEC, TST, DB, A11Y, DM, FE, PERF, SEO, API, PRICE, PRIV, ST, TIME, DOC, PRC, UX. T-IDs use the same area code (`T-SEC-007`) and name the F-ID or NF-ID they cover (one each).
-- Gherkin: `features/<area>.feature`, written before the code, every scenario tagged with exactly one requirement tag (`@F-CAT-01`) and one part tag (`@part2`). Files: `data`, `shell`, `catalog`, `demo`, `scheduling`, `pricing`, `booking`, `manage`, `resilience`, `proof`, `security`, `accessibility`, `darkmode`, `seo`, `quality`, `ux`.
+- IDs follow FRAMEWORK.md 1.1. Requirement areas (F-): DATA, SHELL, CAT, API, SRCH, CLS, PAGE, DEMO, SESS, TIME, PRICE, BOOK, MAN, RATE, CONC, REC, PROOF, UX, VIS. Non-functional areas (NF-): CI, SEC, TST, DB, A11Y, DM, FE, PERF, SEO, API, PRICE, PRIV, ST, TIME, DOC, PRC, UX, VIS. T-IDs use the same area code (`T-SEC-007`) and name the F-ID or NF-ID they cover (one each).
+- Gherkin: `features/<area>.feature`, written before the code, every scenario tagged with exactly one requirement tag (`@F-CAT-01`) and one part tag (`@part2`). Files: `data`, `shell`, `catalog`, `demo`, `scheduling`, `pricing`, `booking`, `manage`, `resilience`, `proof`, `security`, `accessibility`, `darkmode`, `seo`, `quality`, `ux`, `visual`.
 - Test names carry the T-ID: backend `def test_T_CAT_004_...`, frontend `it("T-SRCH-004: ...")`.
 - Levels: backend unit and API tests (pytest-django), frontend unit and component tests (Vitest), contract tests on both sides over `contracts/`, parallel-request tests against the real server, hostile-corpus tests, Playwright with axe in GitHub Actions only.
 - Coverage (FRAMEWORK.md 5, per package): domain logic 90 percent, API handlers 80 percent, UI components 70 percent. Reported in batch X.last of each Part.
@@ -668,6 +703,14 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | F-UX-06 | Confirmation and Manage presentation | 9 | 9.7 | FE | ux |
 | F-UX-07 | Visitor-visible copy without demo wording | 9 | 9.4 | FE | ux |
 | F-UX-08 | Truthful lines about payment, rates and storage | 9 | 9.4 | FE | ux |
+| F-VIS-01 | Sticky header with brand, menu, one theme button | 9b | 9b.4 | FE | visual |
+| F-VIS-02 | Home as a designed landing page | 9b | 9b.5 | FE | visual |
+| F-VIS-03 | Tinted class card with one tab stop | 9b | 9b.6 | FE | visual |
+| F-VIS-04 | Classes page with search icon and filters behind a button | 9b | 9b.6 | FE | visual |
+| F-VIS-05 | Class details with a coloured head and a booking card or bar | 9b | 9b.7 | FE | visual |
+| F-VIS-06 | Booking flow with a stepper and a summary | 9b | 9b.8 | FE | visual |
+| F-VIS-07 | Confirmation with an animated check and a framed reference | 9b | 9b.8 | FE | visual |
+| F-VIS-08 | Design tokens, type scale and link rule in both themes | 9b | 9b.3 | FE | visual |
 
 ### 11.2 Non-functional requirements (88)
 
@@ -761,8 +804,15 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | NF-UX-05 | Contrast unchanged | 9 | 9.8 | CI | ux |
 | NF-UX-06 | Reflow, zoom, target size and focus unchanged | 9 | 9.7 | FE | ux |
 | NF-UX-07 | Documents and attribution stay true | 9 | 9.8 | DOC | ux |
+| NF-VIS-01 | Contrast of every colour pair, both themes | 9b | 9b.3 | CI | visual |
+| NF-VIS-02 | Layout shift: nothing that loads moves what is shown | 9b | 9b.4 | FE | visual |
+| NF-VIS-03 | Motion stays short, token-based and optional | 9b | 9b.4 | FE | visual |
+| NF-VIS-04 | Bundle within 12 percent of Part 9 | 9b | 9b.9 | CI | visual |
+| NF-VIS-05 | Accessibility does not go down | 9b | 9b.9 | FE | visual |
+| NF-VIS-06 | The selectors, names and key order of the e2e specs stay | 9b | 9b.9 | FE | visual |
+| NF-VIS-07 | Documents stay true, no external request | 9b | 9b.9 | DOC | visual |
 
-Totals: 89 functional and 88 non-functional requirements (177). NF-TST-02 and NF-PRC-01 repeat as tasks in later batches (rollout). Cross-cutting browser behaviour is implemented where each component is built and proven end to end by F-PROOF-01 to F-PROOF-08.
+Totals: 97 functional and 95 non-functional requirements (192). NF-TST-02 and NF-PRC-01 repeat as tasks in later batches (rollout). Cross-cutting browser behaviour is implemented where each component is built and proven end to end by F-PROOF-01 to F-PROOF-08.
 
 ## 12. Known limitations
 

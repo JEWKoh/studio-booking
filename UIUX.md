@@ -14,26 +14,63 @@ Status: Parts 1 to 8 are built; Part 9 refines look, layout and copy (SPEC.md 4.
 
 ### 2.1 Colour (two themes)
 
-Tokens are CSS custom properties. `:root` and `[data-theme="light"]` hold the light values, `[data-theme="dark"]` the dark values. With no `data-theme` attribute (theme choice "System"), `@media (prefers-color-scheme: dark)` selects the dark values. `theme-init.js` sets `data-theme` (only for Light and Dark) and `color-scheme` before first paint (NF-DM-02).
+Tokens are CSS custom properties. `:root` and `[data-theme="light"]` hold the light values, `[data-theme="dark"]` the dark values. With no `data-theme` attribute (theme choice "System"), `@media (prefers-color-scheme: dark)` selects the dark values. `theme-init.js` sets `data-theme` (only for Light and Dark) and `color-scheme` before first paint (NF-DM-02). Part 9b (D-97) adds a second accent hue (glaze teal), four section bands and six class tints. The dark theme is designed on its own (D-97): surfaces step lighter with height, accents are lighter and a little softer, bands are warm browns and greens that stay distinct from the page, and shadows are replaced by a 1 px ring.
 
 | Token | Role | Light | Dark |
 |---|---|---|---|
-| `--c-bg` | page background | #FBF7F2 | #1A1411 |
+| `--c-bg` | page background (cream paper) | #FBF7F2 | #1A1411 |
 | `--c-surface` | cards, fields, dialogs | #FFFFFF | #241C17 |
-| `--c-surface-2` | table header, skeleton | #F3EBE1 | #2E241E |
-| `--c-text` | body text | #2A211B | #F3EAE0 |
+| `--c-surface-2` | table header, skeleton, wells | #F3EBE1 | #2E241E |
+| `--c-text` | body text (ink) | #2B1E18 | #F5EBDD |
 | `--c-text-muted` | secondary text | #5E5147 | #C2B4A6 |
 | `--c-border` | borders of fields, buttons, cards (interface parts, 3:1) | #7D6E61 | #8F7F70 |
-| `--c-accent` | primary button fill, selected state | #A8472A | #E08A66 |
+| `--c-accent` | terracotta: primary button fill, selected state | #A8472A | #E58A67 |
 | `--c-on-accent` | text on accent | #FFFFFF | #1A1411 |
-| `--c-link` | links | #8C3A20 | #F0A585 |
+| `--c-link` | links in running text | #8C3A20 | #F0A585 |
 | `--c-focus` | focus ring | #0F5C63 | #7CC4CB |
 | `--c-success` | success text and icon | #1E6B3A | #7FD39A |
 | `--c-error` | error text and icon | #B3261E | #FF9A91 |
 | `--c-warning` | warning text and icon | #7A4F00 | #E3B450 |
 | `--c-info` | info text and icon | #1F4E79 | #8DBEF0 |
+| `--c-teal` | glaze teal: second accent, text and fill | #1D5C5A | #7CC4BE |
+| `--c-on-teal` | text on teal | #FFFFFF | #1A1411 |
+| `--c-band-sage` | sage band | #DDE8DC | #22302A |
+| `--c-band-butter` | butter band | #F6E3B4 | #352B1B |
+| `--c-band-clay` | deep clay band: hero and footer | #3B2218 | #3A2318 |
+| `--c-on-clay` | text and outline on the clay band | #FBF3EA | #F5EBDD |
+| `--c-on-clay-muted` | secondary text on the clay band | #E6D6C6 | #D9C9B8 |
+| `--c-focus-on-clay` | focus ring on the clay band | #7CC4CB | #7CC4CB |
 
-Rules: no component, template or SVG holds a colour value. Utilities and components read the variables (Tailwind theme maps `bg-bg`, `text-text`, `border-border`, `bg-accent` and so on to the variables). Illustrations and icons use `currentColor` and token variables. Disabled controls are exempt from contrast by WCAG, but still show a text reason where the action is unavailable. `forced-colors: active`: rely on system colours (`ButtonText`, `Canvas`, `Highlight`, `LinkText`), keep borders on buttons and fields, keep the focus ring as an `outline` (not `box-shadow`), and use `forced-color-adjust: auto` (default) everywhere except drawn pictures, which set `forced-color-adjust: none` only with `currentColor` fills.
+Class tints (D-97): one per class, used on its card, its details header and its drawing. The `tint` is the background, the `deep` is the glaze colour of the drawing; the drawing's lines are the ink. The tint follows the `picture` name of the class.
+
+| Token | Role | Light | Dark |
+|---|---|---|---|
+| `--c-tint-wheel` | wheel throwing tint | #F4D9CC | #3D2A22 |
+| `--c-deep-wheel` | wheel glaze | #A8472A | #E58A67 |
+| `--c-tint-bowl` | hand-building tint | #DDE8DC | #27332B |
+| `--c-deep-bowl` | bowl glaze | #4F6B4A | #9DBE93 |
+| `--c-tint-glaze` | glazing tint | #D3E8E6 | #1F3331 |
+| `--c-deep-glaze` | glaze glaze | #1D5C5A | #7CC4BE |
+| `--c-tint-kids` | small hands tint | #F6E3B4 | #3A3220 |
+| `--c-deep-kids` | small hands glaze | #9A6A12 | #E3B450 |
+| `--c-tint-mug` | mug tint | #F3D6D2 | #3C2628 |
+| `--c-deep-mug` | mug glaze | #B04A4A | #E59A9A |
+| `--c-tint-vase` | vase tint | #DCE5EE | #252F3B |
+| `--c-deep-vase` | vase glaze | #3F5F86 | #8FB1DC |
+
+Colours of the Home still life on the clay band (decorative, the same in both themes because the band is dark in both):
+
+| Token | Role | Light | Dark |
+|---|---|---|---|
+| `--c-art-1` | terracotta pot | #E58A67 | #E58A67 |
+| `--c-art-2` | teal pot | #7CC4BE | #7CC4BE |
+| `--c-art-3` | butter pot | #F6E3B4 | #F6E3B4 |
+| `--c-art-4` | sage pot | #DDE8DC | #DDE8DC |
+
+Shadows are tokens too and differ per theme: light `--shadow-1`, `--shadow-2` and `--shadow-bar` are soft warm drops; dark replaces them by a 1 px ring (`0 0 0 1px` of the text colour at 8 percent), so a card edge is visible without a glow. Forced colours drop shadows and keep borders.
+
+Rules: no component, template or SVG holds a colour value. Utilities and components read the variables (Tailwind theme maps `bg-bg`, `text-text`, `border-border`, `bg-accent` and so on to the variables). Illustrations and icons use `currentColor` and token variables. On the clay band the primary button is the cream `--c-on-clay` fill with clay text and the secondary button is a 2 px cream outline, because terracotta and teal fills do not reach 3 to 1 against the clay band in the light theme. Disabled controls are exempt from contrast by WCAG, but still show a text reason where the action is unavailable. `forced-colors: active`: rely on system colours (`ButtonText`, `Canvas`, `Highlight`, `LinkText`), keep borders on buttons and fields, keep the focus ring as an `outline` (not `box-shadow`), and use `forced-color-adjust: auto` (default) everywhere except drawn pictures, which set `forced-color-adjust: none` only with `currentColor` fills.
+
 
 ### 2.2 Other tokens
 
