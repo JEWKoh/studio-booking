@@ -5,6 +5,7 @@
 // before every burst of calls, waitForRetryAfter around the steps, and a check at the end that no minute went over a limit and no 429 came.
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Browser, type BrowserContextOptions, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { EXPECTED_CONSOLE, SHIFT_SCRIPT, layoutShiftBudget, noteLimited, noteRequest, overLimit, readCorpus, readCorpusModes, recordProof, recordRequests, recordSurvival, scopeOf, sharedBudget, suiteLog, takeCounts, unexpectedConsole, violationsError, waitForRetryAfter, waitShown } from './proof-lib.mjs';
@@ -15,7 +16,6 @@ import { LIMITS, PAGE_READS, book, choice, openSession, reach, recordFreeSeats, 
 // seed, D-78). Every flow that books takes its class and session from openSession() of sink-reach.ts (K-8.11.1).
 const SLUG = 'wheel-throwing-basics';
 const PLAIN = { name: 'Mei Tan', email: 'mei.tan@example.com' };
-const DRAFT_KEY = '3f2b8c1e-5a47-4d9e-8b21-6c0d9a7e4f10';
 const WIDTHS = [320, 768, 1280];
 const THEMES = ['light', 'dark'] as const;
 const ZOOMS = [200, 400];
@@ -122,9 +122,13 @@ async function lookUp(page: Page, reference: string): Promise<void> {
   });
 }
 
-/** Saves a draft of one participant, so that the review step opens without a booking write. */
+/**
+ * Saves a draft of one participant, so that the review step opens without a booking write. The idempotency key is new for every call: the
+ * draft is then booked (Confirm sends it as Idempotency-Key), and the server answers 409 E_IDEMPOTENCY_CONFLICT when one key comes with a
+ * different booking (SPEC.md 5.5). randomUUID() of Node is a version 4 UUID in lower case, the form the validator of kc.draft.v1 accepts (K-8.12.1).
+ */
 async function seedDraft(page: Page, seat: Seat): Promise<void> {
-  const draft = { version: 1, class: seat.slug, session: seat.session, participants: 1, ...PLAIN, key: DRAFT_KEY, quote: null };
+  const draft = { version: 1, class: seat.slug, session: seat.session, participants: 1, ...PLAIN, key: randomUUID(), quote: null };
   await visit(page, '/');
   await page.evaluate((text) => localStorage.setItem('kc.draft.v1', text), JSON.stringify(draft));
 }

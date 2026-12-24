@@ -3,6 +3,7 @@
 // GitHub Actions. Throttle-safe by design (SPEC.md 5.4, D-28): every 429 is answered by waiting the seconds of Retry-After
 // (waitForRetryAfter in proof-lib.mjs), never by a bypass.
 import type { APIRequestContext, Page } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseSpecRates } from '../../scripts/check-no-bypass.mjs';
@@ -17,7 +18,6 @@ export type Entry = { id: string; category: string; value: string; expect: Recor
 export type Reach = { open?: (page: Page) => Promise<void>; enter: (page: Page, value: string, entry: Entry) => Promise<void> };
 
 const PLAIN = { name: 'Mei Tan', email: 'mei.tan@example.com' };
-const DRAFT_KEY = '3f2b8c1e-5a47-4d9e-8b21-6c0d9a7e4f10';
 
 const waitForRetryAfter = (page: Page, step: () => Promise<void>) => retryAfter(page, step);
 
@@ -233,7 +233,7 @@ const review = (field: 'name' | 'email'): Reach => {
   return {
     enter: async (page, value) => {
       const taken = (seat ??= await openSession(page));
-      const draft = { version: 1, class: taken.slug, session: taken.session, participants: 1, ...PLAIN, [field]: value, key: DRAFT_KEY, quote: null };
+      const draft = { version: 1, class: taken.slug, session: taken.session, participants: 1, ...PLAIN, [field]: value, key: randomUUID(), quote: null };
       if (page.url() === 'about:blank') await page.goto('/');
       await page.evaluate((text) => localStorage.setItem('kc.draft.v1', text), JSON.stringify(draft));
       await reserve('catalog_read', 2);
