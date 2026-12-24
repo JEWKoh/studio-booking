@@ -845,9 +845,34 @@ main > app-class-details-page {
   .booking-card,
   .book-bar,
   .policy,
-  .summary-card {
+  .summary-card,
+  .calendar {
     border: 2px solid ButtonText;
     box-shadow: none;
+  }
+
+  /* The dot, the chosen day, a day before the cutoff and the cutoff ring use system colours (NF-CAL-02). */
+  .cal-dot {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
+
+  .cal-day[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .cal-day[aria-pressed="true"] .cal-dot {
+    background: HighlightText;
+  }
+
+  .cal-day.is-past {
+    color: GrayText;
+  }
+
+  .cal-day.is-cutoff {
+    border-color: Highlight;
   }
 
   header.site-header {
@@ -1708,6 +1733,139 @@ main > app-class-details-page {
     position: sticky;
     inset-block-start: calc(var(--sticky-header-h) + var(--s-4));
   }
+}
+
+/* The calendar of step 1 (F-CAL-02 to F-CAL-04, D-117). Colours from tokens only. A day is never told apart by colour alone: a dot for sessions, a strike
+   and a hatch for a day before the cutoff, a fill and a bold number for the chosen day, a ring for the cutoff day. Columns and the title shrink, nothing is
+   clipped, so the grid reflows at 320 px with the text spacing of WCAG 1.4.12; the height is whatever six rows of 44 px need. */
+.calendar {
+  display: block;
+  max-inline-size: 26rem;
+  margin-block: var(--s-4);
+  padding: var(--s-2);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+}
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-block-end: var(--s-2);
+}
+
+.cal-title {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  margin: 0;
+  font-size: var(--text-lg);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.cal-nav {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.cal-prev app-icon {
+  transform: rotate(90deg);
+}
+
+.cal-next app-icon {
+  transform: rotate(-90deg);
+}
+
+.cal-nav[aria-disabled="true"] {
+  border-style: dashed;
+  color: var(--c-text-muted);
+  cursor: not-allowed;
+}
+
+.cal-grid {
+  display: grid;
+  gap: 2px;
+}
+
+.cal-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.cal-weekday {
+  min-inline-size: 0;
+  color: var(--c-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: center;
+}
+
+.cal-weekday abbr {
+  text-decoration: none;
+}
+
+.cal-cell {
+  min-inline-size: 0;
+}
+
+.cal-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--target-min);
+  padding: var(--s-1) 0;
+  background: var(--c-surface);
+  border: 2px solid transparent;
+  border-radius: var(--r-sm);
+  color: var(--c-text);
+  font-weight: 400;
+  line-height: var(--lh-tight);
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.cal-day.is-past {
+  background: repeating-linear-gradient(135deg, var(--c-surface-2) 0 6px, var(--c-surface) 6px 8px);
+  color: var(--c-text-muted);
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+.cal-day.is-cutoff {
+  border-color: var(--c-teal);
+}
+
+.cal-day[aria-pressed="true"] {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font-weight: 700;
+}
+
+.cal-dot {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: var(--c-accent);
+}
+
+.cal-day[aria-pressed="true"] .cal-dot {
+  background: var(--c-on-accent);
+}
+
+/* The placeholder has the cells of the loaded grid, so the calendar keeps its height while the sessions load (NF-CAL-01). */
+.cal-day-skeleton {
+  display: block;
+  min-block-size: var(--target-min);
+  border-radius: var(--r-sm);
 }
 
 /* Step 1, choose a time (F-SESS-02 to F-SESS-05). Colours from tokens only. */
