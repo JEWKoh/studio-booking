@@ -11,7 +11,7 @@ import { loadCorpus, loadRegistry, runCorpusThroughSinks } from './sinks.mjs';
 import { LIMITS, reach, setReserve, type Entry } from './sink-reach';
 
 const PROOF_DIR = process.env['PROOF_DIR'] ?? join(process.cwd(), 'test-results', 'proof');
-const budget = sharedBudget(LIMITS); // the same window as proof.e2e.ts (one worker), so the full run stays inside SPEC.md 5.4
+const budget = sharedBudget(LIMITS, PROOF_DIR); // writes its window to PROOF_DIR/rate-window.json: proof.e2e.ts runs in another worker (another project) and reads it
 setReserve((scope, n) => budget.reserve(scope, n));
 
 test.afterEach(async ({}, testInfo) => recordRequests(PROOF_DIR, testInfo.title.split(':')[0], takeCounts(), testInfo.duration));
