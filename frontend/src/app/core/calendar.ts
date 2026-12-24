@@ -34,7 +34,6 @@ const toTime = (day: DayKey): number => {
 };
 const toDay = (time: number): DayKey => new Date(time).toISOString().slice(0, 10);
 const daysIn = (y: number, m: number): number => new Date(Date.UTC(y, m, 0)).getUTCDate();
-const pad = (n: number): string => String(n).padStart(2, '0');
 
 export const addDays = (day: DayKey, n: number): DayKey => toDay(toTime(day) + n * DAY_MS);
 
@@ -44,7 +43,7 @@ export function addMonths(day: DayKey, n: number): DayKey {
   const total = y * 12 + (m - 1) + n;
   const year = Math.floor(total / 12);
   const month = (total % 12) + 1;
-  return `${year}-${pad(month)}-${pad(Math.min(d, daysIn(year, month)))}`;
+  return toDay(Date.UTC(year, month - 1, Math.min(d, daysIn(year, month))));
 }
 
 export const monthOf = (day: DayKey): string => day.slice(0, 7);
@@ -53,7 +52,7 @@ export const dayNumber = (day: DayKey): number => split(day).d;
 
 export function monthEnd(month: string): DayKey {
   const { y, m } = split(monthStart(month));
-  return `${month}-${pad(daysIn(y, m))}`;
+  return toDay(Date.UTC(y, m - 1, daysIn(y, m)));
 }
 
 /** The place of a day in its week, 0 for the first day of the week. */
