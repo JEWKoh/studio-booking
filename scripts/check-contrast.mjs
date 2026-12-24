@@ -24,6 +24,23 @@ export const CLAY_TEXT = ['--c-on-clay', '--c-on-clay-muted'];
 export const CLAY_PARTS = ['--c-on-clay', '--c-focus-on-clay'];
 export const ART = ['--c-art-1', '--c-art-2', '--c-art-3', '--c-art-4'];
 
+/**
+ * The pairs of the calendar of step 1 (Part 10, NF-CAL-02, D-117): [foreground, background, minimum]. Every one uses existing tokens; naming them here keeps
+ * a change of a token from breaking the calendar unseen. Day number on the card; a day before the cutoff, lighter, on both stripes of its hatch; the number of
+ * the chosen day on the accent fill (the dot of that day is the same pair); the dot of a day with sessions; the ring of the cutoff day; the focus ring on the
+ * card and over a hatched day.
+ */
+export const CALENDAR_PAIRS = [
+  ['--c-text', '--c-surface', TEXT_MIN],
+  ['--c-text-muted', '--c-surface', TEXT_MIN],
+  ['--c-text-muted', '--c-surface-2', TEXT_MIN],
+  ['--c-on-accent', '--c-accent', TEXT_MIN],
+  ['--c-accent', '--c-surface', PART_MIN],
+  ['--c-teal', '--c-surface', PART_MIN],
+  ['--c-focus', '--c-surface', PART_MIN],
+  ['--c-focus', '--c-surface-2', PART_MIN],
+];
+
 function channel(v) {
   const c = v / 255;
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -70,12 +87,12 @@ export function checkContrast(themes) {
   let pairs = 0;
   for (const [theme, t] of Object.entries(themes)) {
     const need = (name) => { if (!t[name]) problems.push(`theme ${theme} token ${name} is missing`); return Boolean(t[name]); };
-    const check = (fg, bg, min) => {
+    const check = (fg, bg, min, tag = '') => {
       if (!need(fg) || !need(bg)) return;
       pairs++;
       const r = ratio(t[fg], t[bg]);
-      lines.push(`${theme} ${fg} on ${bg} ${r.toFixed(2)} (min ${min})`);
-      if (r < min) problems.push(`theme ${theme} ${fg} on ${bg} ratio ${r.toFixed(2)} below ${min}`);
+      lines.push(`${theme} ${tag}${fg} on ${bg} ${r.toFixed(2)} (min ${min})`);
+      if (r < min) problems.push(`theme ${theme} ${tag}${fg} on ${bg} ratio ${r.toFixed(2)} below ${min}`);
     };
     for (const s of SURFACES) {
       for (const fg of TEXT_TOKENS) check(fg, s, TEXT_MIN);
@@ -92,6 +109,7 @@ export function checkContrast(themes) {
     for (const fg of CLAY_PARTS) check(fg, CLAY, PART_MIN);
     for (const [deep, tint] of DEEPS) check(deep, tint, PART_MIN);
     for (const art of ART) check(art, CLAY, PART_MIN);
+    for (const [fg, bg, min] of CALENDAR_PAIRS) check(fg, bg, min, 'calendar: ');
   }
   return { problems, pairs, lines };
 }
