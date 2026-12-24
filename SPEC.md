@@ -1,6 +1,6 @@
 # SPEC.md: studio-booking master specification
 
-Status: Parts 1 to 8 are built and merged. Part 9 (look, layout and copy refinement, section 4.10) is specified here and built on branch `part-9-ux-refine`. The proof ran once on GitHub and passed ([run 51510693939](https://github.com/JEWKoh/studio-booking/actions/runs/51510693939), 2026-12-24); README.md, section Proof, says what it checked. This file follows FRAMEWORK.md (copied unchanged, never edited). Requirement text lives only in `.kiro/specs/part-<N>-<name>/requirements.md`; this file holds the Build plan, the contracts and constants (defined once), the agent rules and the index of every requirement. Decisions with reasons are in DECISIONS.md (`D-nn`, sources `S-nn`). Look and behaviour of the pages are in UIUX.md. A session that reads only this file and PROGRESS.md finds what to do next in sections 3, 8, 9 and 10.
+Status: Parts 1 to 8 are built and merged. Part 9 (look, layout and copy refinement, section 4.10) is built on branch `part-9-ux-refine` (batches 9.1 to 9.8 done, pull request open, not merged); its visual effect and layout shift are unverified until the next e2e run. The proof ran once on GitHub and passed ([run 51510693939](https://github.com/JEWKoh/studio-booking/actions/runs/51510693939), 2026-12-24); README.md, section Proof, says what it checked. This file follows FRAMEWORK.md (copied unchanged, never edited). Requirement text lives only in `.kiro/specs/part-<N>-<name>/requirements.md`; this file holds the Build plan, the contracts and constants (defined once), the agent rules and the index of every requirement. Decisions with reasons are in DECISIONS.md (`D-nn`, sources `S-nn`). Look and behaviour of the pages are in UIUX.md. A session that reads only this file and PROGRESS.md finds what to do next in sections 3, 8, 9 and 10.
 
 ## 1. Purpose
 
@@ -281,6 +281,16 @@ Service: frontend. Depends on: 9.6. Covers: F-UX-05, F-UX-06, NF-UX-06
 
 #### Batch 9.8: Close-out
 Service: docs, scripts. Depends on: 9.7. Covers: NF-UX-04, NF-UX-05, NF-UX-07
+
+Completion list of Part 9 (all batches done in the sandbox; nothing was seen in a browser):
+- 9.1 to 9.2: review note, docs/UX-REFINEMENT.md, requirements F-UX-01 to F-UX-08 and NF-UX-01 to NF-UX-07, D-84 to D-87.
+- 9.3 to 9.4: `scripts/check-no-demo-text.mjs` (T-UX-001 to T-UX-006), copy rewrite and seed text (T-UX-007 to T-UX-014), D-88.
+- 9.5: header, footer, Home landing page (T-UX-016 to T-UX-024), D-89, D-90.
+- 9.6: Classes card, shared skeleton, one motion rule (T-UX-025 to T-UX-030, T-UX-036 to T-UX-039), D-91, D-94.
+- 9.7: class details and booking pages layout (T-UX-031 to T-UX-035, T-UX-042, T-UX-043), D-92, D-93.
+- 9.8: close-out tests (T-UX-015, T-UX-026, T-UX-040, T-UX-041, T-UX-044, T-UX-045), UX-CASE-STUDY.md with the attribution line, PROGRESS.md, D-94, D-95.
+- Bundle: initial total 309648 at the start, 314244 at the end, limit 325130 (D-90 to D-92).
+- Status: built, not merged. Open: the visual effect and the layout shift are unverified until `e2e.yml` runs on the merged commit; the owner then updates the README proof and may lower `layout-shift-budget.json`.
 
 ## 5. Contracts and shared constants (defined once)
 

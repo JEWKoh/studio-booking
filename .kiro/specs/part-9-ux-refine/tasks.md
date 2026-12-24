@@ -51,9 +51,9 @@ Depends on: 9.2
 
 Checklist:
 
-- [ ] K-9.3.1 test: Failing node tests for the check script on fixtures
-- [ ] K-9.3.2 feat: scripts/check-no-demo-text.mjs with the documented allow list
-- [ ] K-9.3.3 refactor: Only if needed; the real-tree test (T-UX-006) is added in 9.4 where the copy is clean
+- [x] K-9.3.1 test: Failing node tests for the check script on fixtures
+- [x] K-9.3.2 feat: scripts/check-no-demo-text.mjs with the documented allow list
+- [x] K-9.3.3 refactor: Only if needed; the real-tree test (T-UX-006) is added in 9.4 where the copy is clean (not needed, no refactor commit)
 
 ## Batch 9.4: Copy rewrite      Part 9. Services touched: frontend, contracts (one text), scripts
 
@@ -68,9 +68,9 @@ Depends on: 9.3
 
 Checklist:
 
-- [ ] K-9.4.1 test: Failing tests: route text, About, Home, ics, seed text, estimate, payment and storage lines, Privacy purpose, the real-tree run of the NF-UX-01 check (T-UX-006, rollout of batch 9.3), docs demand no demo notice (T-UX-015)
-- [ ] K-9.4.2 feat: Rewrite the copy of the hit table of docs/UX-REFINEMENT.md; seed text through scripts/gen-client-files.mjs
-- [ ] K-9.4.3 refactor: Only if needed; run frontend tests in both time zones
+- [x] K-9.4.1 test: Failing tests: route text, About, Home, ics, seed text, estimate, payment and storage lines, Privacy purpose, the real-tree run of the NF-UX-01 check (T-UX-006, rollout of batch 9.3), docs demand no demo notice (T-UX-015)
+- [x] K-9.4.2 feat: Rewrite the copy of the hit table of docs/UX-REFINEMENT.md; seed text through scripts/gen-client-files.mjs
+- [x] K-9.4.3 refactor: Only if needed; run frontend tests in both time zones (not needed, no refactor commit)
 
 ## Batch 9.5: Shell and Home      Part 9. Services touched: frontend
 
@@ -87,7 +87,7 @@ Checklist:
 
 - [x] K-9.5.1 test: Failing tests: no strips, header, footer, sticky offset, Home sections
 - [x] K-9.5.2 feat: Shell, footer links, derived sticky offset, Home landing page with own SVG and CSS
-- [ ] K-9.5.3 refactor: Only if needed; UIUX.md sections 3 and 4 kept true
+- [x] K-9.5.3 refactor: Only if needed; UIUX.md sections 3 and 4 kept true (not needed, no refactor commit)
 
 ## Batch 9.6: Classes cards, skeleton and motion      Part 9. Services touched: frontend
 
@@ -102,9 +102,9 @@ Depends on: 9.5
 
 Checklist:
 
-- [ ] K-9.6.1 test: Failing tests: card parts, skeleton geometry, motion rules
-- [ ] K-9.6.2 feat: Card, skeleton that reserves the card size, one motion block
-- [ ] K-9.6.3 refactor: Only if needed; the layout-shift budget file is not edited
+- [x] K-9.6.1 test: Failing tests: card parts, skeleton geometry, motion rules
+- [x] K-9.6.2 feat: Card, skeleton that reserves the card size, one motion block
+- [x] K-9.6.3 refactor: Only if needed; the layout-shift budget file is not edited (not needed, no refactor commit)
 
 ## Batch 9.7: Booking pages and Manage      Part 9. Services touched: frontend
 
@@ -119,9 +119,9 @@ Depends on: 9.6
 
 Checklist:
 
-- [ ] K-9.7.1 test: Failing tests: class details, steps 1 to 3, confirmation, Manage, reflow rules
-- [ ] K-9.7.2 feat: Layout and tokens of the booking pages and Manage; behaviour unchanged
-- [ ] K-9.7.3 refactor: Only if needed; run all frontend tests in both time zones
+- [x] K-9.7.1 test: Failing tests: class details, steps 1 to 3, confirmation, Manage, reflow rules
+- [x] K-9.7.2 feat: Layout and tokens of the booking pages and Manage; behaviour unchanged
+- [x] K-9.7.3 refactor: Only if needed; run all frontend tests in both time zones (not needed, no refactor commit)
 
 ## Batch 9.8: Close-out      Part 9. Services touched: docs, scripts
 
@@ -136,6 +136,6 @@ Depends on: 9.7
 
 Checklist:
 
-- [ ] K-9.8.1 test: Failing tests: budget limit, contrast, UX-REFINEMENT and case study statements
-- [ ] K-9.8.2 docs: UX-CASE-STUDY.md with the attribution line and real decisions only; PROGRESS.md; README status line; UX-REFINEMENT.md checked
-- [ ] K-9.8.3 refactor: Only if needed; the whole check list of ci.yml; junior-style read of the Part
+- [x] K-9.8.1 test: Failing tests: budget limit, contrast, UX-REFINEMENT and case study statements
+- [x] K-9.8.2 docs: UX-CASE-STUDY.md with the attribution line and real decisions only; PROGRESS.md; README status line; UX-REFINEMENT.md checked
+- [x] K-9.8.3 refactor: Only if needed; the whole check list of ci.yml; junior-style read of the Part (not needed, no refactor commit)

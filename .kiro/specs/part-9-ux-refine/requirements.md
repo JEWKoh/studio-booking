@@ -127,3 +127,55 @@ Out of scope: anything not listed in the lines above; related behaviour has its 
 - R2. WHEN docs/UX-CASE-STUDY.md is read THE system SHALL carry the attribution line naming the four skills and their URLs, MIT licence, read at build time and not included in the repository, and each new decision SHALL name a test or check that exists (T-UX-045).
 
 Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.
+
+## Tests (final)
+
+The T-IDs of design.md section 7, each with the test file that holds it. Written in batches 9.3 to 9.8; no Playwright test is added or edited. Check: `node scripts/check-test-names.mjs`.
+
+| T-ID | Requirement | Test file |
+|---|---|---|
+| T-UX-001 | NF-UX-01 | scripts/check-no-demo-text.test.mjs |
+| T-UX-002 | NF-UX-01 | scripts/check-no-demo-text.test.mjs |
+| T-UX-003 | NF-UX-01 | scripts/check-no-demo-text.test.mjs |
+| T-UX-004 | NF-UX-01 | scripts/check-no-demo-text.test.mjs |
+| T-UX-005 | NF-UX-01 | scripts/check-no-demo-text.test.mjs |
+| T-UX-006 | NF-UX-01 | scripts/check-no-demo-text.test.mjs |
+| T-UX-007 | F-UX-07 | frontend/src/app/pages/static-pages.spec.ts |
+| T-UX-008 | F-UX-07 | frontend/src/app/pages/static-pages.spec.ts |
+| T-UX-009 | F-UX-07 | frontend/src/app/pages/static-pages.spec.ts |
+| T-UX-010 | F-UX-07 | frontend/src/app/features/booking/ics.spec.ts |
+| T-UX-011 | F-UX-07 | scripts/check-no-demo-text.test.mjs |
+| T-UX-012 | F-UX-08 | frontend/src/app/features/booking/quote-table.spec.ts |
+| T-UX-013 | F-UX-08 | frontend/src/app/features/booking/confirmation-page.spec.ts, frontend/src/app/pages/static-pages.spec.ts |
+| T-UX-014 | F-UX-08 | frontend/src/app/pages/static-pages.spec.ts |
+| T-UX-015 | F-UX-07 | scripts/ux-close-out.test.mjs |
+| T-UX-016 | F-UX-01 | frontend/src/app/shell.spec.ts |
+| T-UX-017 | F-UX-01 | frontend/src/app/shell.spec.ts |
+| T-UX-018 | F-UX-01 | frontend/src/app/shell.spec.ts |
+| T-UX-019 | F-UX-01 | frontend/src/app/a11y.spec.ts |
+| T-UX-020 | F-UX-02 | frontend/src/app/pages/home-page.spec.ts |
+| T-UX-021 | F-UX-02 | frontend/src/app/pages/home-page.spec.ts |
+| T-UX-022 | F-UX-02 | frontend/src/app/pages/home-page.spec.ts |
+| T-UX-023 | F-UX-02 | frontend/src/app/pages/home-page.spec.ts |
+| T-UX-024 | F-UX-02 | frontend/src/app/pages/home-page.spec.ts |
+| T-UX-025 | F-UX-03 | frontend/src/app/features/classes/class-card-skeleton.spec.ts |
+| T-UX-026 | F-UX-03 | scripts/ux-close-out.test.mjs |
+| T-UX-027 | F-UX-04 | frontend/src/app/features/classes/class-card-skeleton.spec.ts |
+| T-UX-028 | F-UX-04 | frontend/src/app/features/classes/class-card-skeleton.spec.ts |
+| T-UX-029 | F-UX-04 | frontend/src/app/features/classes/class-card-skeleton.spec.ts |
+| T-UX-030 | F-UX-04 | frontend/src/app/features/classes/class-card-skeleton.spec.ts |
+| T-UX-031 | F-UX-05 | frontend/src/app/booking-layout.spec.ts |
+| T-UX-032 | F-UX-05 | frontend/src/app/booking-layout.spec.ts |
+| T-UX-033 | F-UX-05 | frontend/src/app/booking-layout.spec.ts |
+| T-UX-034 | F-UX-06 | frontend/src/app/booking-layout.spec.ts |
+| T-UX-035 | F-UX-06 | frontend/src/app/booking-layout.spec.ts |
+| T-UX-036 | NF-UX-03 | frontend/src/app/motion.spec.ts |
+| T-UX-037 | NF-UX-03 | frontend/src/app/motion.spec.ts |
+| T-UX-038 | NF-UX-03 | frontend/src/app/motion.spec.ts |
+| T-UX-039 | NF-UX-03 | frontend/src/app/motion.spec.ts |
+| T-UX-040 | NF-UX-04 | scripts/ux-close-out.test.mjs |
+| T-UX-041 | NF-UX-05 | scripts/ux-close-out.test.mjs |
+| T-UX-042 | NF-UX-06 | frontend/src/app/booking-layout.spec.ts |
+| T-UX-043 | NF-UX-06 | frontend/src/app/booking-layout.spec.ts |
+| T-UX-044 | NF-UX-07 | scripts/ux-close-out.test.mjs |
+| T-UX-045 | NF-UX-07 | scripts/ux-close-out.test.mjs |
