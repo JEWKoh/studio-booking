@@ -18,7 +18,7 @@ Existing tests changed on purpose: T-VIS-066, T-VIS-072, T-VIS-074 (`contain: pa
 |---|---|---|---|---|
 | K-9g.2.1 | test | Failing tests for `contain: paint`, the wrapping summary toggle, the nowrap audit; changed tests; the T-PROOF-007 message | F-VIS-OVF-1, F-VIS-OVF-2 | T-VIS-083..086 |
 
-- [ ] K-9g.2.1
+- [x] K-9g.2.1
 
 ## Batch 9g.3: Fix      Services touched: frontend
 
@@ -26,7 +26,7 @@ Existing tests changed on purpose: T-VIS-066, T-VIS-072, T-VIS-074 (`contain: pa
 |---|---|---|---|---|
 | K-9g.3.1 | fix | `contain: paint` on the three hidden-text rules, wrapping summary toggle and the rows of the audit | F-VIS-OVF-1, F-VIS-OVF-2 | T-VIS-083..085 |
 
-- [ ] K-9g.3.1
+- [x] K-9g.3.1
 
 ## Batch 9g.4: Close-out      Services touched: docs, scripts
 
@@ -35,5 +35,5 @@ Existing tests changed on purpose: T-VIS-066, T-VIS-072, T-VIS-074 (`contain: pa
 | K-9g.4.1 | chore | Bundle budget if it moves | F-VIS-OVF-2 | T-VIS-062 |
 | K-9g.4.2 | docs | Decision, UIUX.md, PROGRESS.md, SPEC.md completion list | F-VIS-OVF-2 | - |
 
-- [ ] K-9g.4.1
-- [ ] K-9g.4.2
+- [x] K-9g.4.1
+- [x] K-9g.4.2

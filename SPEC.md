@@ -414,6 +414,10 @@ Completion list of Part 9f (built in the sandbox; No browser ran, nothing was se
   - F-VIS-OVF-2: at 320 px with the text spacing of WCAG 1.4.12, on every page, no element has its right edge beyond the viewport and `scrollWidth` is at most `clientWidth`. Rows wrap instead of overflowing and the chevron stays inside its box.
 - Batches: 9g.1 specification, 9g.2 tests, 9g.3 fix, 9g.4 close-out.
 
+Completion list of Part 9g (built in the sandbox; No browser ran, nothing was seen):
+- 9g.3: `contain: paint` on `.visually-hidden`, `.step-state` and the narrow `.step-label`; wrapping summary toggle; T-PROOF-007 message (T-VIS-083 to T-VIS-086).
+- 9g.4: bundle budget 337284, D-116, PROGRESS.md.
+
 ## 5. Contracts and shared constants (defined once)
 
 Other files refer to these sections and never redefine them. Numbers here are written once; a change is made here and in nowhere else.
