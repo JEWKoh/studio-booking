@@ -28,7 +28,7 @@ This Part emits no error code and changes no message meaning. Backend and API te
 
 - Check (NF-UX-01): `scripts/check-no-demo-text.mjs` reads `.ts` templates and string literals, route data, `frontend/public*`, index files, generated seo files; it strips comments, import paths and identifiers by token (not by regex over prose), reports `file:line`, and holds a documented allow list (the key `kc.demo.v1` by exact string, D-87). It is run by a node test on the real tree, so `node --test "scripts/*.test.mjs"` in ci.yml covers it without editing ci.yml.
 - Shell (F-UX-01): the two strips go; `--sticky-header-h` is built from existing spacing tokens and the header row, not a fixed 7rem guess; footer gets two links.
-- Home (F-UX-02): hero, three steps, three classes from the catalogue, short about; shapes from `ClassPicture` and CSS only.
+- Home (F-UX-02): hero, three steps, the six classes from the catalogue, short about; shapes from `ClassPicture` and CSS only.
 - Skeleton (F-UX-04, NF-UX-02): the skeleton reuses the card markup classes and the picture ratio rule of the real card, and renders the page size of the list; no opacity or transform trick hides a jump.
 - Motion (NF-UX-03): one block of rules in `styles.css`, tokens `--dur-fast`, `--dur-base`, `--ease`, hover inside `@media (hover: hover)`, one reduced-motion block.
 - Tokens: no new colour token is planned. A token, spacing or type change would be recorded as a new D-nn and in UIUX.md 2.1 or 2.2 in the same commit.
@@ -83,7 +83,7 @@ Names carry the T-ID (scripts/check-test-names.mjs). Types: unit (node or Vitest
 | T-UX-019 | F-UX-01 | unit | The sticky offset token is derived and is not 7rem |
 | T-UX-020 | F-UX-02 | component | Home first section: one h1, one sentence, one primary link |
 | T-UX-021 | F-UX-02 | component | Home shows three ordered steps |
-| T-UX-022 | F-UX-02 | component | Home shows three class cards and a short about of at most 60 words |
+| T-UX-022 | F-UX-02 | component | Home shows six class cards and a short about of at most 60 words |
 | T-UX-023 | F-UX-02 | component | Home holds no invented proof, address, phone or social account |
 | T-UX-024 | F-UX-02 | unit | Home uses no external image or font |
 | T-UX-025 | F-UX-03 | component | Card parts in order with one Book link |

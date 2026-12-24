@@ -44,10 +44,10 @@ Feature: UI and UX refinement
     Then it lists three ordered steps: choose a time, enter your details, review and confirm
 
   @F-UX-02 @part9
-  Scenario: Home shows three classes and a short about
+  Scenario: Home shows six classes and a short about
     Given the Home page
     When its sections are read
-    Then it shows three class cards each with a link, and an about section of at most 60 words
+    Then it shows six class cards each with a link and one View and book action, and an about section of at most 60 words
 
   @F-UX-02 @part9
   Scenario: Home invents nothing

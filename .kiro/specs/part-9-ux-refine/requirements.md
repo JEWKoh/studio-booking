@@ -28,7 +28,7 @@ Out of scope: anything not listed in the lines above; related behaviour has its 
 
 - R1. WHEN Home is shown THE system SHALL show one h1 with the studio name, one sentence about the studio, and one primary link "Book a class" in the first section, and SHALL keep the link "Browse classes" in the classes section (T-UX-020).
 - R2. WHEN Home is shown THE system SHALL show a section "How booking works" with three ordered steps (choose a time, enter your details, review and confirm) (T-UX-021).
-- R3. WHEN Home is shown THE system SHALL show three class cards from the catalogue, each with one link to the class and a short about section of at most 60 words (T-UX-022).
+- R3. WHEN Home is shown THE system SHALL show the six classes from the catalogue as class cards, each with one link to the class and a short about section of at most 60 words (T-UX-022).
 - R4. WHEN Home is shown THE system SHALL show no testimonial, rating, review, press logo, award, staff name or photo, street address, phone number or social account, and SHALL use only own CSS or inline SVG shapes, with no external image (T-UX-023, T-UX-024).
 
 Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.

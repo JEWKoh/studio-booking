@@ -85,8 +85,8 @@ Depends on: 9.4
 
 Checklist:
 
-- [ ] K-9.5.1 test: Failing tests: no strips, header, footer, sticky offset, Home sections
-- [ ] K-9.5.2 feat: Shell, footer links, derived sticky offset, Home landing page with own SVG and CSS
+- [x] K-9.5.1 test: Failing tests: no strips, header, footer, sticky offset, Home sections
+- [x] K-9.5.2 feat: Shell, footer links, derived sticky offset, Home landing page with own SVG and CSS
 - [ ] K-9.5.3 refactor: Only if needed; UIUX.md sections 3 and 4 kept true
 
 ## Batch 9.6: Classes cards, skeleton and motion      Part 9. Services touched: frontend

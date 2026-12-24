@@ -46,7 +46,7 @@ For a project site the Pages pattern is `https://<owner>.github.io/<repository>/
 
 | Item | Rule |
 |---|---|
-| Title | unique, set from route data with Angular's `Title` service, form `<Page> | Studio booking` (the class name on a details page) |
+| Title | unique, set from route data with Angular's `Title` service, form `<Page> | Kiln and Clay Studio` (the class name on a details page) |
 | Description | one meta description per page, plain text, written for the page |
 | Canonical | absolute URL; `/classes` without query parameters |
 | Headings | exactly one `h1`; ordered outline |

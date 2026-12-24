@@ -22,7 +22,7 @@ Order: Classes, class details, time, details, review, confirmation, Manage, then
 | U-08 | Confirmation | Reference sits in a plain paragraph; notes say "Demo studio"; estimate says SAMPLE RATES | TS writing: say what happened, what comes next, keep terms with the choice. UIP: success feedback is brief and clear | Reference set large in a framed block, plain lines: no payment taken, bookings kept in this browser (only when the site runs without the server), estimate wording of section 3 | confirmation-page.ts, styles.css |
 | U-09 | Manage | One form, then result boxes; the cancel dialog and toast carry their own local styles | UIP: confirm destructive actions, keep them apart from normal ones. EM interrupt-ui: state changes on the click, not at animation end | Result section on the review rung; dialog and toast keep behaviour, take the shared tokens and the motion rule of U-02 | manage-page.ts, styles.css |
 | U-10 | Header, footer | Two demo strips above the header, brand "Studio booking", footer with only e-mail, Accessibility and Privacy; header height is a fixed 7rem guess | HM: one line nav, clear brand, consistent footer links. UIP: a fixed header must not hide the focused element | No strips; brand "Kiln and Clay Studio"; one primary link "Book a class"; footer links About, Accessibility, Privacy, Manage a booking; `--sticky-header-h` set to the real header height | app.ts, styles.css |
-| U-11 | Home | A heading, two sentences, a link and a three-item list | HM: a page is built from the visitor's job, one idea per screen, no invented proof. TS: say the offer in three seconds, one short paragraph | Hero with the studio name, one sentence and Book a class; how booking works in three steps; three class cards; a short about; own SVG shapes only; no testimonials, ratings, logos or photos | home-page.ts, styles.css |
+| U-11 | Home | A heading, two sentences, a link and a three-item list | HM: a page is built from the visitor's job, one idea per screen, no invented proof. TS: say the offer in three seconds, one short paragraph | Hero with the studio name, one sentence and Book a class; how booking works in three steps; the six classes as compact cards; a short about; own SVG shapes only; no testimonials, ratings, logos or photos | home-page.ts, styles.css |
 | U-12 | All pages | Copy that says demo, fictional, SAMPLE RATES, made up | TS writing: keep the facts a visitor needs (limits, what happens next) beside the action in plain words, and never invent outcomes. HM: write as the owner would say it at a counter, no invented facts | Plain site copy from the table in section 3; the true lines stay (no payment, rates for guidance, SGD, bookings in this browser) | files of section 3 |
 
 ## 3. Visible hits and their new text
@@ -64,6 +64,11 @@ The check that guards these rows is `scripts/check-no-demo-text.mjs` (NF-UX-01).
 - No invented testimonials, ratings, awards, staff, street address, phone number or social account. The contact e-mail stays as the pages hold it.
 - No page transition, parallax, scroll reveal or carousel: they add motion on pages visitors see once per step.
 - API labels, e-mail text and discount code names stay (section 3).
+
+## 4a. Done so far
+
+- U-10 (batch 9.5, K-9.5.2): brand "Kiln and Clay Studio" (also the page title suffix and both index files), one primary link "Book a class", footer navigation labelled "Footer" with the studio name and the contact line kept, header always two rows from 48rem with one token of 8rem (D-89). Tests: T-UX-016, T-UX-017, T-UX-018, T-UX-019 (shell.spec.ts, a11y.spec.ts).
+- U-11 (batch 9.5, K-9.5.2): Home with hero, three steps, the six classes as compact cards with a loading state of the same parts and a Retry state, and a short about. Tests: T-UX-020 to T-UX-024 (pages/home-page.spec.ts).
 
 ## 5. Not verified
 
