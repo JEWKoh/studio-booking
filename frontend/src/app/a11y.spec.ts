@@ -41,7 +41,7 @@ describe('NF-A11Y-02 focus', () => {
     const header = ruleBody(css, /^\s*header\.site-header\s*$/);
     expect(header).toMatch(/position:\s*sticky/);
     expect(header).toMatch(/min-block-size:\s*var\(--sticky-header-h\)/);
-    expect(css).toMatch(/--sticky-header-h:\s*4\.5rem/);
+    expect(css).toMatch(/--sticky-header-h:\s*4rem;/); // 64 px: Part 9c, F-VIS-10 R1 (was 4.5rem)
     expect(ruleBody(css, /^\s*html\s*$/)).toMatch(/scroll-padding-top:\s*var\(--sticky-header-h\)/);
     expect(ruleBody(css, /\[id\]|:target/)).toMatch(/scroll-margin-top:\s*var\(--sticky-header-h\)/);
   });
