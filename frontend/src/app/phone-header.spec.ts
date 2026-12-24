@@ -95,7 +95,15 @@ describe('F-VIS-10 phone header', () => {
     const TARGET = 44;
     const MARK = 32 + 8;
     const brandText = (chars: number, size: number) => chars * 0.6 * size;
-    const buttonText = (chars: number) => chars * 0.55 * 17;
+    // The brand font sizes are read from the style sheet: the base rule for 40rem and wider, the phone override below it. A change of
+    // either size changes the sum (review 2026-12-25, issue 2).
+    const brandBase = px(decl(rules(css, '.brand'), 'font-size') ?? '');
+    const phoneRule = mediaList(css).find((b) => /max-width:\s*39\.99rem/.test(b.condition) && /\.brand\s*\{[^}]*font-size/.test(b.body));
+    expect(phoneRule, 'a max-width 39.99rem rule that sets the brand font size').toBeDefined();
+    const brandPhone = px(decl(rules(phoneRule!.body, '.brand'), 'font-size') ?? '');
+    expect(Number.isNaN(brandBase) || Number.isNaN(brandPhone), 'both brand sizes are readable').toBe(false);
+    expect(brandPhone).toBeLessThanOrEqual(brandBase);
+    const buttonText = (chars: number) => chars * 0.55 * px('var(--text-base)');
     const BUTTON_PAD = 36;
 
     // The breakpoints are read from the style sheet, so a change of the rules changes the result.
@@ -112,7 +120,7 @@ describe('F-VIS-10 phone header', () => {
     const rowSum = (width: number): number => {
       const mark = width <= markBelow ? 0 : MARK;
       const full = width >= fullFrom;
-      const brand = mark + (full ? brandText(20, 20) : brandText(13, 17));
+      const brand = mark + (full ? brandText(20, brandBase) : brandText(13, brandPhone));
       const cta = buttonText(full ? 12 : 4) + BUTTON_PAD;
       const menu = width >= labelFrom ? 12 * 2 + 24 + 8 + buttonText(4) : TARGET;
       return brand + cta + menu + 2 * GAP;
