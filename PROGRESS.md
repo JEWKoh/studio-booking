@@ -1,5 +1,5 @@
 Last completed Part: 10 (a month calendar on /book/time: filters and calendar on top, the sessions of the chosen day, the summary below the list; cutoff date; D-117 to D-119), on branch part-10-calendar from main after pull request #22 (merged). Built in the sandbox, not seen in a browser. Proof of Part 8 is e2e run 51510693939 (https://github.com/JEWKoh/studio-booking/actions/runs/51510693939), 23 Playwright tests passed.
-Branch: part-10-calendar. Pull request: opened from this branch into main (link in the report).
+Branch: part-10-calendar. Pull request: #23 (https://github.com/JEWKoh/studio-booking/pull/23), into main.
 Next step: owner merges, then the reviewer re-tests locally, then run e2e.yml with commit_proof. Owner checks first (no browser ran): /book/time at 320, 390, 768, 1280 px, light, dark and forced colours; the calendar by keyboard; the focus ring under the sticky header and the bottom bar; the layout shift of /book/time (target below 0.1, budget file unchanged); the Pages site shows 28 December 2026 to 13 January 2027.
 Open problems:
 - Unverified in a browser: the look of Parts 9b to 10 and every layout shift. Targets, not results: /book/time shift below 0.1, no axe violation at 320, 768, 1280 px, no sideways scroll at 320 px with text spacing. layout-shift-budget.json is not edited (0.17473197559780546).
