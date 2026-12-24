@@ -1,5 +1,5 @@
-# PLANNING STAGE: deploys the DEMO build (DemoBookingApi, data in the browser; there is no backend on Pages).
-# This workflow has not run on GitHub yet.
+# Deploys the DEMO build (DemoBookingApi, data in the browser; there is no backend on Pages) on every push to main.
+# The last deploy, run 51605853650 on main, succeeded.
 # Assumption: `npm run build:demo` writes to frontend/dist/demo/browser. The base href comes from the
 # configure-pages output base_path (documented output "/my-repo" or ""), not from a typed value.
 # Pages must be switched on by the owner (Settings, Pages, Source: GitHub Actions); this file does not enable it.
@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Only the deploy job writes to Pages (F-DEMO-01 R1). configure-pages only reads the Pages settings, so the
-    # build job has pages: read; this has not run on GitHub yet (D-50).
+    # build job has pages: read (D-50); it ran green in run 51605853650.
     permissions:
       contents: read
       pages: read

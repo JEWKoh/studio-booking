@@ -1,5 +1,5 @@
-# F-PROOF-09 to F-PROOF-12 (batch 8.3). Started by hand (workflow_dispatch). It has NOT run on GitHub yet: the first run fixes whatever
-# it finds, and a change to this file is a CI change that needs its own commit and a line in DECISIONS.md.
+# F-PROOF-09 to F-PROOF-12 (batch 8.3). Started by hand (workflow_dispatch). It ran green on main in run 51606230117 (23 tests passed).
+# A change to this file is a CI change that needs its own commit and a line in DECISIONS.md.
 #   - `npm run e2e` runs the Playwright flows against BASE_URL and writes screenshots and proof-report.json into PROOF_DIR;
 #   - `npm run e2e:after-restart` (frontend/e2e/after-restart.mjs) checks that the booking made by `npm run e2e` is still there after
 #     the restart and writes survival.json;
