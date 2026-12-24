@@ -10,8 +10,9 @@ import { isMain, lineCount, report } from './lib.mjs';
 export const MAX_LINES = 70;
 const RUN_LINK = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/actions\/runs\/\d+/;
 export const SECTIONS = ['## Proof', '## What it does', '## Built with', '## Quick start', '## Honest limits', '## More', '## Licence'];
-// "Honest limits" must say at least one thing that was not tested or not run.
-const NOT_TESTED = /not tested|not run|untested|no [a-z ]*test\b/i;
+// "Honest limits" must say at least one thing that was not tested or not run: "not tested", "not run",
+// "has not run", or "no <thing> test". The bare word "untested" is not enough ("Nothing here is untested").
+const NOT_TESTED = /\bnot (been )?(tested|run)\b|\bno [a-z ]*test\b/i;
 const STALE = [/has not been run end to end/i, /planning stage/i, /not seen in a browser/i];
 // "the proof ran", "the end-to-end proof passed", "ran green": a claim that needs a run link.
 const CLAIMS_PROOF = /(proof|end-to-end)[^.\n]*\b(ran|passed|green)\b/i;

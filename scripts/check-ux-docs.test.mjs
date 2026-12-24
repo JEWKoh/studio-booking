@@ -112,8 +112,13 @@ test('T-DOC-002: Honest limits must state what was not tested or not run', () =>
   assert.match(checkReadme(text, DOCS).join('\n'), /Honest limits.*not tested or not run/);
   // the statement elsewhere in the README does not count: it must be inside the section
   assert.match(checkReadme(README({ extra: 'Lighthouse has not run.' }).replace('Lighthouse has not run. ', ''), DOCS).join('\n'), /not tested or not run/);
-  for (const phrase of ['Not tested: a screen reader.', 'Playwright is not run on Pages.', 'Nothing here is untested.']) {
+  for (const phrase of ['Not tested: a screen reader.', 'Playwright is not run on Pages.', 'No screen reader test.']) {
     assert.deepEqual(checkReadme(README().replace('Lighthouse has not run.', phrase), DOCS), []);
+  }
+});
+test('T-DOC-002: a claim that everything was tested does not satisfy Honest limits', () => {
+  for (const phrase of ['Nothing here is untested.', 'Everything here was tested.', 'All of it has been run.']) {
+    assert.match(checkReadme(README().replace('Lighthouse has not run.', phrase), DOCS).join('\n'), /not tested or not run/);
   }
 });
 test('T-DOC-003: a proof claimed without a run link fails', () => {
