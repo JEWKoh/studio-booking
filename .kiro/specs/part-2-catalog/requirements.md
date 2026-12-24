@@ -96,13 +96,13 @@ Out of scope: anything not listed in the lines above; related behaviour has its 
 
 ### F-PAGE-01: Home page   (Part 2)
 
-- R1. WHEN Home is shown THE system SHALL show one h1, a short explanation of the studio, a link to Classes, the featured classes and the demo notice, with original drawn shapes.
+- R1. WHEN Home is shown THE system SHALL show one h1, a short explanation of the studio, a link to Classes, the featured classes, the steps of booking and a short about, with original drawn shapes (the demo notice was removed in Part 9, D-85; layout is F-UX-02).
 
 Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.
 
 ### F-PAGE-02: About page   (Part 2)
 
-- R1. WHEN About is shown THE system SHALL describe the fictional studio and say plainly that it is a demo project with no real address, phone or staff.
+- R1. WHEN About is shown THE system SHALL describe the studio and its classes and show no street address, phone number or staff (changed in Part 9, D-85; F-UX-07 R3).
 
 Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.
 
@@ -120,10 +120,10 @@ Out of scope: anything not listed in the lines above; related behaviour has its 
 
 Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.
 
-### F-DEMO-01: Demo build on GitHub Pages with the demo banner   (Part 2)
+### F-DEMO-01: Demo build on GitHub Pages   (Part 2)
 
 - R1. WHEN the pages.yml workflow runs THE system SHALL build the demo configuration with the repository base href, upload it and deploy it to GitHub Pages with only the permissions the deploy job needs.
-- R2. WHEN the demo build is shown THE system SHALL show the demo-mode banner text.
+- R2. WHEN the demo build is shown THE system SHALL show no demo banner and SHALL say in plain words on the confirmation and Privacy pages that bookings made in this browser are kept in this browser (changed in Part 9, D-85; F-UX-08 R3).
 - R3. WHEN the README names the Pages site THE system SHALL say it is the demo build with the browser-only store and the real URL only after a deploy run exists.
 
 Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.

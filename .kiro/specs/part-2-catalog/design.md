@@ -70,7 +70,7 @@ Every requirement of this Part (F- and NF-IDs). Requirement text is in requireme
 | F-PAGE-02 | About page | features/catalog.feature | 2 |
 | F-PAGE-03 | Accessibility statement page | features/catalog.feature | 2 |
 | F-PAGE-04 | Privacy page with the localStorage list and Clear my data | features/catalog.feature | 2 |
-| F-DEMO-01 | Demo build on GitHub Pages with the demo banner | features/demo.feature | 2 |
+| F-DEMO-01 | Demo build on GitHub Pages | features/demo.feature | 2 |
 | F-DEMO-02 | run-local.sh with run, down and reset | features/demo.feature | 2 |
 | NF-DB-01 | Indexes match the filters actually used (query plan test) | features/quality.feature | 2 |
 | NF-API-01 | REST conventions: plural nouns, version, methods, status codes, 405, 415 | features/quality.feature | 2 |
@@ -158,14 +158,14 @@ Each T-ID covers exactly one F-ID or NF-ID. A test name carries its T-ID (FRAMEW
 | T-CLS-004 | F-CLS-01 | component | The picture has alternative text |
 | T-CLS-005 | F-CLS-02 | component | Unknown slug shows 404 |
 | T-PAGE-001 | F-PAGE-01 | component | Home has one h1 and a way to the classes |
-| T-PAGE-002 | F-PAGE-02 | component | About says it is fictional |
+| T-PAGE-002 | F-PAGE-02 | component | About describes the studio and shows no address or phone |
 | T-PAGE-003 | F-PAGE-03 | component | The statement lists tested and untested |
 | T-PAGE-004 | F-PAGE-03 | component | No conformance claim |
 | T-PAGE-005 | F-PAGE-04 | component | The page lists the keys |
 | T-PAGE-006 | F-PAGE-04 | component | Clear my data removes the keys |
 | T-PAGE-007 | F-PAGE-04 | component | The page matches storage |
 | T-DEMO-001 | F-DEMO-01 | unit | The workflow uses the right pieces |
-| T-DEMO-002 | F-DEMO-01 | unit | The demo banner is shown |
+| T-DEMO-002 | F-DEMO-01 | unit | The demo build shows no banner and the storage line |
 | T-DEMO-003 | F-DEMO-01 | unit | The demo build uses the base href |
 | T-DEMO-004 | F-DEMO-02 | unit | Subcommands exist |
 | T-DEMO-005 | F-DEMO-02 | unit | Secrets stay local |

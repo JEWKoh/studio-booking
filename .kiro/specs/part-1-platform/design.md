@@ -48,7 +48,7 @@ Every requirement of this Part (F- and NF-IDs). Requirement text is in requireme
 | F-DATA-02 | Migrations apply from empty and reverse | features/data.feature | 1 |
 | F-DATA-03 | Seed command (6 classes, 14 days, fixed anchor, fake data) | features/data.feature | 1 |
 | F-DATA-04 | Django admin for staff | features/data.feature | 1 |
-| F-SHELL-01 | App shell: banner, header, navigation, footer help and contact, landmarks | features/shell.feature | 1 |
+| F-SHELL-01 | App shell: header, navigation, footer help and contact, landmarks | features/shell.feature | 1 |
 | F-SHELL-02 | Stepper progress indicator | features/shell.feature | 1 |
 | F-SHELL-03 | Friendly error page and 404 page with a way back | features/shell.feature | 1 |
 | F-SHELL-04 | Route announcements, focus move and scroll restoration | features/shell.feature | 1 |
@@ -108,7 +108,7 @@ Each T-ID covers exactly one F-ID or NF-ID. A test name carries its T-ID (FRAMEW
 | T-DATA-014 | F-DATA-04 | API | Staff can manage classes |
 | T-DATA-015 | F-DATA-04 | API | A visitor cannot read the admin |
 | T-DATA-016 | F-DATA-04 | API | Booking identity fields are read-only |
-| T-SHELL-001 | F-SHELL-01 | component | The banner is on every page |
+| T-SHELL-001 | F-SHELL-01 | component | The page shows no demo strip and has one header, main and footer |
 | T-SHELL-002 | F-SHELL-01 | component | Landmarks are present and unique |
 | T-SHELL-003 | F-SHELL-01 | component | Help and contact are in the same place |
 | T-SHELL-004 | F-SHELL-02 | component | The stepper marks the current step |

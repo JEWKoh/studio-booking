@@ -38,10 +38,10 @@ Out of scope: anything not listed in the lines above; related behaviour has its 
 
 Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.
 
-### F-SHELL-01: App shell: banner, header, navigation, footer help and contact, landmarks   (Part 1)
+### F-SHELL-01: App shell: header, navigation, footer help and contact, landmarks   (Part 1)
 
-- R1. WHEN any page is shown THE system SHALL show the banner "Demo studio: no real bookings, no real payments", a header with the site name, navigation and the theme control, a main landmark and a footer with help and contact in the same place on every page.
-- R2. WHEN the build is the demo build THE system SHALL also show "Demo mode: your booking is kept in this browser only; the real version stores it in a Django database".
+- R1. WHEN any page is shown THE system SHALL show a header with the site name, navigation and the theme control, a main landmark and a footer with help and contact in the same place on every page.
+- R2. WHEN any page is shown THE system SHALL show no banner, strip or notice about demo status (changed in Part 9, D-85; the README states the demo status).
 
 Out of scope: anything not listed in the lines above; related behaviour has its own requirement in the index of SPEC.md section 11.
 
