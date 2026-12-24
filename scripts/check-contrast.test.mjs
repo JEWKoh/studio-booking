@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ratio, parseMarkdownTokens, parseCssTokens, checkContrast, TEXT_TOKENS, BANDS, TINTS, DEEPS } from './check-contrast.mjs';
+import { ratio, parseMarkdownTokens, parseCssTokens, checkContrast, TEXT_TOKENS, BANDS, TINTS, DEEPS, CALENDAR_PAIRS } from './check-contrast.mjs';
 
 test('T-DM-010: black on white is 21 and equal colours are 1', () => {
   assert.equal(ratio('#000000', '#FFFFFF').toFixed(2), '21.00');
@@ -13,7 +13,8 @@ test('T-DM-010: known value: #767676 on white is 4.54', () => {
 // Part 9b (D-97): the pair set is larger (bands, tints, teal, clay, graphics), so the fixture is the real light theme of UIUX.md.
 const real = parseMarkdownTokens(readFileSync(new URL('../UIUX.md', import.meta.url), 'utf8'));
 const theme = real.light;
-const PAIRS = 113;
+// Part 10 (NF-CAL-02): the calendar adds 8 named pairs per theme to the 113 of Part 9b (K-10.2.3). Changed on purpose: the count only; every older pair is still checked.
+const PAIRS = 113 + 8;
 test('T-DM-010: a passing theme pair set passes', () => {
   const r = checkContrast({ light: theme });
   assert.deepEqual(r.problems, []);
@@ -107,4 +108,38 @@ test('T-DM-010: a ratio line is produced for each pair', () => {
   const r = checkContrast({ light: theme });
   assert.equal(r.lines.length, r.pairs);
   assert.ok(r.lines.some((l) => /^light --c-text on --c-bg 15\.13 \(min 4\.5\)$/.test(l)));
+});
+
+// Part 10, NF-CAL-02 (T-CAL-045): every colour pair of the calendar is named in the script, in both themes, and passes WCAG 2.2 AA.
+test('T-CAL-045: the calendar pairs are named: number, days before the cutoff, chosen day, dot, cutoff ring and focus ring', () => {
+  assert.deepEqual(CALENDAR_PAIRS.map(([fg, bg, min]) => `${fg} on ${bg} ${min}`), [
+    '--c-text on --c-surface 4.5',
+    '--c-text-muted on --c-surface 4.5',
+    '--c-text-muted on --c-surface-2 4.5',
+    '--c-on-accent on --c-accent 4.5',
+    '--c-accent on --c-surface 3',
+    '--c-teal on --c-surface 3',
+    '--c-focus on --c-surface 3',
+    '--c-focus on --c-surface-2 3',
+  ]);
+});
+
+test('T-CAL-045: both themes of UIUX.md and of tokens.css pass the calendar pairs, and each pair is a line of the report', () => {
+  const css = parseCssTokens(readFileSync(new URL('../frontend/src/styles/tokens.css', import.meta.url), 'utf8'));
+  for (const themes of [real, css]) {
+    const r = checkContrast(themes);
+    assert.deepEqual(r.problems, []);
+    for (const name of ['light', 'dark']) {
+      for (const [fg, bg, min] of CALENDAR_PAIRS) {
+        assert.ok(r.lines.some((l) => l.startsWith(`${name} calendar: ${fg} on ${bg} `) && l.endsWith(`(min ${min})`)), `${name} ${fg} on ${bg}`);
+      }
+    }
+  }
+});
+
+test('T-CAL-045: a calendar pair that fails names the calendar, the theme, the pair and the ratio', () => {
+  const dotTooPale = checkContrast({ light: { ...theme, '--c-accent': '#E3B9A8' } });
+  assert.ok(dotTooPale.problems.some((p) => /theme light calendar: --c-accent on --c-surface ratio \d\.\d\d below 3/.test(p)));
+  const mutedTooPale = checkContrast({ light: { ...theme, '--c-text-muted': '#8A8A8A' } });
+  assert.ok(mutedTooPale.problems.some((p) => /theme light calendar: --c-text-muted on --c-surface-2 ratio \d\.\d\d below 4\.5/.test(p)));
 });
