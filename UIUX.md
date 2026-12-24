@@ -1,6 +1,6 @@
 # UIUX.md: studio-booking look and behaviour
 
-Status: Parts 1 to 9 are built; Part 9b is the visual design pass (SPEC.md 4.11, D-96 to D-103, section 4.10 below; not seen in a browser). The tokens below are defined once here and copied unchanged into `frontend/src/styles/tokens.css` (batch 1.3). Requirements that refer to the look say "per UIUX.md". Decisions: D-05 (Tailwind with tokens as CSS custom properties), D-06 (system fonts), D-24 (theme script). Contrast numbers in section 1.3 were computed in the planning task with a scratch script using the WCAG relative luminance formula; the script of batch 1.3 (NF-DM-04) is the authority and CI fails below the thresholds (text 4.5:1, large text 3:1, interface parts and focus indicators 3:1, S-13 success criteria 1.4.3 and 1.4.11).
+Status: Parts 1 to 10 are built (Part 10 is the calendar of 4.14); Part 9b is the visual design pass (SPEC.md 4.11, D-96 to D-103, section 4.10 below; not seen in a browser). The tokens below are defined once here and copied unchanged into `frontend/src/styles/tokens.css` (batch 1.3). Requirements that refer to the look say "per UIUX.md". Decisions: D-05 (Tailwind with tokens as CSS custom properties), D-06 (system fonts), D-24 (theme script). Contrast numbers in section 1.3 were computed in the planning task with a scratch script using the WCAG relative luminance formula; the script of batch 1.3 (NF-DM-04) is the authority and CI fails below the thresholds (text 4.5:1, large text 3:1, interface parts and focus indicators 3:1, S-13 success criteria 1.4.3 and 1.4.11).
 
 ## 1. Design principles
 
@@ -128,7 +128,7 @@ Common rules: native elements first (`button`, `a`, `input`, `select`, `fieldset
 ### 4.4 Session card (F-SESS-02 to 04)
 - A `fieldset` of radio-style options per day (heading per day, in studio time): each option is a labelled radio button showing time (studio zone named once per day heading), seats left ("3 seats left", plural handled), and the visitor's local time when the zone differs.
 - States: available, selected (border plus check shape plus accent), low seats (text "Only 2 seats left" with a warning icon), sold out (text "Sold out", disabled radio, visible reason "All 6 seats are booked", and a link "Next available: Thursday 10:00"), too few seats for the chosen participants ("Needs 3 seats, 2 left").
-- Not a calendar widget, not drag, not a pop-up.
+- Not drag, not a pop-up. Since Part 10 the day is chosen in a month calendar (4.14) and only the sessions of that day are listed as these radio rows.
 
 ### 4.5 Toast
 - Appears in the live region area bottom-left (top at 320 px), has text, an icon shape and a Dismiss button. A toast with an action (Undo, Restore) stays until dismissed or until the action is used. No auto-dismiss on actionable toasts; informational toasts also stay until dismissed.
@@ -205,6 +205,18 @@ Not seen in a browser; unverified until the owner's check.
 
 - Page: `app-root` is a flex column at least one screen high (`100vh`, then `100svh`); `main` grows (`flex: 1 0 auto`), the footer does not (`flex: none`). Print resets `app-root` to a block.
 - Manual check: on a tall screen (768 x 1024) About and 404: the footer touches the bottom edge, no cream strip below. On a long page the footer bottom equals `scrollHeight`.
+
+### 4.14 Calendar of Part 10 (F-CAL-01 to F-CAL-07, NF-CAL-01 to NF-CAL-04, D-117, D-118)
+
+Not seen in a browser; unverified until the owner's check.
+
+- Page order on `/book/time`: h1, stepper, filters (Class with "All classes" first, Participants, Level with "All classes"), the calendar, the sessions of the chosen day, the booking summary, the price area, the Continue row. From 64rem the summary card sits beside the content and is sticky. Below 64rem it is below the list, closed, and Continue stays the bottom bar. On the details step the summary stays above the form.
+- Calendar: a title row (Previous month, "December 2026", Next month), a grid with seven weekday headers (Monday first, as the site's day list) and six rows, so its height never changes. Every day of the month is a button of at least 44 px high (at 320 px about 38 px wide, never under 24 px). Cells outside the month are empty. Columns are `minmax(0, 1fr)` so the grid shrinks with text spacing.
+- Day states, none by colour alone: a day with sessions has a dot; a day without a session is plain and can be chosen; a day before the cutoff is struck through, lighter and hatched, `aria-disabled`, off the Tab order but reachable by arrow keys; the cutoff day has a bar under its number; the chosen day is filled with a bold number and `aria-pressed="true"`. The accessible name is the full date and the state: "Saturday 26 December 2026, 3 sessions", "..., no classes", "..., not available", "..., first day you can choose".
+- Keys: one Tab stop (the chosen day, else the cutoff day); arrows move by day and week; Home and End go to the start and end of the week; PageUp and PageDown change the month; Enter and Space choose; the month follows the focus; moves outside the first and last allowed month do nothing. Focus uses the normal ring and the scroll padding of the sticky header and the bar.
+- Day list: a heading with the date, a status line (a polite live region) with the count ("3 sessions on Saturday 26 December 2026") or "No classes on this day." with a hint only when it is true. With "All classes" the sessions are grouped by class with the name, level, duration and price per person. Rows are the radio rows of 4.4.
+- Placeholders: the calendar skeleton is the same grid with empty cells; the day list has a reserved minimum height.
+- Colours: existing tokens only; the pairs are in `scripts/check-contrast.mjs` (`CALENDAR_PAIRS`). Forced colours: the dot, the chosen day and the cutoff bar use system colours. Print: the print rules of section 8 are unchanged; the calendar is not on the confirmation page.
 
 ## 5. Content rules
 

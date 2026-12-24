@@ -80,6 +80,7 @@ Work rules for Parts (full text in sections 8 to 10):
 | 9 UI and UX refinement (`part-9-ux-refine`) | 9.1 review of Part 8; 9.2 audit, specification and decisions; 9.3 no-demo check; 9.4 copy rewrite; 9.5 shell and Home; 9.6 Classes cards, skeleton and motion; 9.7 booking pages and Manage; 9.8 close-out | Pages without a demo notice, header and footer of a finished studio site, a Home landing page, Classes skeleton that reserves the card size, one motion rule, same behaviour and API |
 | 9b Visual design (`part-9b-visual-design`) | 9b.1 senior review of Part 9; 9b.2 specification, tokens and decisions; 9b.3 colour tokens and the contrast script; 9b.4 shell: header, menu, theme button, footer and the layout-shift fixes; 9b.5 Home; 9b.6 class cards and the Classes page; 9b.7 class details; 9b.8 booking flow and confirmation; 9b.9 close-out | A designed look in both themes: sticky header with a menu, a colourful Home with a still life, tinted class cards, filters behind a button on a phone, a booking bar, a stepper with states, an animated confirmation; same behaviour and API |
 | 9c Phone fixes (`part-9b-visual-design`, same pull request #20) | 9c.1 specification and decisions; 9c.2 header, menu button and names; 9c.3 compact stepper; 9c.4 class details and class cards; 9c.5 time page placeholders; 9c.6 phone check and close-out | Fixes of the phone defects and two measured failures of Part 9b: a named menu button, a one-row header, a compact stepper, one action on class details, a whole-card link, reserved heights on the time page; same behaviour and API |
+| 10 Calendar (`part-10-calendar`) | 10.1 specification; 10.2 tests; 10.3 date functions, cutoff token and calendar component; 10.4 time page and the Pages clock; 10.5 contrast pairs and end-to-end helpers; 10.6 close-out | A month calendar on the time page with a fixed cutoff date, the sessions of the chosen day (one class or all classes), the summary below the list; same API and limits |
 
 ### 4.2 Part 1: Platform skeleton
 
@@ -418,6 +419,20 @@ Completion list of Part 9g (built in the sandbox; No browser ran, nothing was se
 - 9g.3: `contain: paint` on `.visually-hidden`, `.step-state` and the narrow `.step-label`; wrapping summary toggle; T-PROOF-007 message (T-VIS-083 to T-VIS-088).
 - 9g.4: bundle budget 337284, D-116, PROGRESS.md.
 
+### 4.16 Part 10: A calendar to choose the day
+
+- Services involved: frontend, scripts, docs. Backend, API, contracts, limits, seed, `ci.yml`, `e2e.yml`, `pages.yml` and `layout-shift-budget.json` are not changed.
+- Needs: Part 9g (pull request #22, merged). Part 10 is a new branch `part-10-calendar` from main.
+- Rules: no new dependency, font, raster image or external request; WCAG 2.2 AA; the wording rule (no demo, sample or test word visible); the bundle cap of D-103 (351953 bytes) and D-119; the rate limits of 5.4 are not raised. No browser ran: the look and the layout shift are unverified until the owner's check.
+- Why: the owner asked whether a calendar is better than a weekday select and a long list of all days, and said the booking summary should not be on top when the visitor is asked to choose a date. D-117, D-118.
+- What changes on `/book/time`: top to bottom the stepper, the filters (Class with the first option "All classes", Participants, Level with "All classes"), the calendar, the sessions of the chosen day, the booking summary, the price area and the Continue row. The "Day of the week" select and the long list of every day are removed. No session is chosen until the visitor picks one (a `?session=` link still chooses it).
+- The cutoff date: the calendar allows no day before it. Real build: today in Asia/Singapore. Pages build: the constant `PAGES_CUTOFF_DAY` (2026-12-28, D-118); `DemoBookingApi` builds its sessions from a fixed date and a fixed clock, so the Pages site never goes stale.
+- Requests: one sessions request per class selection (one for "All classes"), the rest in the browser (SPEC 5.4 unchanged).
+- Requirements are F-CAL-01 to F-CAL-07 and NF-CAL-01 to NF-CAL-04 (`.kiro/specs/part-10-calendar/requirements.md`, scenarios in `features/calendar.feature` tagged `@part10`, tests T-CAL-001 to T-CAL-052).
+- Batches: 10.1 specification, 10.2 tests, 10.3 calendar, 10.4 time page and Pages clock, 10.5 contrast and end-to-end helpers, 10.6 close-out.
+
+Completion list of Part 10 (built in the sandbox; no browser ran, nothing was seen): filled in at 10.6.
+
 ## 5. Contracts and shared constants (defined once)
 
 Other files refer to these sections and never redefine them. Numbers here are written once; a change is made here and in nowhere else.
@@ -614,8 +629,8 @@ Nothing is copied between owners except by an explicit named action.
 
 ## 7. Test targets and ID rules
 
-- IDs follow FRAMEWORK.md 1.1. Requirement areas (F-): DATA, SHELL, CAT, API, SRCH, CLS, PAGE, DEMO, SESS, TIME, PRICE, BOOK, MAN, RATE, CONC, REC, PROOF, UX, VIS. Non-functional areas (NF-): CI, SEC, TST, DB, A11Y, DM, FE, PERF, SEO, API, PRICE, PRIV, ST, TIME, DOC, PRC, UX, VIS. T-IDs use the same area code (`T-SEC-007`) and name the F-ID or NF-ID they cover (one each).
-- Gherkin: `features/<area>.feature`, written before the code, every scenario tagged with exactly one requirement tag (`@F-CAT-01`) and one part tag (`@part2`). Files: `data`, `shell`, `catalog`, `demo`, `scheduling`, `pricing`, `booking`, `manage`, `resilience`, `proof`, `security`, `accessibility`, `darkmode`, `seo`, `quality`, `ux`, `visual`.
+- IDs follow FRAMEWORK.md 1.1. Requirement areas (F-): DATA, SHELL, CAT, API, SRCH, CLS, PAGE, DEMO, SESS, TIME, PRICE, BOOK, MAN, RATE, CONC, REC, PROOF, UX, VIS, CAL. Non-functional areas (NF-): CI, SEC, TST, DB, A11Y, DM, FE, PERF, SEO, API, PRICE, PRIV, ST, TIME, DOC, PRC, UX, VIS, CAL. T-IDs use the same area code (`T-SEC-007`) and name the F-ID or NF-ID they cover (one each).
+- Gherkin: `features/<area>.feature`, written before the code, every scenario tagged with exactly one requirement tag (`@F-CAT-01`) and one part tag (`@part2`). Files: `data`, `shell`, `catalog`, `demo`, `scheduling`, `pricing`, `booking`, `manage`, `resilience`, `proof`, `security`, `accessibility`, `darkmode`, `seo`, `quality`, `ux`, `visual`, `calendar`.
 - Test names carry the T-ID: backend `def test_T_CAT_004_...`, frontend `it("T-SRCH-004: ...")`.
 - Levels: backend unit and API tests (pytest-django), frontend unit and component tests (Vitest), contract tests on both sides over `contracts/`, parallel-request tests against the real server, hostile-corpus tests, Playwright with axe in GitHub Actions only.
 - Coverage (FRAMEWORK.md 5, per package): domain logic 90 percent, API handlers 80 percent, UI components 70 percent. Reported in batch X.last of each Part.
@@ -733,7 +748,7 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | F-DEMO-02 | run-local.sh with run, down and reset | 2 | 2.5 | CI | demo |
 | F-SESS-01 | Sessions list API with seats left and filters | 3 | 3.2 | BE | scheduling |
 | F-SESS-02 | Step 1 route, class choice, sessions grouped by day | 3 | 3.3 | FE | scheduling |
-| F-SESS-03 | Session filters by level and day | 3 | 3.3 | FE | scheduling |
+| F-SESS-03 | Session filters by level and day (the weekday filter is retired by F-CAL-05 in Part 10; the level filter stays) | 3 | 3.3 | FE | scheduling |
 | F-SESS-04 | Sold-out sessions stay visible with reason and next available | 3 | 3.3 | FE | scheduling |
 | F-SESS-05 | Participants control 1 to 4 | 3 | 3.3 | FE | scheduling |
 | F-TIME-01 | Studio time with zone named plus visitor time | 3 | 3.3 | FE | scheduling |
@@ -815,6 +830,13 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | F-VIS-19 | A short page fills the screen and the footer sits at the bottom | 9f | 9f.3 | FE | visual |
 | F-VIS-OVF-1 | A hidden-text box never widens the page (contain: paint, no overflow clip), follow-up of Part 9d | 9g | 9g.3 | FE | visual |
 | F-VIS-OVF-2 | At 320 px with text spacing no element is beyond the right edge of the viewport | 9g | 9g.3 | FE | visual |
+| F-CAL-01 | Order of the time page and the booking summary | 10 | 10.4 | FE | calendar |
+| F-CAL-02 | A month grid with limits | 10 | 10.3 | FE | calendar |
+| F-CAL-03 | Days: names, dots, disabled before the cutoff, selected | 10 | 10.3 | FE | calendar |
+| F-CAL-04 | Keyboard: one tab stop, arrows, Home, End, PageUp, PageDown | 10 | 10.3 | FE | calendar |
+| F-CAL-05 | The list of the day, empty message and count | 10 | 10.4 | FE | calendar |
+| F-CAL-06 | The cutoff date, real and fixed for Pages | 10 | 10.4 | FE | calendar |
+| F-CAL-07 | One sessions request per class selection | 10 | 10.4 | FE | calendar |
 
 ### 11.2 Non-functional requirements (92)
 
@@ -921,8 +943,12 @@ Requirement text is in `.kiro/specs/<Part folder>/requirements.md`. "Side": BE b
 | NF-VIS-11 | Documents say that no browser ran | 9c | 9c.6 | DOC | visual |
 | NF-VIS-12 | Part 9e changes look only and says it was not seen | 9e | 9e.4 | FE | visual |
 | NF-VIS-13 | Part 9f changes look only and says it was not seen | 9f | 9f.4 | FE | visual |
+| NF-CAL-01 | No layout shift: the calendar and the list keep their size | 10 | 10.4 | FE | calendar |
+| NF-CAL-02 | Accessibility and look of the calendar, contrast pairs | 10 | 10.5 | FE | calendar |
+| NF-CAL-03 | Bundle at or under the cap | 10 | 10.6 | CI | calendar |
+| NF-CAL-04 | The end-to-end helpers choose the day first | 10 | 10.5 | E2E | calendar |
 
-Totals: 108 functional and 101 non-functional requirements (209). NF-TST-02 and NF-PRC-01 repeat as tasks in later batches (rollout). Cross-cutting browser behaviour is implemented where each component is built and proven end to end by F-PROOF-01 to F-PROOF-08.
+Totals: 115 functional and 105 non-functional requirements (220). NF-TST-02 and NF-PRC-01 repeat as tasks in later batches (rollout). Cross-cutting browser behaviour is implemented where each component is built and proven end to end by F-PROOF-01 to F-PROOF-08.
 
 ## 12. Known limitations
 
