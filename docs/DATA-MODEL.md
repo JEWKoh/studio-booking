@@ -1,6 +1,6 @@
 # Data model
 
-Status: planning stage. Nothing is built yet and no query plan has been run. Field limits come from the rules of [SPEC.md](../SPEC.md) section 5.5; money rules are SPEC.md 5.6; the decision for SQLite and for overbooking protection is D-08 and D-09 in [DECISIONS.md](../DECISIONS.md). Every rule below has a test (requirement IDs in brackets).
+Status: Parts 1 to 10b are built; the end-to-end proof ran green on main ([run 51606230117](https://github.com/JEWKoh/studio-booking/actions/runs/51606230117), 23 tests passed). Field limits come from the rules of [SPEC.md](../SPEC.md) section 5.5; money rules are SPEC.md 5.6; the decision for SQLite and for overbooking protection is D-08 and D-09 in [DECISIONS.md](../DECISIONS.md). Every rule below has a test (requirement IDs in brackets).
 
 ## 1. Diagram
 

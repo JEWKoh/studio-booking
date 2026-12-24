@@ -1,6 +1,6 @@
 # Build prompt (paste once per Part)
 
-Status: planning stage. This prompt has not been used yet. The owner replaces `<N>` and `<folder>` with the next Part from PROGRESS.md and pastes the block below into a new agent session. It holds no rule of its own: the rules are SPEC.md section 8 (agent rules) and section 10 (how to work), so they are written in one place only.
+Status: Parts 1 to 10b are built; the end-to-end proof ran green on main ([run 51606230117](https://github.com/JEWKoh/studio-booking/actions/runs/51606230117), 23 tests passed). The owner replaces `<N>` and `<folder>` with the next Part from PROGRESS.md and pastes the block below into a new agent session. It holds no rule of its own: the rules are SPEC.md section 8 (agent rules) and section 10 (how to work), so they are written in one place only.
 
 Part folders: 1 `part-1-platform`, 2 `part-2-catalog`, 3 `part-3-scheduling`, 4 `part-4-pricing`, 5 `part-5-booking`, 6 `part-6-manage`, 7 `part-7-resilience`, 8 `part-8-proof`.
 
