@@ -2,8 +2,9 @@
 // checked by scripts. The case study has five parts per decision, states its limit and names tests that exist.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { checkCaseStudy, findTestIds } from './check-case-study.mjs';
 import { checkReadme } from './check-readme.mjs';
 
@@ -42,25 +43,97 @@ test('T-PROOF-032: the real docs/UX-CASE-STUDY.md passes', () => {
 });
 
 const DOCS = ['A.md', 'B.md'];
-const README = (extra = '') => `# x\n\nThe Pages site is the demo build and has limits.\n\nNo proof has run yet.\n\nWhat was not tested: Playwright.\n\n[A](docs/A.md) [B](docs/B.md)\n${extra}`;
+const RUN = 'https://github.com/o/r/actions/runs/123';
+const SECTIONS = ['## Proof', '## What it does', '## Built with', '## Quick start', '## Honest limits', '## More', '## Licence'];
+// A README with the required sections in order. `tweak` may change the section list or the text before it is joined.
+const README = ({ sections = SECTIONS, status = `**Status:** the end-to-end proof ran green, see [run 123](${RUN}).`, extra = '' } = {}) =>
+  [
+    '# studio-booking',
+    '',
+    'A booking site for a made-up studio.',
+    '',
+    status,
+    '',
+    ...sections.flatMap((h) => [
+      h,
+      '',
+      h === '## Honest limits'
+        ? 'The Pages site is the demo build and has limits. See [docs/LIMITATIONS.md](docs/LIMITATIONS.md).'
+        : h === '## More'
+          ? '[A](docs/A.md) [B](docs/B.md)'
+          : 'Text.',
+      '',
+    ]),
+    extra,
+  ].join('\n');
 
-test('T-DOC-001: at most 70 lines', () => {
+function tmpRoot(files) {
+  const root = mkdtempSync(join(tmpdir(), 'readme-'));
+  for (const f of files) {
+    mkdirSync(dirname(join(root, f)), { recursive: true });
+    writeFileSync(join(root, f), 'x');
+  }
+  return root;
+}
+
+test('T-DOC-001: a README with all sections, a run link and every doc passes', () => {
   assert.deepEqual(checkReadme(README(), DOCS), []);
-  assert.match(checkReadme(README('x\n'.repeat(70)), DOCS)[0], /at most 70/);
 });
-test('T-DOC-002: the Pages build, the limits and a link to each doc are required', () => {
+test('T-DOC-001: at most 70 lines', () => {
+  assert.match(checkReadme(README({ extra: 'x\n'.repeat(70) }), DOCS)[0], /at most 70/);
+});
+test('T-DOC-002: the Pages build and a link to each doc are required', () => {
   assert.match(checkReadme(README().replace('demo build', 'site'), DOCS).join('\n'), /demo build/);
-  assert.match(checkReadme(README().replace('not tested', 'ok'), DOCS).join('\n'), /not tested/i);
   assert.match(checkReadme(README().replace('docs/B.md', 'docs/C.md'), DOCS).join('\n'), /docs\/B\.md/);
 });
-test('T-DOC-003: with no run link the text must say no proof has run yet', () => {
-  assert.match(checkReadme(README().replace('No proof has run yet.', ''), DOCS).join('\n'), /no proof has run yet/);
+test('T-DOC-004: each required section that is missing is named', () => {
+  for (const h of SECTIONS) {
+    const text = README({ sections: SECTIONS.filter((s) => s !== h) });
+    assert.match(checkReadme(text, DOCS).join('\n'), new RegExp(`no section "${h}"`));
+  }
 });
-test('T-DOC-003: a link to a workflow run is accepted', () => {
-  const text = README().replace('No proof has run yet.', 'Run: https://github.com/o/r/actions/runs/123');
-  assert.deepEqual(checkReadme(text, DOCS), []);
+test('T-DOC-004: sections in the wrong order fail', () => {
+  const swapped = [...SECTIONS];
+  [swapped[1], swapped[2]] = [swapped[2], swapped[1]];
+  assert.match(checkReadme(README({ sections: swapped }), DOCS).join('\n'), /not in this order/);
+});
+test('T-DOC-004: the Status line is required', () => {
+  assert.match(checkReadme(README({ status: 'It is built.' }), DOCS).join('\n'), /\*\*Status:\*\*/);
+});
+test('T-DOC-004: the title must be "# studio-booking"', () => {
+  assert.match(checkReadme(README().replace('# studio-booking', '# other'), DOCS).join('\n'), /first line/);
+});
+test('T-DOC-004: Honest limits must link docs/LIMITATIONS.md', () => {
+  const text = README().replace('See [docs/LIMITATIONS.md](docs/LIMITATIONS.md).', '');
+  assert.match(checkReadme(text, DOCS).join('\n'), /Honest limits.*LIMITATIONS/);
+});
+test('T-DOC-003: a proof claimed without a run link fails', () => {
+  const text = README({ status: '**Status:** the end-to-end proof ran green.' });
+  assert.match(checkReadme(text, DOCS).join('\n'), /run/);
+  assert.match(checkReadme(text.replace('ran green', 'passed'), DOCS).join('\n'), /run/);
+});
+test('T-DOC-003: with no run link the text must say no proof has run yet, and then claims no proof', () => {
+  const none = README({ status: '**Status:** built.' });
+  assert.match(checkReadme(none, DOCS).join('\n'), /no proof has run yet/);
+  const honest = README({ status: '**Status:** built. No proof has run yet.' });
+  assert.deepEqual(checkReadme(honest, DOCS), []);
+});
+test('T-DOC-003: "no proof has run yet" next to a run link contradicts it and fails', () => {
+  assert.match(checkReadme(README({ extra: 'No proof has run yet.' }), DOCS).join('\n'), /contradict/);
+});
+test('T-DOC-003: stale status phrases fail', () => {
+  for (const p of ['has not been run end to end', 'planning stage', 'not seen in a browser']) {
+    assert.match(checkReadme(README({ extra: p }), DOCS).join('\n'), /stale/);
+  }
+});
+test('T-DOC-005: a relative link or image that does not resolve fails and is named', () => {
+  const root = tmpRoot(['docs/A.md', 'docs/B.md', 'docs/LIMITATIONS.md']);
+  const ok = README({ extra: '[a](docs/A.md#top) ![i](docs/A.md) [web](https://x.y/z) [here](#proof)' });
+  assert.deepEqual(checkReadme(ok, DOCS, root), []);
+  assert.match(checkReadme(README({ extra: '[gone](docs/GONE.md)' }), DOCS, root).join('\n'), /docs\/GONE\.md/);
+  assert.match(checkReadme(README({ extra: '![gone](docs/proof/none.png)' }), DOCS, root).join('\n'), /docs\/proof\/none\.png/);
 });
 test('T-DOC-001: the real README passes against the real docs folder', () => {
   const docs = readdirSync(join(ROOT, 'docs')).filter((f) => f.endsWith('.md'));
-  assert.deepEqual(checkReadme(readFileSync(join(ROOT, 'README.md'), 'utf8'), docs), []);
+  assert.deepEqual(checkReadme(readFileSync(join(ROOT, 'README.md'), 'utf8'), docs, ROOT), []);
 });
