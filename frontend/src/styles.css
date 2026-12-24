@@ -891,6 +891,14 @@ main > app-class-details-page {
   margin-block-start: var(--s-4);
 }
 
+/* Short button labels stay on one line (F-VIS-15 R2); they are one or two words and the buttons grow, not wrap. */
+.filters-toggle,
+.clear-search,
+.book-bar .btn,
+.copy-reference {
+  white-space: nowrap;
+}
+
 .filters-toggle {
   display: inline-flex;
   align-items: center;
@@ -1032,6 +1040,7 @@ main > app-class-details-page {
 
 .class-card {
   position: relative;
+  min-inline-size: 0;
   --tint: var(--c-surface-2);
   --tint-deep: var(--c-accent);
   display: flex;
@@ -1166,6 +1175,7 @@ main > app-class-details-page {
 
 .card-action-slot {
   min-block-size: var(--target-min);
+  white-space: nowrap;
 }
 
 .class-card .card-action-slot {
@@ -1465,6 +1475,7 @@ main > app-class-details-page {
 }
 
 .class-head-text {
+  min-inline-size: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
