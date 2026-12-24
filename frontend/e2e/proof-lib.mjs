@@ -173,6 +173,53 @@ export function unexpectedConsole(messages) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// F-PROOF-07: the first frame. The record is taken inside the page at the first animation frame, not by the test after `goto`: a test that reads
+// the page from outside at `commit` can run before the page has parsed theme-init.js (T-PROOF-016 passed once and failed once on the same code).
+
+/**
+ * Init script (Page.addScriptToEvaluateOnNewDocument, so it runs before the page's own scripts and is not held by the CSP). At the first animation
+ * frame of a document that has a body (a frame before the body exists cannot show the page) it stores in window.__firstFrame: `theme` (the
+ * data-theme of <html>, null when none), `token` (the raw value of --c-bg), `expected` (the colour var(--c-bg) resolves to, found with a probe
+ * element that is added and removed inside the callback) and `bg` (the computed background colour of <body>); `skipped` counts the frames before the body.
+ * It stores once: a later frame never overwrites the first one.
+ */
+export const FIRST_FRAME_SCRIPT = `(function () {
+  var skipped = 0;
+  function record() {
+    var body = document.body;
+    if (!body) { skipped += 1; requestAnimationFrame(record); return; }
+    var root = document.documentElement;
+    var probe = document.createElement('div');
+    probe.style.backgroundColor = 'var(--c-bg)';
+    root.append(probe);
+    var expected = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    window.__firstFrame = {
+      theme: root.dataset.theme === undefined ? null : root.dataset.theme,
+      token: getComputedStyle(root).getPropertyValue('--c-bg').trim(),
+      expected: expected,
+      bg: getComputedStyle(body).backgroundColor,
+      skipped: skipped,
+    };
+  }
+  requestAnimationFrame(record);
+})();`;
+
+/**
+ * What is wrong with the record of the first frame (`window.__firstFrame`) against the theme and the background colour it must have:
+ * a missing record, a theme other than `theme`, a --c-bg that does not resolve to `background`, and a body that is not painted with that token.
+ * An empty list means the first frame had the theme and the background token.
+ */
+export function firstFrameProblems(frame, { theme, background }) {
+  if (frame === null || frame === undefined || typeof frame !== 'object') return ['no record of the first frame: window.__firstFrame was not set'];
+  const problems = [];
+  if (frame.theme !== theme) problems.push(`the first frame has the theme ${JSON.stringify(frame.theme)}, expected ${JSON.stringify(theme)}`);
+  if (frame.expected !== background) problems.push(`the token --c-bg of the first frame resolves to ${JSON.stringify(frame.expected)} (value ${JSON.stringify(frame.token)}), expected ${JSON.stringify(background)}`);
+  if (frame.bg !== frame.expected) problems.push(`the body of the first frame has the background ${JSON.stringify(frame.bg)}, not the token ${JSON.stringify(frame.expected)}`);
+  return problems;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // NF-PERF-02: layout shift. The report holds measured values only.
 
 /** Init script: collects the layout shifts that happen without recent input in window.__shift (the value of CLS). */

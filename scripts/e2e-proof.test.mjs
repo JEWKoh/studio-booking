@@ -170,17 +170,26 @@ test('T-PROOF-015: every entry of the expected console list has a pattern and a 
   }
 });
 
+// K-8.12.2: the two tests below read the text of the first-frame helper (they used to look for `commit`, the moment the page was read from outside).
+// The record is now taken in the page at its first animation frame; scripts/e2e-first-frame.test.mjs runs that script and its checks.
 test('T-PROOF-016: the first frame is read from a dark page before the app runs', () => {
   const dark = E2E.slice(E2E.indexOf("'T-PROOF-016:"), E2E.indexOf("'T-PROOF-017:"));
-  assert.match(dark, /kc\.theme/);
-  assert.match(dark, /--c-bg/);
-  assert.match(dark, /commit/);
+  const helper = E2E.slice(E2E.indexOf('async function firstFrame'), E2E.indexOf("'T-PROOF-016:"));
+  assert.match(dark, /theme: 'dark'/);
+  assert.match(helper, /openPage\(browser, \{ colorScheme, theme \}\)/, 'the saved choice kc.theme is set by openPage');
+  assert.match(helper, /page\.addInitScript\(FIRST_FRAME_SCRIPT\)/, 'the record is taken in the page at its first animation frame');
+  assert.match(helper, /route\('\*\*\/main-\*\.js', \(route\) => route\.abort\(\)\)/, 'the app does not run');
+  assert.match(helper, /__firstFrame/);
+  assert.doesNotMatch(helper, /waitUntil/, 'no read at commit');
+  assert.match(readFileSync(join(ROOT, 'frontend/e2e/proof-lib.mjs'), 'utf8'), /--c-bg/);
 });
 
 test('T-PROOF-017: the light choice wins over a dark system setting', () => {
   const light = E2E.slice(E2E.indexOf("'T-PROOF-017:"), E2E.indexOf("'T-PROOF-018:"));
   assert.match(light, /colorScheme: 'dark'/);
-  assert.match(light, /--c-bg/);
+  assert.match(light, /theme: 'light'/);
+  assert.match(light, /background: 'rgb\(251, 247, 242\)'/);
+  assert.match(light, /firstFrame\(browser,/);
 });
 
 test('T-PROOF-018: the plan stays inside the limits of SPEC.md 5.4: the budget waits, the log is checked', () => {

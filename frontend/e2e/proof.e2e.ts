@@ -8,7 +8,7 @@ import { expect, test, type Browser, type BrowserContextOptions, type Locator, t
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EXPECTED_CONSOLE, SHIFT_SCRIPT, layoutShiftBudget, noteLimited, noteRequest, overLimit, readCorpus, readCorpusModes, recordProof, recordRequests, recordSurvival, scopeOf, sharedBudget, suiteLog, takeCounts, unexpectedConsole, violationsError, waitForRetryAfter, waitShown } from './proof-lib.mjs';
+import { EXPECTED_CONSOLE, FIRST_FRAME_SCRIPT, SHIFT_SCRIPT, firstFrameProblems, layoutShiftBudget, noteLimited, noteRequest, overLimit, readCorpus, readCorpusModes, recordProof, recordRequests, recordSurvival, scopeOf, sharedBudget, suiteLog, takeCounts, unexpectedConsole, violationsError, waitForRetryAfter, waitShown } from './proof-lib.mjs';
 import { GUARD_SCRIPT, corpusProblems, loadCorpus, loadRegistry, runCorpusThroughSinks, samplingProblems } from './sinks.mjs';
 import { LIMITS, PAGE_READS, book, choice, openSession, reach, recordFreeSeats, setReserve, type Entry, type Seat } from './sink-reach';
 
@@ -532,40 +532,34 @@ test('T-PROOF-015: the expected console list is explicit: each entry has a reaso
 // ---------------------------------------------------------------------------------------------------------------------
 // F-PROOF-07: the first frame.
 
-type FirstFrame = { theme: string; colorScheme: 'light' | 'dark'; token: string; waitUntil: 'commit' };
+type FirstFrame = { theme: string; colorScheme: 'light' | 'dark'; background: string };
 
-/** The background of the first frame: the page is read at `commit`, before the app runs, so only theme-init.js could have set it. */
-async function firstFrame(browser: Browser, { theme, colorScheme, token, waitUntil }: FirstFrame): Promise<{ page: Page; bg: string; expected: string; close: () => Promise<void> }> {
+/**
+ * The first frame of the home page with the app's script blocked, so that only theme-init.js and the style sheet can have set the theme and the
+ * background. The record is taken inside the page, at its first animation frame (FIRST_FRAME_SCRIPT of proof-lib.mjs), and read here after the load:
+ * reading the page from outside at `commit` could run before the page had parsed theme-init.js (K-8.12.2). It is checked, not retried.
+ */
+async function firstFrame(browser: Browser, { theme, colorScheme, background }: FirstFrame): Promise<string[]> {
   const { page, close } = await openPage(browser, { colorScheme, theme });
-  await budget.reserve('catalog_read', PAGE_READS);
-  await page.route('**/main-*.js', (route) => route.abort());
-  await page.goto('/', { waitUntil });
-  await page.waitForFunction(() => document.body !== null);
-  const { bg, expected } = await page.evaluate((variable) => {
-    const probe = document.createElement('div');
-    probe.style.backgroundColor = `var(${variable})`;
-    document.body.append(probe);
-    const expected = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return { bg: getComputedStyle(document.body).backgroundColor, expected };
-  }, token);
-  return { page, bg, expected, close };
+  try {
+    await page.addInitScript(FIRST_FRAME_SCRIPT);
+    await budget.reserve('catalog_read', PAGE_READS);
+    await page.route('**/main-*.js', (route) => route.abort());
+    await page.goto('/');
+    await shown(page, 'the record of the first animation frame (window.__firstFrame)', () => page.waitForFunction(() => '__firstFrame' in window));
+    const frame = await page.evaluate(() => (window as unknown as { __firstFrame?: unknown }).__firstFrame);
+    return firstFrameProblems(frame, { theme, background });
+  } finally {
+    await close();
+  }
 }
 
 test('T-PROOF-016: with kc.theme dark the first frame has the dark background token', async ({ browser }) => {
-  const dark = await firstFrame(browser, { theme: 'dark', colorScheme: 'light', token: '--c-bg', waitUntil: 'commit' });
-  expect(await dark.page.evaluate(() => document.documentElement.dataset['theme'])).toBe('dark');
-  expect(dark.expected).toBe('rgb(26, 20, 17)');
-  expect(dark.bg).toBe(dark.expected);
-  await dark.close();
+  expect(await firstFrame(browser, { theme: 'dark', colorScheme: 'light', background: 'rgb(26, 20, 17)' })).toEqual([]);
 });
 
 test('T-PROOF-017: with kc.theme light the first frame is light although the system prefers dark', async ({ browser }) => {
-  const light = await firstFrame(browser, { theme: 'light', colorScheme: 'dark', token: '--c-bg', waitUntil: 'commit' });
-  expect(await light.page.evaluate(() => document.documentElement.dataset['theme'])).toBe('light');
-  expect(light.expected).toBe('rgb(251, 247, 242)');
-  expect(light.bg).toBe(light.expected);
-  await light.close();
+  expect(await firstFrame(browser, { theme: 'light', colorScheme: 'dark', background: 'rgb(251, 247, 242)' })).toEqual([]);
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
