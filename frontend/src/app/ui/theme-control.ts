@@ -16,7 +16,7 @@ const ICON: Record<ThemeChoice, IconName> = { system: 'auto', light: 'sun', dark
   selector: 'app-theme-control',
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<button type="button" class="theme-button" [class.theme-button-labelled]="showLabel()" [attr.aria-label]="name()" (click)="cycle()">
+  template: `<button type="button" class="theme-button" [class.theme-button-labelled]="showLabel()" [attr.aria-label]="label()" (click)="cycle()">
     <app-icon [name]="icon()" />
     @if (showLabel()) {
       <span class="theme-label">{{ visible() }}</span>
@@ -30,7 +30,7 @@ export class ThemeControl {
 
   protected readonly icon = () => ICON[this.theme.choice()];
   protected readonly visible = () => `Theme: ${WORD[this.theme.choice()]}`;
-  protected readonly name = () => `${this.visible()}. Switch to ${WORD[next(this.theme.choice())]}`;
+  protected readonly label = () => `${this.visible()}. Switch to ${WORD[next(this.theme.choice())]}`;
 
   protected cycle(): void {
     const choice = next(this.theme.choice());

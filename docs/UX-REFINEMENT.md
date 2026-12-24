@@ -86,3 +86,20 @@ Visual effect and layout shift are unverified until the next e2e run on GitHub (
 ## 6. Sources
 
 The four skills (ui-ux-pro-max, hallmark, taste-skill, emil; names and URLs: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill, https://github.com/nutlope/hallmark, https://github.com/leonxlnx/taste-skill, https://github.com/emilkowalski/skills; MIT) were read from a directory outside the repository and are guidance only; no text of them is copied here.
+
+## Pass 2 (Part 9b, visual design)
+
+Part 9 fixed copy and structure; the owner's screenshots showed the look was still plain. Pass 2 is the visual pass of Part 9b (SPEC.md 4.11, D-96 to D-103). One line per component: the principle that drove the choice, from which skill, in my words. Where the owner's brief and a skill disagree the brief wins (D-96). Not verified: no browser ran, so every row is judged from templates and style sheets, and the look is unverified until the owner's screenshots and the next e2e run.
+
+| # | Component | Skill and principle that drove the choice |
+|---|---|---|
+| 1 | Header | ui-ux-pro-max: a fixed bar must not hide a focused element, so the root has scroll-padding-top of the bar height. hallmark: one line of links, folded behind a menu button when they no longer fit. emil: a menu opened by keyboard gets no animation. |
+| 2 | Home | hallmark: a hero is a headline, one sentence and two actions, and bands change the paper tone in steps. taste-skill: a drawing is large, lit from one side, has a contact shadow and a name for screen readers. hallmark forbids drawn art; the brief wins, so the drawing is kept to three tones. |
+| 3 | Class cards | ui-ux-pro-max: one primary action in each area, so one button and one tab stop per card. hallmark: a tint is a well, and hover gives one signal. emil: lift only with a pointer that hovers, and only by transform. |
+| 4 | Classes page | ui-ux-pro-max: reveal advanced filters on demand and keep the active ones visible as chips that wrap. A count badge reserves its place so the button does not jump. emil: state changes on the click. |
+| 5 | Class details | ui-ux-pro-max: a fixed bottom bar needs padding at the page end and scroll-padding so nothing hides behind it. hallmark: the action repeats beside the content. taste-skill: the price sits next to the choice it belongs to. |
+| 6 | Booking flow | ui-ux-pro-max: a multi-step flow shows where you are, and an error sits under its field. hallmark: border width never changes between states. emil: the error row has a reserved size so nothing shifts. |
+| 7 | Confirmation | emil: draw one stroke, then the next, and with reduced motion show the end state. hallmark: success is quiet. taste-skill: a Copy button says Copied only after the copy worked. |
+| 8 | Typography | hallmark: display text has tight leading and balanced lines. ui-ux-pro-max: body at 16 px or more and 65 to 75 characters a line. emil and the mobile notes: text size follows the screen width by a clamp, in rem. |
+| 9 | Motion | emil: short durations, one curve, exits faster than entrances, and only transform and opacity. hallmark: every entrance is visible without script. Two duration tokens and one curve cover all of it. |
+| 10 | Links | ui-ux-pro-max: a state is never shown by colour alone, so the current page is a pill and a cue of shape. hallmark: navigation links keep one weight. Links are underlined in running text only. |

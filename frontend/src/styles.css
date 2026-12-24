@@ -662,11 +662,6 @@ main > app-class-details-page {
     background: var(--c-surface-2);
   }
 
-  .site-footer nav a:hover,
-  .site-footer a:hover {
-    text-decoration: underline;
-  }
-
   .class-card:hover {
     border-color: var(--c-accent);
   }
