@@ -1031,6 +1031,7 @@ main > app-class-details-page {
 }
 
 .class-card {
+  position: relative;
   --tint: var(--c-surface-2);
   --tint-deep: var(--c-accent);
   display: flex;
@@ -1170,6 +1171,20 @@ main > app-class-details-page {
 .class-card .card-action-slot {
   align-self: stretch;
   margin-block-start: auto;
+}
+
+/* The stretched link (D-110): the one link of the card covers the card, so the whole card is clicked and it has one tab stop. The title
+   and the picture are not links. The focus ring is drawn on the card. */
+.card-action-slot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-lg);
+}
+
+.class-card:has(a:focus-visible) {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 2px;
 }
 
 .skeleton-fill {
@@ -1439,7 +1454,7 @@ main > app-class-details-page {
 .class-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--s-4);
+  gap: var(--s-3);
   padding-block: var(--s-6);
   background: var(--tint);
   color: var(--c-text);
@@ -1560,6 +1575,11 @@ main > app-class-details-page {
   font-weight: 600;
 }
 
+.book-bar .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
 @media (max-width: 47.9375rem) {
   html.has-bar {
     scroll-padding-bottom: calc(var(--bar-h) + var(--s-3));
@@ -1583,12 +1603,24 @@ main > app-class-details-page {
 
   .bar-price {
     display: block;
+    min-inline-size: 0;
+    white-space: nowrap;
+  }
+
+  /* "per person" is read but not shown on a phone, so the price and "Book this class" share one row at 320 px (D-108). */
+  .bar-unit {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    clip-path: inset(50%);
   }
 }
 
 @media (min-width: 48rem) {
   .class-head {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--s-5);
     align-items: start;
   }
 

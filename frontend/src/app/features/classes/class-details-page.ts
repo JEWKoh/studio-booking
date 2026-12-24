@@ -48,7 +48,6 @@ import { ClassPicture, PICTURE_ALT, PictureName } from './class-picture';
                 <li>Minimum age: {{ cls.min_age }}</li>
                 <li>Up to {{ people(cls) }} in a group</li>
               </ul>
-              <p><a class="btn btn-primary" routerLink="/book/time" [queryParams]="{ class: cls.slug }">Book this class</a></p>
             </div>
             <div class="class-head-art"><app-class-picture [picture]="cls.picture" [label]="alt(cls.picture)" /></div>
           </div>
@@ -92,8 +91,8 @@ import { ClassPicture, PICTURE_ALT, PictureName } from './class-picture';
                 </ul>
               }
               <div class="book-bar">
-                <p class="bar-price">{{ price(cls) }} per person</p>
-                <a class="btn btn-primary" routerLink="/book/time" [queryParams]="{ class: cls.slug }">Choose a time</a>
+                <p class="bar-price">{{ price(cls) }}<span class="bar-unit"> per person</span></p>
+                <a class="btn btn-primary" routerLink="/book/time" [queryParams]="{ class: cls.slug }">Book this class</a>
               </div>
             </aside>
           </div>
