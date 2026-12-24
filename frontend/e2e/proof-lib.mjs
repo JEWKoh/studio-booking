@@ -1,7 +1,7 @@
 // F-PROOF-02, F-PROOF-06, F-PROOF-08, NF-PERF-02: the helpers of frontend/e2e/proof.e2e.ts. Plain ES module without
 // dependencies, so its logic is tested in Node (scripts/e2e-proof.test.mjs) and the browser run in GitHub Actions uses the same code.
 // Throttle-safe by design (SPEC.md 5.4, D-28): the suite waits, it never raises a limit or sends a bypass.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const MINUTE = 60_000;
@@ -140,6 +140,26 @@ export async function waitForRetryAfter(page, step, { sleep = defaultSleep, atte
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// F-PROOF-01: what a form field holds right before Enter.
+
+/** How many characters of a field value an error message shows: the values of the suite are fake, but a message is short. */
+export const TYPED_SHOWN = 12;
+
+/**
+ * Null when the field `held` holds exactly what was `typed`; else one sentence that names the field, says whether it is missing, empty or different,
+ * shows the first 12 characters of what it holds and the URL. `held` is null when the field is not on the page. Also a problem: nothing to type.
+ */
+export function typedProblem({ field, selector, typed, held, url }) {
+  const shown = (text) => JSON.stringify(text.slice(0, TYPED_SHOWN));
+  const at = `Before Enter the field ${field} (${selector}) at ${url}`;
+  if (typed === '') return `${at}: there was nothing to type, the value of ${field} is empty.`;
+  if (held === null || held === undefined) return `${at} is not on the page.`;
+  if (held === '') return `${at} is empty (${typed.length} characters were typed, first ${Math.min(typed.length, TYPED_SHOWN)}: ${shown(typed)}).`;
+  if (held !== typed) return `${at} is different from what was typed: it holds ${held.length} characters, first ${Math.min(held.length, TYPED_SHOWN)}: ${shown(held)}; ${typed.length} were typed, first ${Math.min(typed.length, TYPED_SHOWN)}: ${shown(typed)}.`;
+  return null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // F-PROOF-02: axe results. A violation fails the run and the report is attached by the caller.
 
 /** One line per violation: rule id, impact, help text, and the targets of the nodes. */
@@ -170,6 +190,53 @@ export const EXPECTED_CONSOLE = [
 /** The console messages of type error or warning that are not on the expected list. */
 export function unexpectedConsole(messages) {
   return messages.filter((m) => (m.type === 'error' || m.type === 'warning') && !EXPECTED_CONSOLE.some((e) => e.type === m.type && e.pattern.test(m.text)));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// F-PROOF-07: the first frame. The record is taken inside the page at the first animation frame, not by the test after `goto`: a test that reads
+// the page from outside at `commit` can run before the page has parsed theme-init.js (T-PROOF-016 passed once and failed once on the same code).
+
+/**
+ * Init script (Page.addScriptToEvaluateOnNewDocument, so it runs before the page's own scripts and is not held by the CSP). At the first animation
+ * frame of a document that has a body (a frame before the body exists cannot show the page) it stores in window.__firstFrame: `theme` (the
+ * data-theme of <html>, null when none), `token` (the raw value of --c-bg), `expected` (the colour var(--c-bg) resolves to, found with a probe
+ * element that is added and removed inside the callback) and `bg` (the computed background colour of <body>); `skipped` counts the frames before the body.
+ * It stores once: a later frame never overwrites the first one.
+ */
+export const FIRST_FRAME_SCRIPT = `(function () {
+  var skipped = 0;
+  function record() {
+    var body = document.body;
+    if (!body) { skipped += 1; requestAnimationFrame(record); return; }
+    var root = document.documentElement;
+    var probe = document.createElement('div');
+    probe.style.backgroundColor = 'var(--c-bg)';
+    root.append(probe);
+    var expected = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    window.__firstFrame = {
+      theme: root.dataset.theme === undefined ? null : root.dataset.theme,
+      token: getComputedStyle(root).getPropertyValue('--c-bg').trim(),
+      expected: expected,
+      bg: getComputedStyle(body).backgroundColor,
+      skipped: skipped,
+    };
+  }
+  requestAnimationFrame(record);
+})();`;
+
+/**
+ * What is wrong with the record of the first frame (`window.__firstFrame`) against the theme and the background colour it must have:
+ * a missing record, a theme other than `theme`, a --c-bg that does not resolve to `background`, and a body that is not painted with that token.
+ * An empty list means the first frame had the theme and the background token.
+ */
+export function firstFrameProblems(frame, { theme, background }) {
+  if (frame === null || frame === undefined || typeof frame !== 'object') return ['no record of the first frame: window.__firstFrame was not set'];
+  const problems = [];
+  if (frame.theme !== theme) problems.push(`the first frame has the theme ${JSON.stringify(frame.theme)}, expected ${JSON.stringify(theme)}`);
+  if (frame.expected !== background) problems.push(`the token --c-bg of the first frame resolves to ${JSON.stringify(frame.expected)} (value ${JSON.stringify(frame.token)}), expected ${JSON.stringify(background)}`);
+  if (frame.bg !== frame.expected) problems.push(`the body of the first frame has the background ${JSON.stringify(frame.bg)}, not the token ${JSON.stringify(frame.expected)}`);
+  return problems;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -205,14 +272,16 @@ export function recordProof(dir, section, entry) {
 // the counts and the budget live on globalThis and both files draw from the same sliding window (SPEC.md 5.4, D-28).
 
 const SUITE = Symbol.for('kc.proof.suite');
-const suite = (globalThis[SUITE] ??= { suiteLog: [], counts: { per_scope: {}, rate_limited: 0 }, budget: null });
+const suite = (globalThis[SUITE] ??= { suiteLog: [], counts: { per_scope: {}, rate_limited: 0 }, budget: null, recordDir: null });
 
 /** Every throttled request of the worker as { scope, at }: the log T-PROOF-018 checks against the limits. */
 export const suiteLog = suite.suiteLog;
 
 /** Logs one request of `scope` and counts it. */
 export function noteRequest(scope) {
-  suite.suiteLog.push({ scope, at: Date.now() });
+  const at = Date.now();
+  suite.suiteLog.push({ scope, at });
+  if (suite.recordDir !== null) appendSuite(suite.recordDir, 'api', { scope, at });
   suite.counts.per_scope[scope] = (suite.counts.per_scope[scope] ?? 0) + 1;
 }
 
@@ -226,6 +295,58 @@ export function takeCounts() {
   const taken = suite.counts;
   suite.counts = { per_scope: {}, rate_limited: 0 };
   return taken;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The record of the proof worker that outlives it (K-8.12.4). Playwright starts a new worker after a test failed, and a new worker has empty
+// module state. The checks that look at the whole run (T-PROOF-012, 013, 018, 020) therefore read this file, not arrays of one worker.
+
+const SUITE_FILE = 'suite-record.jsonl';
+/** What the record holds: every throttled API request (`api`: { scope, at }), the URL of every request, of every 429 answer, and the requests with a header that could change the client address, and every CSP violation. */
+export const SUITE_KINDS = ['api', 'request', 'throttled', 'bypass', 'csp'];
+
+/** Appends one entry to <dir>/suite-record.jsonl, one JSON line, written at once. A kind that is not in SUITE_KINDS is refused. */
+export function appendSuite(dir, kind, value) {
+  if (!SUITE_KINDS.includes(kind)) throw new Error(`the suite record has no kind ${kind}`);
+  mkdirSync(dir, { recursive: true });
+  appendFileSync(join(dir, SUITE_FILE), `${JSON.stringify({ kind, value })}\n`);
+}
+
+/**
+ * From now on noteRequest() also writes the throttled requests of this worker to the record in `dir`. Only the proof worker calls it: T-PROOF-018
+ * judges the requests of the proof project, as before (the sinks worker has its own log and its own test).
+ */
+export function keepSuite(dir) {
+  suite.recordDir = dir;
+}
+
+/**
+ * The record of the whole proof run so far: { api, request, throttled, bypass, csp } with the entries of every worker in the order they were
+ * written, or null when no entry was ever written (no file). A line that is not an entry of a known kind is an error, not a missing record:
+ * a record that is there and wrong must fail the test that reads it.
+ */
+export function readSuite(dir) {
+  let text;
+  try {
+    text = readFileSync(join(dir, SUITE_FILE), 'utf8');
+  } catch (error) {
+    if (error?.code === 'ENOENT') return null;
+    throw error;
+  }
+  const record = Object.fromEntries(SUITE_KINDS.map((kind) => [kind, []]));
+  text.split('\n').forEach((line, i) => {
+    if (line === '') return;
+    let entry;
+    try {
+      entry = JSON.parse(line);
+    } catch {
+      throw new Error(`${SUITE_FILE} line ${i + 1} is not JSON`);
+    }
+    if (!SUITE_KINDS.includes(entry?.kind) || !('value' in entry)) throw new Error(`${SUITE_FILE} line ${i + 1} is not an entry of a known kind`);
+    if (entry.kind === 'api' && !(typeof entry.value?.scope === 'string' && Number.isFinite(entry.value?.at))) throw new Error(`${SUITE_FILE} line ${i + 1}: an api entry needs a scope and a time`);
+    record[entry.kind].push(entry.value);
+  });
+  return record;
 }
 
 const WINDOW_FILE = 'rate-window.json';
@@ -417,6 +538,27 @@ export function recordCorpus(dir, results, modes) {
 /** The results T-SEC-051 recorded (`corpus.sinks`), or null when there is no report or no corpus section. */
 export function readCorpus(dir) {
   return readReport(dir)?.corpus?.sinks ?? null;
+}
+
+/**
+ * True when T-SEC-051 left no corpus record: there is no proof-report.json, or it has no `corpus` section. A report that is there and cannot be read
+ * as JSON is an error, not a missing record: the test that asks must fail on it, not be skipped.
+ */
+export function corpusRecordMissing(dir) {
+  let text;
+  try {
+    text = readFileSync(join(dir, 'proof-report.json'), 'utf8');
+  } catch (error) {
+    if (error?.code === 'ENOENT') return true;
+    throw error;
+  }
+  let report;
+  try {
+    report = JSON.parse(text);
+  } catch {
+    throw new Error('proof-report.json is there but is not JSON, so the corpus record cannot be judged');
+  }
+  return report === null || typeof report !== 'object' || report.corpus === undefined || report.corpus === null;
 }
 
 /** The mode of every sink T-SEC-051 recorded (`corpus.modes`), or null. */

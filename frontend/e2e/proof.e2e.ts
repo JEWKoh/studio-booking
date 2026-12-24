@@ -5,9 +5,10 @@
 // before every burst of calls, waitForRetryAfter around the steps, and a check at the end that no minute went over a limit and no 429 came.
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Browser, type BrowserContextOptions, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EXPECTED_CONSOLE, SHIFT_SCRIPT, layoutShiftBudget, noteLimited, noteRequest, overLimit, readCorpus, readCorpusModes, recordProof, recordRequests, recordSurvival, scopeOf, sharedBudget, suiteLog, takeCounts, unexpectedConsole, violationsError, waitForRetryAfter, waitShown } from './proof-lib.mjs';
+import { EXPECTED_CONSOLE, FIRST_FRAME_SCRIPT, SHIFT_SCRIPT, appendSuite, corpusRecordMissing, firstFrameProblems, keepSuite, layoutShiftBudget, noteLimited, noteRequest, overLimit, readCorpus, readCorpusModes, readSuite, recordProof, recordRequests, recordSurvival, scopeOf, sharedBudget, takeCounts, typedProblem, unexpectedConsole, violationsError, waitForRetryAfter, waitShown } from './proof-lib.mjs';
 import { GUARD_SCRIPT, corpusProblems, loadCorpus, loadRegistry, runCorpusThroughSinks, samplingProblems } from './sinks.mjs';
 import { LIMITS, PAGE_READS, book, choice, openSession, reach, recordFreeSeats, setReserve, type Entry, type Seat } from './sink-reach';
 
@@ -15,7 +16,6 @@ import { LIMITS, PAGE_READS, book, choice, openSession, reach, recordFreeSeats, 
 // seed, D-78). Every flow that books takes its class and session from openSession() of sink-reach.ts (K-8.11.1).
 const SLUG = 'wheel-throwing-basics';
 const PLAIN = { name: 'Mei Tan', email: 'mei.tan@example.com' };
-const DRAFT_KEY = '3f2b8c1e-5a47-4d9e-8b21-6c0d9a7e4f10';
 const WIDTHS = [320, 768, 1280];
 const THEMES = ['light', 'dark'] as const;
 const ZOOMS = [200, 400];
@@ -24,19 +24,20 @@ const PROOF_DIR = process.env['PROOF_DIR'] ?? join(process.cwd(), 'test-results'
 const budget = sharedBudget(LIMITS, PROOF_DIR); // one window: the calls of text-sinks.e2e.ts (another worker, so read from PROOF_DIR/rate-window.json) count too
 setReserve((scope, n) => budget.reserve(scope, n)); // the reach actions of sink-reach.ts count against the same limits
 
-// What every page of the suite reports. Read by the checks of own origin, console and CSP at the end of the file.
-const apiLog = suiteLog; // the log of the whole worker, T-SEC-051 included (T-PROOF-018 checks it against the limits)
-const throttled: string[] = [];
-const requests: string[] = [];
+// What every page of the suite reports. Playwright starts a new worker after a failed test, and a new worker has empty module state, so what the checks
+// at the end of the file judge (every throttled request with its time, every request URL, every 429, the bypass headers, the CSP violations) is written
+// to PROOF_DIR/suite-record.jsonl as it happens and read from there (K-8.12.4). The console messages are judged by the test that makes them.
+keepSuite(PROOF_DIR);
 const consoleLog: { type: string; text: string }[] = [];
-const bypassHeaders: string[] = [];
-const cspViolations: string[] = [];
 
-test.describe.configure({ mode: 'serial', timeout: 30 * 60 * 1000 });
+// Not serial: in serial mode the first failure skipped every later test of the file ("21 did not run", "19 did not run"). Every test runs, in file order, in one
+// worker at a time, also after a failure (Playwright then starts a new worker, which reads the rate window and the record from PROOF_DIR).
+test.describe.configure({ mode: 'default', timeout: 30 * 60 * 1000 });
 test.afterEach(async ({}, testInfo) => recordRequests(PROOF_DIR, testInfo.title.split(':')[0], takeCounts(), testInfo.duration));
 
 // The end of the run: the free seats are read once more and recorded as `seats.after` of proof-report.json (T-SEC-051 recorded `seats.before`).
-// A hook runs also when a test failed and the rest of the serial tests were skipped, so the report shows the seats a failed run left.
+// A hook runs at the end of every worker, also after a failed test (Playwright then starts a new worker for the next test), and the last write wins,
+// so the report shows the seats at the end of the run, also of a run with a failure.
 // The context of a hook does not take baseURL from the config, so it is given here (the same expression as playwright.config.ts).
 test.afterAll(async ({ browser }) => {
   const { page, close } = await openPage(browser, { baseURL: process.env['BASE_URL'] ?? 'http://127.0.0.1:8000' });
@@ -61,14 +62,14 @@ async function openPage(browser: Browser, options: BrowserContextOptions & { the
 
 function track(page: Page): void {
   page.on('request', (r) => {
-    requests.push(r.url());
-    for (const name of ['x-forwarded-for', 'x-real-ip']) if (name in r.headers()) bypassHeaders.push(`${name} on ${r.url()}`);
+    appendSuite(PROOF_DIR, 'request', r.url());
+    for (const name of ['x-forwarded-for', 'x-real-ip']) if (name in r.headers()) appendSuite(PROOF_DIR, 'bypass', `${name} on ${r.url()}`);
     const scope = scopeOf(r.method(), r.url());
     if (scope) noteRequest(scope);
   });
   page.on('response', (r) => {
     if (r.status() === 429) {
-      throttled.push(r.url());
+      appendSuite(PROOF_DIR, 'throttled', r.url());
       noteLimited();
     }
   });
@@ -79,7 +80,7 @@ function track(page: Page): void {
 /** Reads the CSP violations the guard script collected on the current page. */
 async function collectViolations(page: Page): Promise<string[]> {
   const found = await page.evaluate(() => (window as unknown as { __violations?: string[] }).__violations ?? []);
-  cspViolations.push(...found);
+  for (const violation of found) appendSuite(PROOF_DIR, 'csp', violation);
   return found;
 }
 
@@ -122,9 +123,13 @@ async function lookUp(page: Page, reference: string): Promise<void> {
   });
 }
 
-/** Saves a draft of one participant, so that the review step opens without a booking write. */
+/**
+ * Saves a draft of one participant, so that the review step opens without a booking write. The idempotency key is new for every call: the
+ * draft is then booked (Confirm sends it as Idempotency-Key), and the server answers 409 E_IDEMPOTENCY_CONFLICT when one key comes with a
+ * different booking (SPEC.md 5.5). randomUUID() of Node is a version 4 UUID in lower case, the form the validator of kc.draft.v1 accepts (K-8.12.1).
+ */
 async function seedDraft(page: Page, seat: Seat): Promise<void> {
-  const draft = { version: 1, class: seat.slug, session: seat.session, participants: 1, ...PLAIN, key: DRAFT_KEY, quote: null };
+  const draft = { version: 1, class: seat.slug, session: seat.session, participants: 1, ...PLAIN, key: randomUUID(), quote: null };
   await visit(page, '/');
   await page.evaluate((text) => localStorage.setItem('kc.draft.v1', text), JSON.stringify(draft));
 }
@@ -182,6 +187,21 @@ async function arrowToSession(page: Page, session: number): Promise<void> {
   await shown(page, `the focus on the session ${session}`, () => Promise.reject(new Error(`ArrowDown never reached the session ${session}`)));
 }
 
+/**
+ * Reads what the fields hold right before Enter and throws when one is missing, empty or not what was typed. The message names the field, shows the
+ * first 12 characters of what it holds (fake reference and e-mail values, no secrets) and the URL. It does not type again and does not retry: a form
+ * that lost its values must show up as a failure here, not as "Enter both the booking reference and the e-mail address" after the Enter (K-8.12.3).
+ */
+async function checkTyped(page: Page, fields: { field: string; selector: string; typed: string }[]): Promise<void> {
+  const problems: string[] = [];
+  for (const { field, selector, typed } of fields) {
+    const held = await page.locator(selector).inputValue({ timeout: 2000 }).catch(() => null);
+    const problem = typedProblem({ field, selector, typed, held, url: page.url() });
+    if (problem) problems.push(problem);
+  }
+  if (problems.length > 0) throw new Error(problems.join(' '));
+}
+
 /** The whole flow with keys only: Home, Classes, the time, details, review, confirmation, then manage, cancel and restore. */
 async function walkByKeyboard(page: Page, onStep: (name: string) => Promise<void>): Promise<{ reference: string; problems: string[] }> {
   const problems: string[] = [];
@@ -224,6 +244,9 @@ async function walkByKeyboard(page: Page, onStep: (name: string) => Promise<void
   await urlIs(page, '**/book/confirmation');
   const reference = await shown(page, 'the reference on the confirmation page', async () => (await page.locator('.reference').first().innerText()).trim());
   await onStep('06-confirmation');
+  // The manage step: its reserve comes before its first key, so that nothing waits between the typing and the Enter (K-8.12.3). The reads of the
+  // manage page are part of the 24 catalog reads reserved at the start of the walk. The look-up is the write of this step, reserved just before it.
+  await budget.reserve('booking_lookup', 1);
   await tabTo(page, page.getByRole('link', { name: 'Manage a booking' }).first(), problems);
   await page.keyboard.press('Enter');
   await urlIs(page, '**/manage');
@@ -231,7 +254,10 @@ async function walkByKeyboard(page: Page, onStep: (name: string) => Promise<void
   await page.keyboard.type(reference);
   await tabTo(page, page.locator('#manage-email'), problems);
   await page.keyboard.type(PLAIN.email);
-  await budget.reserve('booking_lookup', 1);
+  await checkTyped(page, [
+    { field: 'reference', selector: '#manage-reference', typed: reference },
+    { field: 'e-mail', selector: '#manage-email', typed: PLAIN.email },
+  ]);
   await page.keyboard.press('Enter');
   await shown(page, 'the booking after Find my booking (Enter on the manage form)', () => page.locator('main .review-value').first().waitFor());
   await onStep('07-manage');
@@ -442,6 +468,10 @@ const registry = loadRegistry() as { id: string; kind: string; stored?: boolean 
 // T-PROOF-009 has no sink run of its own: T-SEC-051 (text-sinks.e2e.ts) already ran every sink with every entry once and recorded
 // each result in proof-report.json. This test asserts from that record, so a sink, an entry or a failure cannot be skipped silently.
 test('T-PROOF-009: every corpus entry is shown as text in the form and on review, and a sample on confirmation and manage; window.__pwned stays unset', async () => {
+  // It needs the record of T-SEC-051 (another project, another worker). No record means T-SEC-051 did not get as far as writing it (it stopped on an error
+  // or on its timeout, and its own result says why): this test says so and is skipped, it does not report "no result" for every sink and entry as
+  // a failure of its own (K-8.12.4). A record that is there is judged in full, whatever the results in it are.
+  test.skip(corpusRecordMissing(PROOF_DIR), 'skipped: T-SEC-051 wrote no record of the corpus run to proof-report.json (corpus.sinks), so there is nothing to assert from');
   const sinks = registry.filter((s) => s.kind === 'field' || s.kind === 'shown');
   expect(corpusProblems(readCorpus(PROOF_DIR), { registry: sinks, corpus: loadCorpus() })).toEqual([]);
   // Every category ran on every sink, and a sink is sampled only if it is on the list of limited sinks (K-8.8.3, D-79).
@@ -484,7 +514,7 @@ test('T-PROOF-012: no securitypolicyviolation event was seen on any page of the 
     expect(await page.evaluate(() => (window as unknown as { __violations: string[] }).__violations), url).toEqual([]);
   }
   await close();
-  expect(cspViolations).toEqual([]);
+  expect(readSuite(PROOF_DIR)?.csp ?? [], 'violations of every page of the suite').toEqual([]);
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -506,7 +536,7 @@ test('T-PROOF-013: every network request of the suite goes to the own origin', a
   await shortFlow(page);
   await close();
   const origin = new URL(baseURL ?? 'http://127.0.0.1:8000').origin;
-  const foreign = requests.filter((u) => !/^(data|blob|about):/.test(u) && new URL(u).origin !== origin);
+  const foreign = (readSuite(PROOF_DIR)?.request ?? []).filter((u) => !/^(data|blob|about):/.test(u) && new URL(u).origin !== origin);
   expect(foreign).toEqual([]);
 });
 
@@ -528,40 +558,34 @@ test('T-PROOF-015: the expected console list is explicit: each entry has a reaso
 // ---------------------------------------------------------------------------------------------------------------------
 // F-PROOF-07: the first frame.
 
-type FirstFrame = { theme: string; colorScheme: 'light' | 'dark'; token: string; waitUntil: 'commit' };
+type FirstFrame = { theme: string; colorScheme: 'light' | 'dark'; background: string };
 
-/** The background of the first frame: the page is read at `commit`, before the app runs, so only theme-init.js could have set it. */
-async function firstFrame(browser: Browser, { theme, colorScheme, token, waitUntil }: FirstFrame): Promise<{ page: Page; bg: string; expected: string; close: () => Promise<void> }> {
+/**
+ * The first frame of the home page with the app's script blocked, so that only theme-init.js and the style sheet can have set the theme and the
+ * background. The record is taken inside the page, at its first animation frame (FIRST_FRAME_SCRIPT of proof-lib.mjs), and read here after the load:
+ * reading the page from outside at `commit` could run before the page had parsed theme-init.js (K-8.12.2). It is checked, not retried.
+ */
+async function firstFrame(browser: Browser, { theme, colorScheme, background }: FirstFrame): Promise<string[]> {
   const { page, close } = await openPage(browser, { colorScheme, theme });
-  await budget.reserve('catalog_read', PAGE_READS);
-  await page.route('**/main-*.js', (route) => route.abort());
-  await page.goto('/', { waitUntil });
-  await page.waitForFunction(() => document.body !== null);
-  const { bg, expected } = await page.evaluate((variable) => {
-    const probe = document.createElement('div');
-    probe.style.backgroundColor = `var(${variable})`;
-    document.body.append(probe);
-    const expected = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return { bg: getComputedStyle(document.body).backgroundColor, expected };
-  }, token);
-  return { page, bg, expected, close };
+  try {
+    await page.addInitScript(FIRST_FRAME_SCRIPT);
+    await budget.reserve('catalog_read', PAGE_READS);
+    await page.route('**/main-*.js', (route) => route.abort());
+    await page.goto('/');
+    await shown(page, 'the record of the first animation frame (window.__firstFrame)', () => page.waitForFunction(() => '__firstFrame' in window));
+    const frame = await page.evaluate(() => (window as unknown as { __firstFrame?: unknown }).__firstFrame);
+    return firstFrameProblems(frame, { theme, background });
+  } finally {
+    await close();
+  }
 }
 
 test('T-PROOF-016: with kc.theme dark the first frame has the dark background token', async ({ browser }) => {
-  const dark = await firstFrame(browser, { theme: 'dark', colorScheme: 'light', token: '--c-bg', waitUntil: 'commit' });
-  expect(await dark.page.evaluate(() => document.documentElement.dataset['theme'])).toBe('dark');
-  expect(dark.expected).toBe('rgb(26, 20, 17)');
-  expect(dark.bg).toBe(dark.expected);
-  await dark.close();
+  expect(await firstFrame(browser, { theme: 'dark', colorScheme: 'light', background: 'rgb(26, 20, 17)' })).toEqual([]);
 });
 
 test('T-PROOF-017: with kc.theme light the first frame is light although the system prefers dark', async ({ browser }) => {
-  const light = await firstFrame(browser, { theme: 'light', colorScheme: 'dark', token: '--c-bg', waitUntil: 'commit' });
-  expect(await light.page.evaluate(() => document.documentElement.dataset['theme'])).toBe('light');
-  expect(light.expected).toBe('rgb(251, 247, 242)');
-  expect(light.bg).toBe(light.expected);
-  await light.close();
+  expect(await firstFrame(browser, { theme: 'light', colorScheme: 'dark', background: 'rgb(251, 247, 242)' })).toEqual([]);
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -599,8 +623,12 @@ test('T-PERF-004: the Classes page does not jump while it loads from its skeleto
 
 test('T-PROOF-018: no minute of the suite went over a limit of SPEC.md 5.4 and no 429 came', async () => {
   expect(Object.keys(LIMITS).sort()).toEqual(['booking_change', 'booking_create', 'booking_lookup', 'catalog_read', 'discount_apply', 'quote']);
-  expect(overLimit(apiLog, LIMITS)).toEqual([]);
-  expect(throttled).toEqual([]);
+  // It judges the request record of the whole proof run (PROOF_DIR/suite-record.jsonl, written by every worker of the project). No record at all means no
+  // test before it sent a throttled request: skipped. A record that is there and over a limit, or with a 429 in it, fails; so does one that cannot be read.
+  const record = readSuite(PROOF_DIR);
+  test.skip(record === null || record.api.length === 0, 'skipped: no request record of the proof run (PROOF_DIR/suite-record.jsonl has no throttled request), so no minute can be judged');
+  expect(overLimit(record!.api, LIMITS)).toEqual([]);
+  expect(record!.throttled).toEqual([]);
 });
 
 test('T-PROOF-019: the helper waits the seconds of Retry-After and tries once more', async ({ page }) => {
@@ -617,9 +645,8 @@ test('T-PROOF-019: the helper waits the seconds of Retry-After and tries once mo
   });
   expect(Date.now() - started).toBeGreaterThanOrEqual(2000);
   expect(runs).toBeGreaterThanOrEqual(2);
-  throttled.length = 0;
 });
 
 test('T-PROOF-020: no request of the suite carried a header that could change the client address the limits count', async () => {
-  expect(bypassHeaders).toEqual([]);
+  expect(readSuite(PROOF_DIR)?.bypass ?? [], 'requests with a header that could change the client address').toEqual([]);
 });

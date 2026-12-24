@@ -170,17 +170,26 @@ test('T-PROOF-015: every entry of the expected console list has a pattern and a 
   }
 });
 
+// K-8.12.2: the two tests below read the text of the first-frame helper (they used to look for `commit`, the moment the page was read from outside).
+// The record is now taken in the page at its first animation frame; scripts/e2e-first-frame.test.mjs runs that script and its checks.
 test('T-PROOF-016: the first frame is read from a dark page before the app runs', () => {
   const dark = E2E.slice(E2E.indexOf("'T-PROOF-016:"), E2E.indexOf("'T-PROOF-017:"));
-  assert.match(dark, /kc\.theme/);
-  assert.match(dark, /--c-bg/);
-  assert.match(dark, /commit/);
+  const helper = E2E.slice(E2E.indexOf('async function firstFrame'), E2E.indexOf("'T-PROOF-016:"));
+  assert.match(dark, /theme: 'dark'/);
+  assert.match(helper, /openPage\(browser, \{ colorScheme, theme \}\)/, 'the saved choice kc.theme is set by openPage');
+  assert.match(helper, /page\.addInitScript\(FIRST_FRAME_SCRIPT\)/, 'the record is taken in the page at its first animation frame');
+  assert.match(helper, /route\('\*\*\/main-\*\.js', \(route\) => route\.abort\(\)\)/, 'the app does not run');
+  assert.match(helper, /__firstFrame/);
+  assert.doesNotMatch(helper, /waitUntil/, 'no read at commit');
+  assert.match(readFileSync(join(ROOT, 'frontend/e2e/proof-lib.mjs'), 'utf8'), /--c-bg/);
 });
 
 test('T-PROOF-017: the light choice wins over a dark system setting', () => {
   const light = E2E.slice(E2E.indexOf("'T-PROOF-017:"), E2E.indexOf("'T-PROOF-018:"));
   assert.match(light, /colorScheme: 'dark'/);
-  assert.match(light, /--c-bg/);
+  assert.match(light, /theme: 'light'/);
+  assert.match(light, /background: 'rgb\(251, 247, 242\)'/);
+  assert.match(light, /firstFrame\(browser,/);
 });
 
 test('T-PROOF-018: the plan stays inside the limits of SPEC.md 5.4: the budget waits, the log is checked', () => {
@@ -298,8 +307,12 @@ test('T-PROOF-018: the reach actions of the corpus tests reserve from the same b
   assert.match(sinks, /watchRequests\(page\)/);
   assert.match(sinks, /recordRequests\(PROOF_DIR, testInfo\.title\.split\(':'\)\[0\], takeCounts\(\), testInfo\.duration\)/);
   assert.match(E2E, /recordRequests\(PROOF_DIR, testInfo\.title\.split\(':'\)\[0\], takeCounts\(\), testInfo\.duration\)/);
-  assert.match(E2E, /const apiLog = suiteLog/);
-  assert.match(section('T-PROOF-018', 'T-PROOF-019').slice(0, 400), /overLimit\(apiLog, LIMITS\)/);
+  // K-8.12.4: T-PROOF-018 judges the record every worker of the proof project wrote (PROOF_DIR/suite-record.jsonl), not the array of one worker:
+  // after a failed test Playwright starts a new worker, and its module state is empty.
+  assert.match(E2E, /keepSuite\(PROOF_DIR\);/);
+  assert.doesNotMatch(E2E, /const apiLog = suiteLog/);
+  assert.match(section('T-PROOF-018', 'T-PROOF-019'), /overLimit\(record!\.api, LIMITS\)/);
+  assert.match(section('T-PROOF-018', 'T-PROOF-019'), /expect\(record!\.throttled\)\.toEqual\(\[\]\)/);
   // book() reserves itself: callers must not reserve the same booking a second time.
   assert.doesNotMatch(E2E.slice(E2E.indexOf('async function bookOne'), E2E.indexOf('async function lookUp')), /reserve\('booking_create'/);
   assert.doesNotMatch(section('T-PROOF-011', 'T-PROOF-012'), /reserve\('booking_create'/);
