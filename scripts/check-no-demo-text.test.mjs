@@ -62,6 +62,10 @@ test('T-UX-003: identifiers, import paths, comments and a file name are not repo
   ].join('\n');
   assert.deepEqual(scanSource('a.ts', text), []);
 });
+test('T-UX-003: a constant name with an underscore, such as an injection token description, is an identifier', () => {
+  assert.deepEqual(scanSource('a.ts', "new InjectionToken<boolean>('DEMO_MODE'); new InjectionToken('DEMO_OPTIONS');"), []);
+  assert.equal(scanSource('a.ts', "export const A = 'DEMO';").length, 1);
+});
 test('T-UX-003: an html comment, a bound attribute and an interpolation of an identifier are not reported', () => {
   const t = tpl('<!-- demo note -->\n@if (demo) { <p>Hi</p> }\n<p [hidden]="!demo" (click)="demoGo()">{{ demoLabel }}</p>');
   assert.deepEqual(scanSource('a.ts', t), []);
@@ -72,6 +76,11 @@ test('T-UX-004: the exact key kc.demo.v1 is allowed, with a reason in the allow 
   assert.deepEqual(scanSource('a.ts', tpl('<code>kc.demo.v1</code>: your bookings')), []);
   assert.ok(ALLOW.length >= 1 && ALLOW.length <= 3);
   for (const e of ALLOW) assert.ok(e.text && e.reason.length > 20, 'each entry has a text and a reason');
+});
+test('T-UX-004: a file-scoped entry allows its text in that file only', () => {
+  const label = "export const R = { label: 'SAMPLE RATES: not real, for display only; the studio charges SGD' };";
+  assert.deepEqual(scanSource('src/app/core/api/demo-rates.ts', label), []);
+  assert.equal(scanSource('src/app/pages/a.ts', label).length, 1);
 });
 test('T-UX-005: any other demo text still fails, also next to the allowed key and in a longer key', () => {
   assert.equal(scanSource('a.ts', tpl('<code>kc.demo.v1</code> is a demo key')).length, 1);
